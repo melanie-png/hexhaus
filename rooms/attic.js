@@ -4,7 +4,10 @@ function buildAttic(){
   const floorM = pbr('a_floorM', TEX.wood_d, TEX.wood_n, 3, 2, new BABYLON.Color3(0.40,0.31,0.21));
   const ceilM = pbr('a_ceilM', TEX.beam_d, TEX.beam_n, 2, 2, new BABYLON.Color3(0.22,0.16,0.10));
 
-  const floor=BABYLON.MeshBuilder.CreateGround('a_floor',{width:W,height:D,subdivisions:3},scene); floor.material=floorM; floor.receiveShadows=true;
+  // floor is cut around the stairwell mouth at the front wall
+  const fA=BABYLON.MeshBuilder.CreateGround('a_floor',{width:W,height:5.25,subdivisions:3},scene); fA.material=floorM; fA.position.set(0,0,-1.375); fA.receiveShadows=true;
+  const fL=BABYLON.MeshBuilder.CreateGround('a_floorL',{width:4,height:2.7,subdivisions:2},scene); fL.material=floorM; fL.position.set(-3,0,2.6); fL.receiveShadows=true;
+  const fR=BABYLON.MeshBuilder.CreateGround('a_floorR',{width:4,height:2.7,subdivisions:2},scene); fR.material=floorM; fR.position.set(3,0,2.6); fR.receiveShadows=true;
   const ceil=BABYLON.MeshBuilder.CreatePlane('a_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function aWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   aWall('a_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); aWall('a_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); aWall('a_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
@@ -168,7 +171,34 @@ function buildAttic(){
   interactables.set('a_trunk','attic_box'); interactables.set('a_box','attic_box');
   interactables.set('a_broomHandle','broom');
 
+  makeStairs('door_library', 0, D/2, Math.PI, {mode:'downIn', steps:8, rise:0.19, run:0.30, width:1.7});   // the flight down to the library
   buildDoor('door_library', 0, D/2, Math.PI, 0.94, 1.98);
   makeRoomSwitch('attic', 0.85, 1.35, D/2-0.06, Math.PI);
   interactables.set('door_library','door_library');
+
+  // ── THE CONFRONTATION — Helga is waiting at the far end of the attic ───────
+  const hpTex = new BABYLON.Texture('textures/helga_apparition.png?v=20260928a6', scene, false, false);
+  const hpMat = mat('a_helgaM');
+  hpMat.diffuseTexture = hpTex;
+  hpMat.diffuseTexture.hasAlpha = true;
+  hpMat.useAlphaFromDiffuseTexture = true;
+  hpMat.backFaceCulling = false;
+  hpMat.emissiveColor = new BABYLON.Color3(0.60,0.54,0.46);
+  hpMat.alpha = 0.9;
+  const hp = BABYLON.MeshBuilder.CreatePlane('a_helga',{width:2.2,height:3.4},scene);
+  hp.material = hpMat;
+  hp.position.set(0,1.7,-2.9);
+  hp.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
+  interactables.set('a_helga','helga_final');
+
+  const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(0,1.9,-2.3), scene);
+  hpLight.diffuse = new BABYLON.Color3(0.95,0.78,0.55); hpLight.intensity = 1.7; hpLight.range = 7;
+
+  let hft = 0;
+  scene.registerBeforeRender(()=>{
+    hft += engine.getDeltaTime()*0.001;
+    hp.position.y = 1.7 + Math.sin(hft*0.9)*0.045;
+    hpMat.alpha   = 0.82 + Math.sin(hft*1.7)*0.08;
+    hpLight.intensity = 1.7 + Math.sin(hft*2.1)*0.25;
+  });
 }

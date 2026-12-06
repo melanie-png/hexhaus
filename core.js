@@ -39,6 +39,7 @@ const ITEMS = {
   locked_door:{ name:'The Basement Door', icon:'🔒', collectible:false, desc:'Heavy oak, bound in iron. The keyhole is shaped like a crescent moon. It does not rattle. It does not want to.' },
   secretshelf:{ name:'The Whispering Shelf', icon:'📖', collectible:false, desc:'Every book here is named, not titled. The shelf hums, very faintly, like paper about to speak.' },
   windowlamp:{ name:'The Porch Lamp', icon:'🏮', collectible:false, desc:'Lit before you arrived. There is no switch on this side of the door, and it has not gone out once while you have been standing here.' },
+  helga_final:{ name:'Helga', icon:'🕯️', collectible:false, desc:'She is not screaming now. She is standing where the light does not reach, and she has been waiting long enough that she no longer looks impatient. The house was never the thing keeping her here.' },
 };
 
 const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{} };
