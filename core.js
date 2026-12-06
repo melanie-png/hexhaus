@@ -38,6 +38,7 @@ const ITEMS = {
   attic_box: { name:'Storage Box',       icon:'📦', collectible:false, desc:'Dusty, unlabelled. Something shifts inside when you tilt it. You decide not to tilt it.' },
   locked_door:{ name:'The Basement Door', icon:'🔒', collectible:false, desc:'Heavy oak, bound in iron. The keyhole is shaped like a crescent moon. It does not rattle. It does not want to.' },
   secretshelf:{ name:'The Whispering Shelf', icon:'📖', collectible:false, desc:'Every book here is named, not titled. The shelf hums, very faintly, like paper about to speak.' },
+  windowlamp:{ name:'The Porch Lamp', icon:'🏮', collectible:false, desc:'Lit before you arrived. There is no switch on this side of the door, and it has not gone out once while you have been standing here.' },
 };
 
 const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{} };
@@ -696,7 +697,7 @@ function initEngine(){
 
   // Load first room
   updateInv();
-  transitionToRoom('entrance');
+  transitionToRoom('exterior');
 }
 
 
