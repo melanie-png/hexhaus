@@ -4,7 +4,10 @@ function buildBasement(){
   const floorM = pbr('bs_floorM', TEX.wood_d, TEX.wood_n, 4, 3, new BABYLON.Color3(0.15,0.1,0.06));
   const ceilM = pbr('bs_ceilM', TEX.stone_d, TEX.stone_n, 3, 2, new BABYLON.Color3(0.1,0.08,0.1));
 
-  const floor=BABYLON.MeshBuilder.CreateGround('bs_floor',{width:W,height:D,subdivisions:4},scene); floor.material=floorM; floor.receiveShadows=true;
+  // floor is cut around the stairwell mouth at the front wall
+  const fA=BABYLON.MeshBuilder.CreateGround('bs_floor',{width:W,height:9.25,subdivisions:4},scene); fA.material=floorM; fA.position.set(0,0,-1.375); fA.receiveShadows=true;
+  const fL=BABYLON.MeshBuilder.CreateGround('bs_floorL',{width:6,height:2.7,subdivisions:2},scene); fL.material=floorM; fL.position.set(-4,0,4.6); fL.receiveShadows=true;
+  const fR=BABYLON.MeshBuilder.CreateGround('bs_floorR',{width:6,height:2.7,subdivisions:2},scene); fR.material=floorM; fR.position.set(4,0,4.6); fR.receiveShadows=true;
   const ceil=BABYLON.MeshBuilder.CreatePlane('bs_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function bsWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   bsWall('bs_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); bsWall('bs_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); bsWall('bs_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
@@ -181,6 +184,7 @@ function buildBasement(){
   interactables.set('bs_specjar0','specimens'); interactables.set('bs_specjar1','specimens'); interactables.set('bs_specjar2','specimens');
   interactables.set('bs_bench','bsworkbench');
 
+  makeStairs('door_pantry', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the pantry
   buildDoor('door_pantry', 0, D/2, Math.PI, 1.14, 2.18);
   makeRoomSwitch('basement', 1.0, 1.4, D/2-0.06, Math.PI);
   interactables.set('door_pantry','door_pantry');
