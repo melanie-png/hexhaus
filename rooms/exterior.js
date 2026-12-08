@@ -759,27 +759,68 @@ function buildExterior(){
   // blink, and are gone. They never come closer.
   const eyeM = mat('ext_eyeM');
   eyeM.diffuseColor = new BABYLON.Color3(0, 0, 0);
-  eyeM.emissiveColor = new BABYLON.Color3(0.80, 0.74, 0.32);
+  eyeM.emissiveColor = new BABYLON.Color3(1.5, 1.35, 0.60);
   eyeM.disableLighting = true;
   eyeM.specularColor = new BABYLON.Color3(0, 0, 0);
 
+  // a soft additive glow so the eyes carry at distance through rain and fog
+  const glowTex = new BABYLON.DynamicTexture('ext_glowTex', {width:128, height:128}, scene, true);
+  const gc = glowTex.getContext();
+  gc.clearRect(0, 0, 128, 128);
+  const gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gg.addColorStop(0.00, 'rgba(255,244,190,0.95)');
+  gg.addColorStop(0.22, 'rgba(236,208,120,0.42)');
+  gg.addColorStop(0.55, 'rgba(180,150,70,0.11)');
+  gg.addColorStop(1.00, 'rgba(150,120,50,0)');
+  gc.fillStyle = gg; gc.beginPath(); gc.arc(64, 64, 64, 0, Math.PI*2); gc.fill();
+  glowTex.update();
+  glowTex.hasAlpha = true;
+
+  const glowM = mat('ext_glowM');
+  glowM.diffuseTexture = glowTex;
+  glowM.opacityTexture  = glowTex;
+  glowM.emissiveTexture = glowTex;
+  glowM.diffuseColor = new BABYLON.Color3(0, 0, 0);
+  glowM.emissiveColor = new BABYLON.Color3(1.6, 1.45, 0.95);
+  glowM.disableLighting = true;
+  glowM.backFaceCulling = false;
+  glowM.fogEnabled = false;
+  glowM.alphaMode = BABYLON.Engine.ALPHA_ADD;
+
   const eyePairs = [];
-  const eyePool = trees.slice();
-  for (let i = 0; i < 12 && eyePool.length; i++) {
-    const t = eyePool.splice(Math.floor(Math.random()*eyePool.length), 1)[0];
+  // nearest trees first, so the eyes are on trunks you can actually see
+  const eyePool = trees.slice().sort((a, b) =>
+    (a.position.x*a.position.x + a.position.z*a.position.z) -
+    (b.position.x*b.position.x + b.position.z*b.position.z));
+
+  for (let i = 0; i < 12 && i < eyePool.length; i++) {
+    const t = eyePool[i];
     const parts = [];
     for (const side of [-1, 1]) {
-      const e = BABYLON.MeshBuilder.CreateSphere('ext_eyep'+i+'_'+side, {diameter:0.115, segments:6}, scene);
-      e.position.set(side*0.088, 0, 0);
+      const e = BABYLON.MeshBuilder.CreateSphere('ext_eyep'+i+'_'+side, {diameter:0.42, segments:8}, scene);
+      e.position.set(side*0.30, 0, 0);
       parts.push(e);
     }
     const pair = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
     pair.material = eyeM;
     pair.isPickable = false;
-    pair.position.set(t.position.x, 2.1 + Math.random()*2.8, t.position.z);
-    pair.rotation.y = Math.atan2(-t.position.x, -t.position.z);
-    pair.setEnabled(false);
-    eyePairs.push({ m: pair, wait: 2 + Math.random()*20, life: 0, blink: 0 });
+
+    const glow = BABYLON.MeshBuilder.CreatePlane('ext_eyeglow'+i, {width:2.6, height:2.6}, scene);
+    glow.material = glowM;
+    glow.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    glow.isPickable = false;
+
+    // stand them off the trunk, on the side facing the house
+    const ang = Math.atan2(-t.position.x, -t.position.z);
+    const px = t.position.x + Math.sin(ang)*0.55;
+    const pz = t.position.z + Math.cos(ang)*0.55;
+    const py = 2.3 + Math.random()*2.4;
+    pair.position.set(px, py, pz);
+    pair.rotation.y = ang;
+    glow.position.set(px, py, pz);
+
+    pair.setEnabled(false); glow.setEnabled(false);
+    eyePairs.push({ m: pair, glow, wait: 1 + Math.random()*9, life: 0, blink: 0 });
   }
 
   // ── cats and squirrels ─────────────────────────────────────────────────────
@@ -1105,7 +1146,7 @@ function buildExterior(){
     for (const E of eyePairs) {
       if (!E.m.isEnabled()) {
         E.wait -= dt;
-        if (E.wait <= 0) { E.life = 2.5 + Math.random()*4.5; E.blink = 0.4 + Math.random()*1.2; E.m.setEnabled(true); }
+        if (E.wait <= 0) { E.life = 4.5 + Math.random()*6.0; E.blink = 0.4 + Math.random()*1.2; E.m.setEnabled(true); E.glow.setEnabled(true); }
       } else {
         E.life -= dt;
         E.blink -= dt;
@@ -1113,7 +1154,7 @@ function buildExterior(){
           E.m.scaling.y = (E.m.scaling.y > 0.3) ? 0.08 : 1;
           E.blink = 0.10 + Math.random()*0.26;
         }
-        if (E.life <= 0) { E.m.setEnabled(false); E.m.scaling.y = 1; E.wait = 5 + Math.random()*22; }
+        if (E.life <= 0) { E.m.setEnabled(false); E.glow.setEnabled(false); E.m.scaling.y = 1; E.wait = 2.5 + Math.random()*10; }
       }
     }
 
