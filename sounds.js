@@ -197,6 +197,72 @@ const SFX = (() => {
     }
   }
 
-  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder };
+
+  // ── weather bed ── wind and leaf rustle are always running; the rain layer
+  // rides on top and cross-fades as the storm waxes and eases.
+  let wx = null;
+  function brownBuffer(dur){
+    const b = ctx.createBuffer(1, Math.max(1,(dur*ctx.sampleRate)|0), ctx.sampleRate);
+    const d = b.getChannelData(0);
+    let last = 0;
+    for(let i = 0; i < d.length; i++){
+      const w = Math.random()*2 - 1;
+      last = (last + 0.02*w) / 1.02;
+      d[i] = last * 3.2;
+    }
+    return b;
+  }
+  function loopLayer(buffer, type, freq, q){
+    const src = ctx.createBufferSource();
+    src.buffer = buffer; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    if(q) f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0.0001;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start();
+    return g;
+  }
+  function lfoTo(param, rate, depth){
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = rate;
+    const g = ctx.createGain(); g.gain.value = depth;
+    o.connect(g); g.connect(param); o.start();
+  }
+  function ensureWeather(){
+    if(!ready()) return null;
+    if(wx) return wx;
+    const brown = brownBuffer(4);
+    const white = noiseBuf(4);
+    wx = {
+      windG:  loopLayer(brown, 'lowpass', 340, null),
+      leafG:  loopLayer(white, 'bandpass', 2900, 1.1),
+      rainHiG: loopLayer(white, 'highpass', 1100, null),
+      rainLoG: loopLayer(white, 'lowpass', 5200, null)
+    };
+    // slow gusting so the wind breathes rather than hisses flat
+    lfoTo(wx.windG.gain, 0.061, 0.20);
+    lfoTo(wx.windG.gain, 0.017, 0.15);
+    // leaves tick and settle faster than the wind that moves them
+    lfoTo(wx.leafG.gain, 0.29, 0.075);
+    lfoTo(wx.leafG.gain, 0.083, 0.055);
+    return wx;
+  }
+  // rain 0..1, wind 0..1, leaves 0..1
+  function setWeather(rain, wind, leaves){
+    if(!ready()) return;
+    const w = ensureWeather(); if(!w) return;
+    const t = ctx.currentTime;
+    const set = (g, v) => g.gain.setTargetAtTime(Math.max(0.0001, v), t, 0.7);
+    set(w.windG,   wind   * 0.30);
+    set(w.leafG,   leaves * 0.085);
+    set(w.rainHiG, rain   * 0.26);
+    set(w.rainLoG, rain   * 0.10);
+  }
+  function stopWeather(){
+    if(!ready() || !wx) return;
+    const t = ctx.currentTime;
+    ['windG','leafG','rainHiG','rainLoG'].forEach(k => wx[k].gain.setTargetAtTime(0.0001, t, 0.4));
+  }
+
+  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, setWeather, stopWeather };
 })();
 window.SFX = SFX;
