@@ -4,8 +4,11 @@ function buildLanding(){
   // the floor at the back, stairs up to the attic at the front, the library
   // through the left wall and the bathroom through the right.
   const W = 13, D = 9, H = 3.2;
-  const HOLE_X = 1.0;          // half width of the stairwell opening
-  const HOLE_Z0 = -2.5, HOLE_Z1 = -0.5;
+  // The stairwell sits at the back-left, directly above the entrance hall's
+  // flight, so coming up those stairs lands you here rather than in mid-floor.
+  const HOLE_CX = -3.8;        // centre of the opening, matching the entrance hall
+  const HOLE_X  = 0.95;        // half width of the stairwell opening
+  const HOLE_Z0 = -4.5, HOLE_Z1 = -2.5;   // hard against the back wall
 
   const wallM  = pbr('l_wallM',  TEX.plaster_d, TEX.plaster_n, 3, 2, new BABYLON.Color3(0.30, 0.31, 0.27));
   const floorM = pbr('l_floorM', TEX.wood_d,    TEX.wood_n,    5, 4, new BABYLON.Color3(0.42, 0.31, 0.21));
@@ -17,9 +20,10 @@ function buildLanding(){
   scene.clearColor = new BABYLON.Color4(0.03, 0.026, 0.022, 1);
 
   // floor, cut around the stairwell
-  floorPiece('l_floorMain',  W, D/2 - HOLE_Z1, 0, (HOLE_Z1 + D/2)/2, floorM, 5/16, 4/12);
-  floorPiece('l_floorL', (W/2 - HOLE_X), (HOLE_Z1 - HOLE_Z0), -(HOLE_X + W/2)/2, (HOLE_Z0 + HOLE_Z1)/2, floorM, 5/16, 4/12);
-  floorPiece('l_floorR', (W/2 - HOLE_X), (HOLE_Z1 - HOLE_Z0),  (HOLE_X + W/2)/2, (HOLE_Z0 + HOLE_Z1)/2, floorM, 5/16, 4/12);
+  const holeL = HOLE_CX - HOLE_X, holeR = HOLE_CX + HOLE_X;
+  floorPiece('l_floorMain', W, D/2 - HOLE_Z1, 0, (HOLE_Z1 + D/2)/2, floorM, 5/16, 4/12);
+  floorPiece('l_floorL', holeL - (-W/2), (HOLE_Z1 - HOLE_Z0), (-W/2 + holeL)/2, (HOLE_Z0 + HOLE_Z1)/2, floorM, 5/16, 4/12);
+  floorPiece('l_floorR', (W/2) - holeR,   (HOLE_Z1 - HOLE_Z0), (holeR + W/2)/2,  (HOLE_Z0 + HOLE_Z1)/2, floorM, 5/16, 4/12);
 
   const ceil = BABYLON.MeshBuilder.CreatePlane('l_ceil', {width:W, height:D}, scene);
   ceil.position.y = H; ceil.rotation.x = Math.PI/2;
@@ -43,7 +47,7 @@ function buildLanding(){
   doorwayWall('l_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:0, dw:1.2, dh:2.3}]);
 
   // the way down, through the floor opening at the back
-  makeStairs('door_entrance', 0, HOLE_Z0, 0, {mode:'downIn', steps:6, rise:0.19, run:0.30, width:1.8});
+  makeStairs('door_entrance', HOLE_CX, HOLE_Z0, 0, {mode:'downIn', steps:6, rise:0.19, run:0.30, width:1.8});
   // the way up, into the attic at the front
   makeStairs('door_attic', 0, D/2 - 0.35, Math.PI, {mode:'up', steps:8, rise:0.20, run:0.30, width:1.7});
 
@@ -53,7 +57,7 @@ function buildLanding(){
 
   makeWindow('win_lF1', -4.2, 2.0,  D/2, Math.PI, 0.95, 1.35);
   makeWindow('win_lF2',  4.2, 2.0,  D/2, Math.PI, 0.95, 1.35);
-  makeWindow('win_lB1', -4.6, 2.0, -D/2, 0,       0.85, 1.2);
+  makeWindow('win_lB1',  3.0, 2.0, -D/2, 0,       0.85, 1.2);
 
   // ── what is left on a landing ──────────────────────────────────────────────
   // a runner along the length of it
@@ -78,17 +82,17 @@ function buildLanding(){
   runM.diffuseTexture.uScale = 2; runM.diffuseTexture.vScale = 6;
   runM.diffuseColor = new BABYLON.Color3(0.42, 0.26, 0.24);
   runM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
-  const runner = BABYLON.MeshBuilder.CreateGround('l_runner', {width:1.9, height:5.4, subdivisions:2}, scene);
-  runner.material = runM; runner.position.set(0, 0.014, 2.4);
+  const runner = BABYLON.MeshBuilder.CreateGround('l_runner', {width:1.9, height:4.4, subdivisions:2}, scene);
+  runner.material = runM; runner.position.set(0, 0.014, 1.9);
 
   // a narrow console against the back wall, with a dead candle
   const con = BABYLON.MeshBuilder.CreateBox('l_console', {width:1.6, height:0.08, depth:0.42}, scene);
-  con.material = woodM; con.position.set(-3.4, 0.86, -D/2 + 0.32);
+  con.material = woodM; con.position.set(1.4, 0.86, -D/2 + 0.32);
   for (const s of [-1, 1]) {
     const leg = BABYLON.MeshBuilder.CreateBox('l_consoleLeg'+s, {width:0.08, height:0.82, depth:0.08}, scene);
-    leg.material = woodM; leg.position.set(-3.4 + s*0.68, 0.41, -D/2 + 0.32);
+    leg.material = woodM; leg.position.set(1.4 + s*0.68, 0.41, -D/2 + 0.32);
   }
-  makeWax('l_wax1', -3.4, -D/2 + 0.32, 0.12);
+  makeWax('l_wax1', 1.4, -D/2 + 0.32, 0.12);
 
   // a chair nobody has moved in a long time
   const seat = BABYLON.MeshBuilder.CreateBox('l_chairSeat', {width:0.46, height:0.07, depth:0.44}, scene);
@@ -107,14 +111,17 @@ function buildLanding(){
   // ── light ──────────────────────────────────────────────────────────────────
   const lamp = BABYLON.MeshBuilder.CreateSphere('l_lamp', {diameter:0.16, segments:8}, scene);
   lamp.material = emitM('l_lampM', 0.9, 0.68, 0.34, 0.85);
-  lamp.position.set(-3.4, 1.42, -D/2 + 0.32);
-  const lampL = new BABYLON.PointLight('l_lampL', new BABYLON.Vector3(-3.4, 1.36, -D/2 + 0.55), scene);
-  lampL.diffuse = new BABYLON.Color3(1.0, 0.72, 0.38); lampL.intensity = 2.2; lampL.range = 9;
+  lamp.position.set(1.4, 1.42, -D/2 + 0.32);
+  const lampL = new BABYLON.PointLight('l_lampL', new BABYLON.Vector3(1.4, 1.36, -D/2 + 0.55), scene);
+  lampL.diffuse = new BABYLON.Color3(1.0, 0.72, 0.38); lampL.intensity = 2.6; lampL.range = 11;
 
+  // Three lights, kept well under the eight-per-surface cap. The fill and moon
+  // were too weak to read the room on a phone, so they now match the entrance
+  // hall's levels.
   const fill = new BABYLON.HemisphericLight('l_fill', new BABYLON.Vector3(0, 1, 0), scene);
-  fill.diffuse = new BABYLON.Color3(0.30, 0.34, 0.42); fill.intensity = 0.55;
+  fill.diffuse = new BABYLON.Color3(0.62, 0.62, 0.66); fill.intensity = 1.15;
   const moon = new BABYLON.DirectionalLight('l_moon', new BABYLON.Vector3(-0.3, -1, 0.5), scene);
-  moon.diffuse = new BABYLON.Color3(0.45, 0.55, 0.78); moon.intensity = 0.5;
+  moon.diffuse = new BABYLON.Color3(0.58, 0.68, 0.88); moon.intensity = 0.95;
 
   if (window.SFX && SFX.creak) setTimeout(() => { if (state.currentRoom === 'landing') SFX.creak(0.5); }, 400);
   setTimeout(() => { if (window.showToast && state.currentRoom === 'landing') showToast('The landing. Library left, bathroom right, attic above.'); }, 1200);
