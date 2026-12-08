@@ -74,10 +74,10 @@ function buildExterior(){
   skyDome.isPickable = false;
   skyDome.applyFog = false;
 
-  const groundM = pbr('ext_gndM', TEX.rock_d, TEX.rock_n, 10, 10, new BABYLON.Color3(0.34,0.37,0.27));
+  const groundM = pbr('ext_gndM', TEX.rock_d, TEX.rock_n, 60, 60, new BABYLON.Color3(0.34,0.37,0.27));
   groundM.specularColor = new BABYLON.Color3(0.02,0.02,0.02);
 
-  const pathM = pbr('ext_pathM', TEX.rock_d, TEX.rock_n, 2, 14, new BABYLON.Color3(0.50,0.44,0.34));
+  const pathM = pbr('ext_pathM', TEX.rock_d, TEX.rock_n, 0.8, 14, new BABYLON.Color3(0.50,0.44,0.34));
   pathM.specularColor = new BABYLON.Color3(0.05,0.05,0.04);
 
   const wallM = pbr('ext_wallM', TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66,0.66,0.58));
