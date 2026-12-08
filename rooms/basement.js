@@ -184,10 +184,10 @@ function buildBasement(){
   interactables.set('bs_specjar0','specimens'); interactables.set('bs_specjar1','specimens'); interactables.set('bs_specjar2','specimens');
   interactables.set('bs_bench','bsworkbench');
 
-  makeStairs('door_pantry', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the pantry
-  buildDoor('door_pantry', 0, D/2, Math.PI, 1.14, 2.18);
+  makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the pantry
+  buildDoor('door_entrance', 0, D/2, Math.PI, 1.14, 2.18);
   makeRoomSwitch('basement', 1.0, 1.4, D/2-0.06, Math.PI);
-  interactables.set('door_pantry','door_pantry');
+  interactables.set('door_entrance','door_entrance');
 }
 
 // ─── ATTIC ────────────────────────────────────────────────────────────────────

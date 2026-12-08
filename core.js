@@ -594,10 +594,18 @@ function handleInteract(key){
     transitionToRoom('basement');
     return;
   }
-  // The back way into the basement: locked, and it grinds on its hinges.
+  // The back way into the basement. Locked, and it grinds on its hinges. The
+  // iron key opens it, which makes it the second way down she asked for.
   if(key==='cellar_door'){
     if(window.SFX && SFX.gate) SFX.gate();
-    showToast('🔒 Locked. The door shifts on its hinges, but the bolt holds.');
+    if(state.basementUnlocked){ transitionToRoom('basement'); return; }
+    if(state.inventory.includes('key')){
+      state.basementUnlocked = true;
+      showToast('🗝️ The iron key grinds round. The door swings in on the dark.');
+      setTimeout(()=>{ if(!state.activeModal) transitionToRoom('basement'); }, 900);
+    } else {
+      showToast('🔒 Locked. The door shifts on its hinges, but the bolt holds.');
+    }
     return;
   }
   // The iron gate into the yard has to be opened before you can pass.

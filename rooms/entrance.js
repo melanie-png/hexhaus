@@ -48,12 +48,12 @@ function buildEntranceHall(){
   wall('wFront', W, H, new BABYLON.Vector3(0, H/2,  D/2), Math.PI);
   // Walls with real doorways — the doors open and close like doors.
   doorwayWall('e_wB', W, H, 0, -D/2, 0, wallM, [
-    {dx:-W/2+2.5, dz:-D/2, dw:1.3, dh:2.5},
     {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5}
   ]);
   doorwayWall('e_wL', D, H, -W/2, 0, Math.PI/2, wallM, [{dx:-W/2, dz:3, dw:1.5, dh:2.5}]);
   doorwayWall('e_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:3, dw:2.0, dh:2.8}]);
-  makeStairs('door_library', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the library, through the floor opening
+  makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
+  makeStairs('door_landing', 0, -D/2+0.45, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing
   // Moonlit windows
   makeWindow('win_eF1', -4.5, 3.0, D/2, Math.PI);
   makeWindow('win_eF2',  4.5, 3.0, D/2, Math.PI);
@@ -672,5 +672,4 @@ function buildEntranceHall(){
   // the library is a floor down — the stairs carry the name
 
   buildDoor('door_kitchen',  W/2-2.5, -D/2, 0, 1.14, 2.38);
-  buildDoor('door_bathroom', -W/2+2.5, -D/2, 0, 1.14, 2.38);
 }
