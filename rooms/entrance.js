@@ -29,12 +29,9 @@ function buildEntranceHall(){
   // Floor
   // Floor with a stairwell opening cut at the right wall (x 7..9, z 2.05..3.95) —
   // the flight to the library descends through it.
-  const fA = BABYLON.MeshBuilder.CreateGround('floor',{width:W-2,height:D,subdivisions:4},scene);
-  fA.position.x = -1; fA.material = floorM; fA.receiveShadows = true;
-  const fB = BABYLON.MeshBuilder.CreateGround('floorB',{width:2,height:2.05+D/2,subdivisions:2},scene);   // z -6 .. 2.05
-  fB.position.set(8, 0, (2.05-D/2)/2); fB.material = floorM; fB.receiveShadows = true;
-  const fC = BABYLON.MeshBuilder.CreateGround('floorC',{width:2,height:(D/2)-3.95,subdivisions:2},scene);
-  fC.position.set(8, 0, 3.95+(D/2-3.95)/2); fC.material = floorM; fC.receiveShadows = true;
+  floorPiece('floor',  W-2, D,            -1, 0,                        floorM, 5/16, 4/12);
+  floorPiece('floorB', 2,   2.05+D/2,      8, (2.05-D/2)/2,             floorM, 5/16, 4/12);   // z -6 .. 2.05
+  floorPiece('floorC', 2,   (D/2)-3.95,    8, 3.95+(D/2-3.95)/2,        floorM, 5/16, 4/12);
 
   // Ceiling
   const ceil = BABYLON.MeshBuilder.CreatePlane('ceil',{width:W,height:D},scene);
