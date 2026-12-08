@@ -188,17 +188,88 @@ function buildExterior(){
   lit.material = emitM('ext_litM',0.92,0.66,0.30,0.75);
   lit.position.set(4.2,4.6,9.04); lit.rotation.y = Math.PI;
 
-  // ── gate ───────────────────────────────────────────────────────────────────
-  for(const s of [-1,1]){
-    const post = BABYLON.MeshBuilder.CreateBox('ext_post'+(s<0?'L':'R'),{width:0.55,height:2.3,depth:0.55},scene);
-    post.material = stoneM; post.position.set(s*2.4,1.15,-4.5);
-    const cap = BABYLON.MeshBuilder.CreateBox('ext_cap'+(s<0?'L':'R'),{width:0.72,height:0.16,depth:0.72},scene);
-    cap.material = stoneM; cap.position.set(s*2.4,2.38,-4.5);
+  // ── boundary wall and gates ────────────────────────────────────────────────
+  // A stone plinth with iron railings runs right round the property, not just
+  // across the front. The gate itself stands open so the player can walk in.
+  const ironM = mat('ext_ironM');
+  ironM.diffuseColor = new BABYLON.Color3(0.045, 0.04, 0.038);
+  ironM.specularColor = new BABYLON.Color3(0.10, 0.10, 0.11);
+
+  function fenceRun(x1, z1, x2, z2){
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.2) return;
+    const ang = Math.atan2(dx, dz);
+    const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+
+    const stone = [], iron = [];
+    const plinth = BABYLON.MeshBuilder.CreateBox('fn_pl', {width:0.38, height:0.62, depth:len}, scene);
+    plinth.position.y = 0.21; stone.push(plinth);
+
+    const rail = BABYLON.MeshBuilder.CreateBox('fn_rail', {width:0.09, height:0.09, depth:len}, scene);
+    rail.position.y = 1.92; iron.push(rail);
+    const rail2 = BABYLON.MeshBuilder.CreateBox('fn_rail2', {width:0.07, height:0.07, depth:len}, scene);
+    rail2.position.y = 1.62; iron.push(rail2);
+
+    const bars = Math.max(2, Math.floor(len / 0.34));
+    for (let i = 1; i < bars; i++) {
+      const b = BABYLON.MeshBuilder.CreateBox('fn_bar', {width:0.038, height:1.34, depth:0.038}, scene);
+      b.position.set(0, 1.19, -len/2 + (len * i / bars));
+      iron.push(b);
+    }
+    const posts = Math.max(1, Math.round(len / 3.4));
+    for (let i = 0; i <= posts; i++) {
+      const pst = BABYLON.MeshBuilder.CreateBox('fn_post', {width:0.3, height:2.16, depth:0.3}, scene);
+      pst.position.set(0, 1.0, -len/2 + (len * i / posts));
+      stone.push(pst);
+    }
+
+    const stoneMerged = BABYLON.Mesh.MergeMeshes(stone, true, true, undefined, false, false);
+    stoneMerged.material = stoneM; stoneMerged.isPickable = false;
+    const ironMerged = BABYLON.Mesh.MergeMeshes(iron, true, true, undefined, false, false);
+    ironMerged.material = ironM; ironMerged.isPickable = false;
+
+    for (const m of [stoneMerged, ironMerged]) {
+      m.position.set(cx, 0, cz);
+      m.rotation.y = ang;
+      m.name = 'ext_fence' + (fenceRun.n = (fenceRun.n || 0) + 1);
+    }
   }
-  for(let i=0;i<7;i++){
-    const bar = BABYLON.MeshBuilder.CreateBox('ext_bar'+i,{width:0.05,height:1.9,depth:0.05},scene);
-    bar.material = barkM; bar.position.set(-1.9+i*0.63,1.0,-4.5);
+
+  // front, either side of the gate opening, then both flanks and the back
+  fenceRun(-14, -4.5, -2.4, -4.5);
+  fenceRun( 2.4, -4.5, 14, -4.5);
+  fenceRun(-14, -4.5, -14, 26);
+  fenceRun( 14, -4.5,  14, 26);
+  fenceRun(-14, 26, 14, 26);
+
+  // the gateposts
+  for (const s of [-1, 1]) {
+    const post = BABYLON.MeshBuilder.CreateBox('ext_post'+(s<0?'L':'R'), {width:0.62, height:2.55, depth:0.62}, scene);
+    post.material = stoneM; post.position.set(s*2.4, 1.17, -4.5);
+    const cap = BABYLON.MeshBuilder.CreateBox('ext_cap'+(s<0?'L':'R'), {width:0.8, height:0.18, depth:0.8}, scene);
+    cap.material = stoneM; cap.position.set(s*2.4, 2.5, -4.5);
   }
+
+  // two gate leaves, swung open flat against the inside of the fence
+  function gateLeaf(sign){
+    const bars = [];
+    for (let i = 0; i < 6; i++) {
+      const b = BABYLON.MeshBuilder.CreateBox('gl_bar'+i, {width:0.045, height:1.7, depth:0.045}, scene);
+      b.position.set(0.25 + i * 0.32, 1.05, 0);
+      bars.push(b);
+    }
+    const top = BABYLON.MeshBuilder.CreateBox('gl_top', {width:1.95, height:0.075, depth:0.075}, scene);
+    top.position.set(1.05, 1.88, 0); bars.push(top);
+    const bot = BABYLON.MeshBuilder.CreateBox('gl_bot', {width:1.95, height:0.075, depth:0.075}, scene);
+    bot.position.set(1.05, 0.28, 0); bars.push(bot);
+    const merged = BABYLON.Mesh.MergeMeshes(bars, true, true, undefined, false, false);
+    merged.material = ironM; merged.isPickable = false;
+    merged.position.set(sign * 2.4, 0, -4.5);
+    merged.rotation.y = sign > 0 ? Math.PI : 0;
+    merged.name = 'ext_gateleaf' + (sign > 0 ? 'R' : 'L');
+  }
+  gateLeaf(-1); gateLeaf(1);
 
   // ── deep woods ─────────────────────────────────────────────────────────────
   // A distant treeline wraps the whole clearing so there is no horizon, then
@@ -642,6 +713,61 @@ function buildExterior(){
     }
   });
 
+  // ── walking ────────────────────────────────────────────────────────────────
+  // The approach is the one scene you walk around in rather than look around
+  // from a fixed spot. Keys move the camera on the ground plane; the house and
+  // the boundary wall are solid.
+  const keys = Object.create(null);
+  const onKeyDown = e => { const k = (e.key || '').toLowerCase(); if (k.length === 1 || k.indexOf('arrow') === 0) keys[k] = true; };
+  const onKeyUp   = e => { const k = (e.key || '').toLowerCase(); if (k.length === 1 || k.indexOf('arrow') === 0) keys[k] = false; };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  scene.onDisposeObservable.add(() => {
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+  });
+
+  const HOUSE = { x0: -7.4, x1: 7.4, z0: 8.6, z1: 18.4 };
+  const WALK = 4.6;
+
+  scene.registerBeforeRender(() => {
+    if (state && state.activeModal) return;
+    const dt = Math.min(0.05, engine.getDeltaTime() * 0.001);
+    let mx = 0, mz = 0;
+    if (keys['w'] || keys['arrowup'])    mz += 1;
+    if (keys['s'] || keys['arrowdown'])  mz -= 1;
+    if (keys['a'] || keys['arrowleft'])  mx -= 1;
+    if (keys['d'] || keys['arrowright']) mx += 1;
+    if (!mx && !mz) return;
+
+    const l = Math.hypot(mx, mz); mx /= l; mz /= l;
+    const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+    const rx = fz, rz = -fx;
+    let nx = camera.position.x + (fx*mz + rx*mx) * WALK * dt;
+    let nz = camera.position.z + (fz*mz + rz*mx) * WALK * dt;
+
+    if (nx > HOUSE.x0 && nx < HOUSE.x1 && nz > HOUSE.z0 && nz < HOUSE.z1) {
+      const px = camera.position.x, pz = camera.position.z;
+      if (px <= HOUSE.x0 || px >= HOUSE.x1) nx = px;
+      else if (pz <= HOUSE.z0 || pz >= HOUSE.z1) nz = pz;
+      else { nx = px; nz = pz; }
+    }
+
+    if (nz > -4.2) {
+      nx = Math.max(-13.4, Math.min(13.4, nx));
+      nz = Math.min(25.6, nz);
+    } else {
+      nx = Math.max(-3.2, Math.min(3.2, nx));
+      nz = Math.max(-32, nz);
+    }
+
+    camera.position.x = nx;
+    camera.position.z = nz;
+    applyRot();
+  });
+
+  setTimeout(() => { if (window.showToast) showToast('W A S D or arrow keys to walk'); }, 1400);
+
   if (SKIP.size) {
     scene.meshes.forEach(m => {
       const n = m.name || '';
@@ -652,7 +778,8 @@ function buildExterior(){
       if (SKIP.has('treeline') && n === 'ext_treeline') m.setEnabled(false);
       if (SKIP.has('bats')     && n.indexOf('ext_bat') === 0) m.setEnabled(false);
       if (SKIP.has('path')     && n === 'ext_path') m.setEnabled(false);
-      if (SKIP.has('gate')     && (n.indexOf('ext_bar') === 0 || n.indexOf('ext_post') === 0 || n.indexOf('ext_cap') === 0)) m.setEnabled(false);
+      if (SKIP.has('gate')     && (n.indexOf('ext_gateleaf') === 0 || n.indexOf('ext_post') === 0 || n.indexOf('ext_cap') === 0)) m.setEnabled(false);
+      if (SKIP.has('fence')    && n.indexOf('ext_fence') === 0) m.setEnabled(false);
     });
     if (SKIP.has('rain') && typeof rain !== 'undefined' && rain) rain.stop();
   }
