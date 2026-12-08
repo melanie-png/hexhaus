@@ -174,7 +174,7 @@ function buildExterior(){
   const lamp = BABYLON.MeshBuilder.CreateSphere('ext_lamp',{diameter:0.22,segments:8},scene);
   lamp.material = emitM('ext_lampM',0.95,0.72,0.35,0.9); lamp.position.set(0,3.1,8.75);
   const lampL = new BABYLON.PointLight('ext_lampL',new BABYLON.Vector3(0,3.0,8.6),scene);
-  lampL.diffuse=new BABYLON.Color3(1.0,0.72,0.36); lampL.intensity=1.5; lampL.range=9;
+  lampL.diffuse=new BABYLON.Color3(1.0,0.72,0.36); lampL.intensity=2.4; lampL.range=13;
 
   // windows: two lit, the rest dark
   makeWindow('ext_win1', -4.2, 4.6, 9.02, Math.PI);
@@ -656,14 +656,29 @@ function buildExterior(){
   cloudMat.backFaceCulling = false;
   cloudMat.fogEnabled = false;
 
+  // A rainstorm needs a sky worth raining from: a deep bank of cloud rather
+  // than a few scraps. Lower and darker ones sit under the pale high ones.
+  const cloudMatLow = mat('ext_cloudLowM');
+  cloudMatLow.emissiveTexture = cloudTex;
+  cloudMatLow.opacityTexture  = cloudTex;
+  cloudMatLow.diffuseColor = new BABYLON.Color3(0,0,0);
+  cloudMatLow.emissiveColor = new BABYLON.Color3(0.16,0.18,0.24);
+  cloudMatLow.disableLighting = true;
+  cloudMatLow.backFaceCulling = false;
+  cloudMatLow.fogEnabled = false;
+
   const clouds = [];
-  for (let i = 0; i < 8; i++) {
-    const cl = BABYLON.MeshBuilder.CreatePlane('ext_cloud'+i, {width: 40 + Math.random()*34, height: 14 + Math.random()*10}, scene);
-    cl.material = cloudMat;
+  for (let i = 0; i < 26; i++) {
+    const low = i % 3 === 0;
+    const cl = BABYLON.MeshBuilder.CreatePlane('ext_cloud'+i,
+      {width: 46 + Math.random()*46, height: 15 + Math.random()*13}, scene);
+    cl.material = low ? cloudMatLow : cloudMat;
     cl.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
-    cl.position.set(-70 + Math.random()*140, 24 + Math.random()*16, 24 + Math.random()*46);
+    cl.position.set(-90 + Math.random()*180,
+                    low ? 15 + Math.random()*9 : 25 + Math.random()*18,
+                    10 + Math.random()*70);
     cl.isPickable = false;
-    clouds.push({ m: cl, sp: 0.35 + Math.random()*0.55 });
+    clouds.push({ m: cl, sp: (low ? 0.9 : 0.4) + Math.random()*0.8 });
   }
 
   // ── rain ───────────────────────────────────────────────────────────────────
@@ -677,22 +692,22 @@ function buildExterior(){
   rainTex.update();
   rainTex.hasAlpha = true;
 
-  const rain = new BABYLON.ParticleSystem('ext_rain', 1500, scene);
+  const rain = new BABYLON.ParticleSystem('ext_rain', 5200, scene);
   rain.particleTexture = rainTex;
-  rain.emitter = new BABYLON.Vector3(0, 13, 2);
-  rain.minEmitBox = new BABYLON.Vector3(-17, 0, -15);
-  rain.maxEmitBox = new BABYLON.Vector3(17, 2.5, 15);
-  rain.color1 = new BABYLON.Color4(0.66,0.76,0.95,0.34);
-  rain.color2 = new BABYLON.Color4(0.52,0.62,0.84,0.24);
+  rain.emitter = new BABYLON.Vector3(0, 14, 0);
+  rain.minEmitBox = new BABYLON.Vector3(-19, 0, -19);
+  rain.maxEmitBox = new BABYLON.Vector3(19, 2, 19);
+  rain.color1 = new BABYLON.Color4(0.72,0.81,0.97,0.46);
+  rain.color2 = new BABYLON.Color4(0.55,0.66,0.88,0.34);
   rain.colorDead = new BABYLON.Color4(0.5,0.6,0.8,0);
-  rain.minSize = 0.025; rain.maxSize = 0.055;
-  rain.minScaleX = 0.35; rain.maxScaleX = 0.9;
-  rain.minLifeTime = 0.55; rain.maxLifeTime = 0.95;
-  rain.emitRate = 900;
-  rain.direction1 = new BABYLON.Vector3(-0.7, -1, 0);
-  rain.direction2 = new BABYLON.Vector3(0.7, -1, 0);
-  rain.minEmitPower = 13; rain.maxEmitPower = 19;
-  rain.gravity = new BABYLON.Vector3(-0.8, -16, 0);
+  rain.minSize = 0.03; rain.maxSize = 0.07;
+  rain.minScaleX = 0.30; rain.maxScaleX = 0.8;
+  rain.minLifeTime = 0.7; rain.maxLifeTime = 1.15;
+  rain.emitRate = 3000;
+  rain.direction1 = new BABYLON.Vector3(-1.5, -1, -0.4);
+  rain.direction2 = new BABYLON.Vector3(1.1, -1, 0.4);
+  rain.minEmitPower = 16; rain.maxEmitPower = 23;
+  rain.gravity = new BABYLON.Vector3(-2.4, -18, 0);
   rain.updateSpeed = 0.012;
   rain.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD;
   rain.start();
@@ -738,6 +753,7 @@ function buildExterior(){
   }
 
   // ── lightning ──────────────────────────────────────────────────────────────
+  let wxTick = 0;
   let strikeIn = 5 + Math.random()*8;
   let flash = 0;
   let flashAgain = 0;
@@ -761,10 +777,26 @@ function buildExterior(){
       }
     }
 
+    // the downpour follows you, so there is no dry corner of the yard
+    rain.emitter.x = camera.position.x;
+    rain.emitter.z = camera.position.z;
+
+    // the storm waxes and eases on a slow cycle, so there are lulls where the
+    // rain thins out and the wind and the leaves carry the scene
+    const s1 = Math.sin(wt * 0.042);
+    const rainAmt = Math.max(0, Math.min(1, (s1 + 0.55) * 1.35));
+    rain.emitRate = 180 + rainAmt * 3200 + Math.sin(wt * 2.3) * 160 * rainAmt;
+
+    wxTick += dt;
+    if (wxTick > 0.25 && window.SFX && SFX.setWeather) {
+      wxTick = 0;
+      SFX.setWeather(rainAmt, 0.45 + (1 - rainAmt) * 0.55, 0.20 + (1 - rainAmt) * 0.80);
+    }
+
     // clouds drift and wrap
     for (const c of clouds) {
       c.m.position.x += c.sp * dt;
-      if (c.m.position.x > 82) c.m.position.x = -82;
+      if (c.m.position.x > 100) c.m.position.x = -100;
     }
 
     // bats come out in ones and twos, never all at once
@@ -838,6 +870,7 @@ function buildExterior(){
   scene.onDisposeObservable.add(() => {
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    if (window.SFX && SFX.stopWeather) SFX.stopWeather();
   });
 
   const HOUSE = { x0: -7.15, x1: 7.15, z0: 8.95, z1: 18.05 };
