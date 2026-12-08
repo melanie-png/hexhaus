@@ -118,15 +118,21 @@ function buildExterior(){
     return dt;
   }
 
-  // The ground carries no texture at all. Every textured version produced a
-  // repeat that read as bands at this scale, so it is a flat colour and the
-  // only surface detail outside is the path grain and the leaves.
+  // ?no=rain,trees,leaves,clouds,sky,treeline,bats,path,gate  hides that group,
+  // so a visual defect can be traced to the thing producing it.
+  const SKIP = new Set((new URLSearchParams(location.search).get('no') || '')
+    .split(',').map(t => t.trim()).filter(Boolean));
+
   const groundM = mat('ext_gndM');
-  groundM.diffuseColor = new BABYLON.Color3(0.145, 0.155, 0.115);
+  groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 60, 12345);
+  groundM.diffuseTexture.uScale = 26; groundM.diffuseTexture.vScale = 26;
+  groundM.diffuseColor = new BABYLON.Color3(0.34, 0.37, 0.27);
   groundM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
 
   const pathM = mat('ext_pathM');
-  pathM.diffuseColor = new BABYLON.Color3(0.235, 0.205, 0.155);
+  pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 45, 777);
+  pathM.diffuseTexture.uScale = 4; pathM.diffuseTexture.vScale = 68;
+  pathM.diffuseColor = new BABYLON.Color3(0.50, 0.44, 0.34);
   pathM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
 
   const wallM = pbr('ext_wallM', TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66,0.66,0.58));
@@ -516,7 +522,7 @@ function buildExterior(){
     for (const b of bats) {
       if (!b.m.isEnabled()) {
         b.wait -= dt;
-        if (b.wait <= 0) {
+        if (b.wait <= 0 && !SKIP.has('bats')) {
           b.life = 0;
           b.dur = 5 + Math.random()*6;
           b.m.setEnabled(true);
@@ -556,6 +562,21 @@ function buildExterior(){
       }
     }
   });
+
+  if (SKIP.size) {
+    scene.meshes.forEach(m => {
+      const n = m.name || '';
+      if (SKIP.has('trees')    && n.indexOf('ext_tree') === 0) m.setEnabled(false);
+      if (SKIP.has('leaves')   && (n.indexOf('ext_leaf') === 0 || n.indexOf('ext_airleaf') === 0)) m.setEnabled(false);
+      if (SKIP.has('clouds')   && n.indexOf('ext_cloud') === 0) m.setEnabled(false);
+      if (SKIP.has('sky')      && n === 'ext_sky') m.setEnabled(false);
+      if (SKIP.has('treeline') && n === 'ext_treeline') m.setEnabled(false);
+      if (SKIP.has('bats')     && n.indexOf('ext_bat') === 0) m.setEnabled(false);
+      if (SKIP.has('path')     && n === 'ext_path') m.setEnabled(false);
+      if (SKIP.has('gate')     && (n.indexOf('ext_bar') === 0 || n.indexOf('ext_post') === 0 || n.indexOf('ext_cap') === 0)) m.setEnabled(false);
+    });
+    if (SKIP.has('rain') && typeof rain !== 'undefined' && rain) rain.stop();
+  }
 
   interactables.set('ext_lamp','windowlamp');
 }
