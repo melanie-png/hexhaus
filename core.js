@@ -594,6 +594,12 @@ function handleInteract(key){
     transitionToRoom('basement');
     return;
   }
+  // The back way into the basement: locked, and it grinds on its hinges.
+  if(key==='cellar_door'){
+    if(window.SFX && SFX.gate) SFX.gate();
+    showToast('🔒 Locked. The door shifts on its hinges, but the bolt holds.');
+    return;
+  }
   // The iron gate into the yard has to be opened before you can pass.
   if(key==='gate_iron'){
     if(typeof openIronGate === 'function') openIronGate();
