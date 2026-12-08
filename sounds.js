@@ -153,6 +153,25 @@ const SFX = (() => {
     src.start(t0); src.stop(t0 + 0.09);
   }
 
-  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click };
+
+  // Thunder — filtered noise with a long tail. Close strikes are sharper.
+  function thunder(close){
+    if(!ready()) return;
+    note('thunder');
+    const t0 = ctx.currentTime;
+    const dur = close ? 2.4 : 3.8;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf(dur);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(close ? 430 : 250, t0);
+    lp.frequency.exponentialRampToValueAtTime(70, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(close ? 0.75 : 0.38, t0 + (close ? 0.05 : 0.28));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(lp); lp.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur);
+  }
+
+  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder };
 })();
 window.SFX = SFX;
