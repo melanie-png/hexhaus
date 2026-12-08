@@ -74,11 +74,45 @@ function buildExterior(){
   skyDome.isPickable = false;
   skyDome.applyFog = false;
 
-  const groundM = pbr('ext_gndM', TEX.rock_d, TEX.rock_n, 60, 60, new BABYLON.Color3(0.34,0.37,0.27));
-  groundM.specularColor = new BABYLON.Color3(0.02,0.02,0.02);
+  // Ground and path use a seamless procedural texture. The photo rock texture
+  // repeated every few metres and its strata showed at every wrap, which read
+  // as grey bands across the floor.
+  function seamlessTex(name, base, blobs, seed){
+    const S = 512;
+    const dt = new BABYLON.DynamicTexture(name, {width:S, height:S}, scene, false);
+    const c = dt.getContext();
+    c.fillStyle = base; c.fillRect(0, 0, S, S);
+    let rnd = seed;
+    const nx = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+    for (let i = 0; i < blobs; i++) {
+      const x = nx() * S, y = nx() * S;
+      const r = 16 + nx() * 78;
+      const a = 0.04 + nx() * 0.15;
+      const light = nx() > 0.5;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+        const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        g.addColorStop(0, (light ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + a.toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g;
+        c.beginPath(); c.arc(x + ox, y + oy, r, 0, Math.PI * 2); c.fill();
+      }
+    }
+    dt.update();
+    dt.wrapU = dt.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+    return dt;
+  }
 
-  const pathM = pbr('ext_pathM', TEX.rock_d, TEX.rock_n, 0.8, 14, new BABYLON.Color3(0.50,0.44,0.34));
-  pathM.specularColor = new BABYLON.Color3(0.05,0.05,0.04);
+  const groundM = mat('ext_gndM');
+  groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 300, 12345);
+  groundM.diffuseTexture.uScale = 46; groundM.diffuseTexture.vScale = 46;
+  groundM.diffuseColor = new BABYLON.Color3(0.34, 0.37, 0.27);
+  groundM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+
+  const pathM = mat('ext_pathM');
+  pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 220, 777);
+  pathM.diffuseTexture.uScale = 7; pathM.diffuseTexture.vScale = 120;
+  pathM.diffuseColor = new BABYLON.Color3(0.50, 0.44, 0.34);
+  pathM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
 
   const wallM = pbr('ext_wallM', TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66,0.66,0.58));
   const roofM = pbr('ext_roofM', TEX.darkwood_d, TEX.darkwood_n, 8, 4, new BABYLON.Color3(0.26,0.21,0.17));
