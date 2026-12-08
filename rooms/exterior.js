@@ -147,22 +147,82 @@ function buildExterior(){
   const path = BABYLON.MeshBuilder.CreateGround('ext_path',{width:2.6,height:44,subdivisions:4},scene);
   path.material = pathM; path.position.set(0,0.012,-10);
 
-  // ── the house ──────────────────────────────────────────────────────────────
-  // body: front face lands on z = +9
-  const body = BABYLON.MeshBuilder.CreateBox('ext_body',{width:14,height:7,depth:9},scene);
-  body.material = wallM; body.position.set(0,3.5,13.5);
+  const rustTex = new BABYLON.DynamicTexture('ext_rustTex', {width:512, height:512}, scene, true);
+  const rt = rustTex.getContext();
+  rt.fillStyle = '#241a14'; rt.fillRect(0,0,512,512);
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random()*512, y = Math.random()*512, r = 3 + Math.random()*26;
+    const g = rt.createRadialGradient(x, y, 0, x, y, r);
+    const warm = Math.random();
+    const c = warm > 0.62 ? '150,72,26' : (warm > 0.3 ? '104,52,22' : '38,26,20');
+    const a = 0.10 + Math.random()*0.42;
+    g.addColorStop(0, 'rgba('+c+','+a.toFixed(2)+')');
+    g.addColorStop(1, 'rgba('+c+',0)');
+    rt.fillStyle = g; rt.beginPath(); rt.arc(x, y, r, 0, Math.PI*2); rt.fill();
+  }
+  // pitting
+  for (let i = 0; i < 2400; i++) {
+    rt.fillStyle = Math.random() > 0.5 ? 'rgba(10,7,5,0.5)' : 'rgba(120,60,24,0.35)';
+    rt.fillRect(Math.random()*512, Math.random()*512, 1 + Math.random()*2, 1 + Math.random()*2);
+  }
+  rustTex.update();
+  rustTex.wrapU = rustTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+
+  const rustM = mat('ext_rustM');
+  rustM.diffuseTexture = rustTex;
+  rustM.emissiveColor = new BABYLON.Color3(0.055, 0.030, 0.014);
+  rustM.specularColor = new BABYLON.Color3(0.10, 0.075, 0.05);
+  rustM.specularPower = 24;
+
+  // ── the house: ground floor, upper floor, attic, under a pitched roof ──────
+  // Front face lands on z = +9. Three readable storeys, then a real roof rising
+  // to a ridge along X, with gable ends closing each flank.
+  const Y1 = 3.3;                 // top of the ground floor
+  const Y2 = 6.5;                 // top of the upper floor
+  const Y3 = 8.6;                 // eaves, top of the attic walls
+  const RIDGE = 11.6;             // ridge line
+  const run = 4.5, rise = RIDGE - Y3;
+
+  // the two storeys of wall
+  const body = BABYLON.MeshBuilder.CreateBox('ext_body', {width:14, height:Y2, depth:9}, scene);
+  body.material = wallM; body.position.set(0, Y2/2, 13.5);
+
+  // attic storey sitting on top of them
+  const atticBody = BABYLON.MeshBuilder.CreateBox('ext_attic', {width:14, height:Y3-Y2, depth:9}, scene);
+  atticBody.material = wallM; atticBody.position.set(0, Y2 + (Y3-Y2)/2, 13.5);
+
+  // stone string course marking the floor line, and the eaves band
+  const stringCourse = BABYLON.MeshBuilder.CreateBox('ext_band', {width:14.3, height:0.24, depth:9.3}, scene);
+  stringCourse.material = stoneM; stringCourse.position.set(0, Y1, 13.5);
+  const fascia = BABYLON.MeshBuilder.CreateBox('ext_fascia', {width:14.6, height:0.26, depth:9.6}, scene);
+  fascia.material = stoneM; fascia.position.set(0, Y3, 13.5);
 
   // stone plinth so the house sits on the ground
   const plinth = BABYLON.MeshBuilder.CreateBox('ext_plinth',{width:14.4,height:0.5,depth:9.4},scene);
   plinth.material = stoneM; plinth.position.set(0,0.25,13.5);
 
-  // gable roof, two slopes
-  const slopeLen = Math.sqrt(2.6*2.6 + 4.6*4.6);
-  for(const s of [-1,1]){
-    const sl = BABYLON.MeshBuilder.CreateBox('ext_roof'+(s<0?'L':'R'),{width:15.2,height:0.3,depth:slopeLen},scene);
+  // pitched roof: two slopes meeting at a ridge that runs along X
+  const slopeLen = Math.sqrt(run*run + rise*rise);
+  const pitch = Math.atan2(rise, run);
+  for (const s of [-1, 1]) {
+    const sl = BABYLON.MeshBuilder.CreateBox('ext_roof'+(s<0?'L':'R'),
+      {width:15.4, height:0.28, depth:slopeLen + 0.55}, scene);
     sl.material = roofM;
-    sl.position.set(0, 8.3, 13.5 + s*2.3);
-    sl.rotation.x = s * Math.atan2(2.6,4.6) * -1;
+    sl.position.set(0, Y3 + rise/2, 13.5 + s*(run/2));
+    sl.rotation.x = s * pitch;
+  }
+
+  // gable ends, closing the triangle over each flank
+  for (const s of [-1, 1]) {
+    const gx = s * 7.0;
+    const vd = new BABYLON.VertexData();
+    vd.positions = [gx, Y3, 9,  gx, Y3, 18,  gx, RIDGE, 13.5];
+    vd.indices = [0, 1, 2];
+    vd.normals = [s, 0, 0, s, 0, 0, s, 0, 0];
+    const g = new BABYLON.Mesh('ext_gable'+(s<0?'W':'E'), scene);
+    vd.applyToMesh(g);
+    g.material = wallM;
+    g.backFaceCulling = false;
   }
 
   // door into the entrance hall
@@ -177,16 +237,16 @@ function buildExterior(){
   lampL.diffuse=new BABYLON.Color3(1.0,0.72,0.36); lampL.intensity=2.4; lampL.range=13;
 
   // windows: two lit, the rest dark
-  makeWindow('ext_win1', -4.2, 4.6, 9.02, Math.PI);
-  makeWindow('ext_win2',  4.2, 4.6, 9.02, Math.PI);
-  makeWindow('ext_win3', -4.2, 2.0, 9.02, Math.PI);
-  makeWindow('ext_win4',  4.2, 2.0, 9.02, Math.PI);
-  makeWindow('ext_win5',  0,   5.6, 9.02, Math.PI);
+  makeWindow('ext_win1', -4.2, 4.9, 9.02, Math.PI);
+  makeWindow('ext_win2',  4.2, 4.9, 9.02, Math.PI);
+  makeWindow('ext_win3', -4.2, 1.9, 9.02, Math.PI);
+  makeWindow('ext_win4',  4.2, 1.9, 9.02, Math.PI);
+  makeWindow('ext_win5',  0,   7.5, 9.02, Math.PI);
 
   // one window glows, the others are dead
   const lit = BABYLON.MeshBuilder.CreatePlane('ext_lit',{width:0.95,height:1.55},scene);
   lit.material = emitM('ext_litM',0.92,0.66,0.30,0.75);
-  lit.position.set(4.2,4.6,9.04); lit.rotation.y = Math.PI;
+  lit.position.set(4.2,4.9,9.04); lit.rotation.y = Math.PI;
 
   // ── the sides and the back ─────────────────────────────────────────────────
   // The body was a plain box behind the facade. These elevations give the flanks
@@ -222,15 +282,15 @@ function buildExterior(){
   boardM.diffuseColor = new BABYLON.Color3(0.13, 0.095, 0.06);
 
   // west flank (x = -7)
-  makeWindow('ext_wW1', -7.02, 4.7, 11.6, Math.PI/2);
-  makeWindow('ext_wW2', -7.02, 2.1, 11.6, Math.PI/2);
-  makeWindow('ext_wW3', -7.02, 4.7, 15.4, Math.PI/2);
-  makeWindow('ext_wW4', -7.02, 2.1, 15.4, Math.PI/2);
+  makeWindow('ext_wW1', -7.02, 4.9, 11.6, Math.PI/2);
+  makeWindow('ext_wW2', -7.02, 1.9, 11.6, Math.PI/2);
+  makeWindow('ext_wW3', -7.02, 4.9, 15.4, Math.PI/2);
+  makeWindow('ext_wW4', -7.02, 1.9, 15.4, Math.PI/2);
 
   // east flank (x = +7) — one of these is boarded over
-  makeWindow('ext_wE1', 7.02, 4.7, 11.6, -Math.PI/2);
-  makeWindow('ext_wE2', 7.02, 2.1, 11.6, -Math.PI/2);
-  makeWindow('ext_wE3', 7.02, 4.7, 15.4, -Math.PI/2);
+  makeWindow('ext_wE1', 7.02, 4.9, 11.6, -Math.PI/2);
+  makeWindow('ext_wE2', 7.02, 1.9, 11.6, -Math.PI/2);
+  makeWindow('ext_wE3', 7.02, 4.9, 15.4, -Math.PI/2);
   for (let i = 0; i < 3; i++) {
     const bd = BABYLON.MeshBuilder.CreateBox('ext_board'+i, {width:1.3, height:0.19, depth:0.06}, scene);
     bd.material = boardM;
@@ -239,9 +299,9 @@ function buildExterior(){
   }
 
   // rear elevation (z = +18)
-  makeWindow('ext_wB1', -4.0, 4.7, 18.02, 0);
-  makeWindow('ext_wB2',  1.6, 4.7, 18.02, 0);
-  makeWindow('ext_wB3', -4.0, 2.1, 18.02, 0);
+  makeWindow('ext_wB1', -4.0, 4.9, 18.02, 0);
+  makeWindow('ext_wB2',  1.6, 4.9, 18.02, 0);
+  makeWindow('ext_wB3', -4.0, 1.9, 18.02, 0);
   // the back door
   const bDoor = BABYLON.MeshBuilder.CreateBox('ext_backdoor', {width:1.05, height:2.15, depth:0.1}, scene);
   const bDoorM = mat('ext_bDoorM'); bDoorM.diffuseColor = new BABYLON.Color3(0.10, 0.07, 0.045);
@@ -282,22 +342,82 @@ function buildExterior(){
   }
 
   // chimney and pots, breaking the roofline
-  const chim = BABYLON.MeshBuilder.CreateBox('ext_chimney', {width:1.25, height:2.9, depth:1.05}, scene);
-  chim.material = stoneM; chim.position.set(4.4, 8.2, 14.2);
+  const chim = BABYLON.MeshBuilder.CreateBox('ext_chimney', {width:1.25, height:5.6, depth:1.05}, scene);
+  chim.material = stoneM; chim.position.set(4.4, 9.2, 14.2);
   const chimCap = BABYLON.MeshBuilder.CreateBox('ext_chimcap', {width:1.5, height:0.16, depth:1.3}, scene);
-  chimCap.material = stoneM; chimCap.position.set(4.4, 9.7, 14.2);
+  chimCap.material = stoneM; chimCap.position.set(4.4, 12.05, 14.2);
   for (let i = 0; i < 3; i++) {
     const pot = BABYLON.MeshBuilder.CreateCylinder('ext_pot'+i,
       {height:0.62, diameterTop:0.22, diameterBottom:0.26, tessellation:8, cap: BABYLON.Mesh.NO_CAP}, scene);
-    pot.material = stoneM; pot.position.set(4.1 + i*0.32, 10.05, 14.2);
+    pot.material = stoneM; pot.position.set(4.1 + i*0.32, 12.4, 14.2);
   }
+
+  // dormer on the front slope, so the attic reads as a room up there
+  const dormer = BABYLON.MeshBuilder.CreateBox('ext_dormer', {width:1.75, height:1.75, depth:1.55}, scene);
+  dormer.material = wallM; dormer.position.set(0, 9.75, 10.65);
+  makeWindow('ext_wD1', 0, 9.85, 9.86, Math.PI);
+  const dormerRoof = [];
+  for (const s of [-1, 1]) {
+    const dr = BABYLON.MeshBuilder.CreateBox('ext_droof'+s, {width:2.05, height:0.14, depth:1.05}, scene);
+    dr.material = roofM;
+    dr.position.set(0, 10.83, 10.65 + s*0.38);
+    dr.rotation.x = s * 0.62;
+    dormerRoof.push(dr);
+  }
+  const dGable = BABYLON.MeshBuilder.CreateBox('ext_dgable', {width:2.0, height:0.1, depth:0.12}, scene);
+  dGable.material = stoneM; dGable.position.set(0, 10.63, 9.93);
+
+  // ── the back way into the basement ─────────────────────────────────────────
+  // A low stone doorway against the rear wall: heavy studded door, iron straps,
+  // a padlock. Locked, and it grinds on its hinges when you try it.
+  const cX = -1.2, cZ = 18.15;
+  for (const s of [-1, 1]) {
+    const jamb = BABYLON.MeshBuilder.CreateBox('ext_cjamb'+s, {width:0.34, height:2.45, depth:0.42}, scene);
+    jamb.material = stoneM; jamb.position.set(cX + s*0.86, 1.22, cZ);
+  }
+  const cLintel = BABYLON.MeshBuilder.CreateBox('ext_clintel', {width:2.35, height:0.34, depth:0.5}, scene);
+  cLintel.material = stoneM; cLintel.position.set(cX, 2.55, cZ);
+  // the dark beyond, so it reads as a way in rather than a panel on a wall
+  const cVoid = BABYLON.MeshBuilder.CreatePlane('ext_cvoid', {width:1.4, height:2.2}, scene);
+  const voidM = mat('ext_voidM');
+  voidM.diffuseColor = new BABYLON.Color3(0.01, 0.009, 0.008);
+  voidM.emissiveColor = new BABYLON.Color3(0.012, 0.010, 0.008);
+  voidM.specularColor = new BABYLON.Color3(0, 0, 0);
+  cVoid.material = voidM; cVoid.position.set(cX, 1.1, cZ - 0.04);
+
+  const cellarDoor = BABYLON.MeshBuilder.CreateBox('ext_cellardoor', {width:1.38, height:2.18, depth:0.13}, scene);
+  const cDoorM = mat('ext_cDoorM');
+  cDoorM.diffuseColor = new BABYLON.Color3(0.085, 0.058, 0.036);
+  cDoorM.specularColor = new BABYLON.Color3(0.03, 0.025, 0.02);
+  cellarDoor.material = cDoorM;
+  cellarDoor.position.set(cX, 1.09, cZ + 0.06);
+  cellarDoor.isPickable = true;
+
+  // iron straps and studs
+  for (let i = 0; i < 3; i++) {
+    const st = BABYLON.MeshBuilder.CreateBox('ext_cstrap'+i, {width:1.32, height:0.09, depth:0.05}, scene);
+    st.material = rustM; st.position.set(cX, 0.45 + i*0.78, cZ + 0.14);
+  }
+  for (let i = 0; i < 12; i++) {
+    const sd = BABYLON.MeshBuilder.CreateSphere('ext_cstud'+i, {diameter:0.055, segments:5}, scene);
+    sd.material = rustM;
+    sd.position.set(cX - 0.55 + (i%4)*0.37, 0.45 + Math.floor(i/4)*0.78, cZ + 0.14);
+  }
+  const cLock = BABYLON.MeshBuilder.CreateBox('ext_clock', {width:0.16, height:0.2, depth:0.09}, scene);
+  cLock.material = rustM; cLock.position.set(cX + 0.48, 1.02, cZ + 0.15);
+  const cShackle = BABYLON.MeshBuilder.CreateTorus('ext_cshackle', {diameter:0.14, thickness:0.026, tessellation:12}, scene);
+  cShackle.material = rustM; cShackle.position.set(cX + 0.48, 1.14, cZ + 0.15); cShackle.rotation.x = Math.PI/2;
+  const cStep = BABYLON.MeshBuilder.CreateBox('ext_cstep', {width:2.1, height:0.14, depth:0.75}, scene);
+  cStep.material = stoneM; cStep.position.set(cX, 0.07, cZ + 0.55);
+
+  interactables.set(cellarDoor.name, 'cellar_door');
 
   // guttering and downpipes
   const gutterM = mat('ext_gutterM'); gutterM.diffuseColor = new BABYLON.Color3(0.06, 0.055, 0.05);
   for (const s2 of [-1, 1]) {
     const dp = BABYLON.MeshBuilder.CreateCylinder('ext_pipe'+s2,
-      {height:6.6, diameter:0.09, tessellation:7, cap: BABYLON.Mesh.NO_CAP}, scene);
-    dp.material = gutterM; dp.position.set(s2*6.85, 3.3, 9.1);
+      {height:8.5, diameter:0.09, tessellation:7, cap: BABYLON.Mesh.NO_CAP}, scene);
+    dp.material = gutterM; dp.position.set(s2*6.85, 4.25, 9.1);
   }
 
   // ivy climbing the flanks
@@ -310,32 +430,7 @@ function buildExterior(){
     patch.rotation.y = side > 0 ? -Math.PI/2 : Math.PI/2;
   }
 
-  const rustTex = new BABYLON.DynamicTexture('ext_rustTex', {width:512, height:512}, scene, true);
-  const rt = rustTex.getContext();
-  rt.fillStyle = '#241a14'; rt.fillRect(0,0,512,512);
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random()*512, y = Math.random()*512, r = 3 + Math.random()*26;
-    const g = rt.createRadialGradient(x, y, 0, x, y, r);
-    const warm = Math.random();
-    const c = warm > 0.62 ? '150,72,26' : (warm > 0.3 ? '104,52,22' : '38,26,20');
-    const a = 0.10 + Math.random()*0.42;
-    g.addColorStop(0, 'rgba('+c+','+a.toFixed(2)+')');
-    g.addColorStop(1, 'rgba('+c+',0)');
-    rt.fillStyle = g; rt.beginPath(); rt.arc(x, y, r, 0, Math.PI*2); rt.fill();
-  }
-  // pitting
-  for (let i = 0; i < 2400; i++) {
-    rt.fillStyle = Math.random() > 0.5 ? 'rgba(10,7,5,0.5)' : 'rgba(120,60,24,0.35)';
-    rt.fillRect(Math.random()*512, Math.random()*512, 1 + Math.random()*2, 1 + Math.random()*2);
-  }
-  rustTex.update();
-  rustTex.wrapU = rustTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
 
-  const rustM = mat('ext_rustM');
-  rustM.diffuseTexture = rustTex;
-  rustM.emissiveColor = new BABYLON.Color3(0.055, 0.030, 0.014);
-  rustM.specularColor = new BABYLON.Color3(0.10, 0.075, 0.05);
-  rustM.specularPower = 24;
 
   // ── boundary wall and gates ────────────────────────────────────────────────
   // A stone plinth with iron railings runs right round the property, not just
@@ -1312,7 +1407,7 @@ function buildExterior(){
   // lamp and the flanks and rear rendered black. The panes stay emissive; their
   // lights go, and the cap is raised for headroom.
   scene.lights.slice().forEach(l => {
-    if (/^ext_(win|wW|wE|wB)\d+_L$/.test(l.name)) l.dispose();
+    if (/^ext_(win|wW|wE|wB|wD)\d+_L$/.test(l.name)) l.dispose();
   });
   scene.materials.forEach(m => { if (m.maxSimultaneousLights) m.maxSimultaneousLights = 16; });
 
