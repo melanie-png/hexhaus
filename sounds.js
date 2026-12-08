@@ -154,22 +154,47 @@ const SFX = (() => {
   }
 
 
-  // Thunder — filtered noise with a long tail. Close strikes are sharper.
+  // Thunder. Not one burst of noise: a low body that rolls through several
+  // peaks, a second offset layer so the rumble overlaps itself, and a sharp
+  // crack only when the strike is close.
   function thunder(close){
     if(!ready()) return;
     note('thunder');
     const t0 = ctx.currentTime;
-    const dur = close ? 2.4 : 3.8;
+    const dur = close ? 4.4 : 6.4;
+
     const src = ctx.createBufferSource(); src.buffer = noiseBuf(dur);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(close ? 430 : 250, t0);
-    lp.frequency.exponentialRampToValueAtTime(70, t0 + dur);
+    lp.frequency.setValueAtTime(close ? 1100 : 380, t0);
+    lp.frequency.exponentialRampToValueAtTime(55, t0 + dur * 0.85);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(close ? 0.75 : 0.38, t0 + (close ? 0.05 : 0.28));
+    const rolls = close
+      ? [[0.05,0.95],[0.42,0.50],[0.95,0.72],[1.70,0.44],[2.60,0.30],[3.50,0.16]]
+      : [[0.20,0.42],[1.10,0.58],[2.20,0.44],[3.30,0.32],[4.60,0.20],[5.80,0.09]];
+    for(const [t,v] of rolls) g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t0 + t);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(lp); lp.connect(g); g.connect(master);
     src.start(t0); src.stop(t0 + dur);
+
+    // overlapping low rumble underneath
+    const src2 = ctx.createBufferSource(); src2.buffer = noiseBuf(dur);
+    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 165;
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.0001, t0);
+    g2.gain.exponentialRampToValueAtTime(0.30, t0 + (close ? 0.30 : 0.95));
+    g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.95);
+    src2.connect(lp2); lp2.connect(g2); g2.connect(master);
+    src2.start(t0); src2.stop(t0 + dur);
+
+    // the crack, close strikes only
+    if(close){
+      const c2 = ctx.createBufferSource(); c2.buffer = noiseBuf(0.45);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2100; bp.Q.value = 0.7;
+      const g3 = ctx.createGain(); env(g3, t0, 0.002, 0.32, 0.9);
+      c2.connect(bp); bp.connect(g3); g3.connect(master);
+      c2.start(t0); c2.stop(t0 + 0.45);
+    }
   }
 
   return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder };

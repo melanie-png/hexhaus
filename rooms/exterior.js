@@ -188,6 +188,104 @@ function buildExterior(){
   lit.material = emitM('ext_litM',0.92,0.66,0.30,0.75);
   lit.position.set(4.2,4.6,9.04); lit.rotation.y = Math.PI;
 
+  // ── the sides and the back ─────────────────────────────────────────────────
+  // The body was a plain box behind the facade. These elevations give the flanks
+  // and the rear real detail, so walking round the house is worth doing.
+  const ivyM = mat('ext_ivyM');
+  ivyM.diffuseColor = new BABYLON.Color3(0.055, 0.085, 0.045);
+  ivyM.specularColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+  const boardM = mat('ext_boardM');
+  boardM.diffuseColor = new BABYLON.Color3(0.13, 0.095, 0.06);
+
+  // west flank (x = -7)
+  makeWindow('ext_wW1', -7.02, 4.7, 11.6, Math.PI/2);
+  makeWindow('ext_wW2', -7.02, 2.1, 11.6, Math.PI/2);
+  makeWindow('ext_wW3', -7.02, 4.7, 15.4, Math.PI/2);
+  makeWindow('ext_wW4', -7.02, 2.1, 15.4, Math.PI/2);
+
+  // east flank (x = +7) — one of these is boarded over
+  makeWindow('ext_wE1', 7.02, 4.7, 11.6, -Math.PI/2);
+  makeWindow('ext_wE2', 7.02, 2.1, 11.6, -Math.PI/2);
+  makeWindow('ext_wE3', 7.02, 4.7, 15.4, -Math.PI/2);
+  for (let i = 0; i < 3; i++) {
+    const bd = BABYLON.MeshBuilder.CreateBox('ext_board'+i, {width:1.3, height:0.19, depth:0.06}, scene);
+    bd.material = boardM;
+    bd.position.set(7.06, 1.75 + i*0.5, 15.4);
+    bd.rotation.z = (i % 2 ? 0.06 : -0.05);
+  }
+
+  // rear elevation (z = +18)
+  makeWindow('ext_wB1', -4.0, 4.7, 18.02, 0);
+  makeWindow('ext_wB2',  1.6, 4.7, 18.02, 0);
+  makeWindow('ext_wB3', -4.0, 2.1, 18.02, 0);
+  // the back door
+  const bDoor = BABYLON.MeshBuilder.CreateBox('ext_backdoor', {width:1.05, height:2.15, depth:0.1}, scene);
+  const bDoorM = mat('ext_bDoorM'); bDoorM.diffuseColor = new BABYLON.Color3(0.10, 0.07, 0.045);
+  bDoor.material = bDoorM; bDoor.position.set(3.4, 1.08, 18.04);
+  const bStep = BABYLON.MeshBuilder.CreateBox('ext_backstep', {width:1.5, height:0.16, depth:0.7}, scene);
+  bStep.material = stoneM; bStep.position.set(3.4, 0.08, 18.45);
+  const bLamp = BABYLON.MeshBuilder.CreateSphere('ext_backlamp', {diameter:0.16, segments:8}, scene);
+  bLamp.material = emitM('ext_backlampM', 0.85, 0.62, 0.30, 0.8);
+  bLamp.position.set(3.4, 2.72, 18.1);
+  const bLampL = new BABYLON.PointLight('ext_backlampL', new BABYLON.Vector3(3.4, 2.6, 18.6), scene);
+  bLampL.diffuse = new BABYLON.Color3(0.95, 0.66, 0.32); bLampL.intensity = 2.4; bLampL.range = 14;
+
+  // wall lanterns on both flanks and the rear corner, so the elevations read
+  for (const [lx, lz, rx, rz] of [[-7.6, 12.6, 0, 0], [7.6, 12.6, 0, 0], [-4.2, 18.6, 0, 0]]) {
+    const lantern = BABYLON.MeshBuilder.CreateBox('ext_lant'+lx+'_'+lz, {width:0.22, height:0.32, depth:0.22}, scene);
+    lantern.material = emitM('ext_lantM'+lx+'_'+lz, 0.92, 0.68, 0.34, 0.85);
+    lantern.position.set(lx, 2.9, lz);
+    const ll = new BABYLON.PointLight('ext_lantL'+lx+'_'+lz, new BABYLON.Vector3(lx*1.12, 2.85, lz), scene);
+    ll.diffuse = new BABYLON.Color3(0.95, 0.70, 0.36); ll.intensity = 2.0; ll.range = 12;
+  }
+
+  // a paved walkway round the house, so the way round is visible rather than guessed
+  const walkM = mat('ext_walkM');
+  walkM.diffuseTexture = seamlessTex('ext_walkTex', '#7a7266', 40, 4242);
+  walkM.diffuseTexture.uScale = 2; walkM.diffuseTexture.vScale = 14;
+  walkM.diffuseColor = new BABYLON.Color3(0.42, 0.38, 0.31);
+  walkM.specularColor = new BABYLON.Color3(0.04, 0.04, 0.03);
+  const WALKW = 2.3;
+  const strips = [
+    [-7.2 - WALKW/2, 13.5, WALKW, 11.4],   // west flank
+    [ 7.2 + WALKW/2, 13.5, WALKW, 11.4],   // east flank
+    [0, 18.1 + WALKW/2, 16.7, WALKW],      // rear
+  ];
+  for (let i = 0; i < strips.length; i++) {
+    const [cx, cz, w, d] = strips[i];
+    const st = BABYLON.MeshBuilder.CreateGround('ext_walk'+i, {width:w, height:d, subdivisions:2}, scene);
+    st.material = walkM; st.position.set(cx, 0.016, cz);
+  }
+
+  // chimney and pots, breaking the roofline
+  const chim = BABYLON.MeshBuilder.CreateBox('ext_chimney', {width:1.25, height:2.9, depth:1.05}, scene);
+  chim.material = stoneM; chim.position.set(4.4, 8.2, 14.2);
+  const chimCap = BABYLON.MeshBuilder.CreateBox('ext_chimcap', {width:1.5, height:0.16, depth:1.3}, scene);
+  chimCap.material = stoneM; chimCap.position.set(4.4, 9.7, 14.2);
+  for (let i = 0; i < 3; i++) {
+    const pot = BABYLON.MeshBuilder.CreateCylinder('ext_pot'+i,
+      {height:0.62, diameterTop:0.22, diameterBottom:0.26, tessellation:8, cap: BABYLON.Mesh.NO_CAP}, scene);
+    pot.material = stoneM; pot.position.set(4.1 + i*0.32, 10.05, 14.2);
+  }
+
+  // guttering and downpipes
+  const gutterM = mat('ext_gutterM'); gutterM.diffuseColor = new BABYLON.Color3(0.06, 0.055, 0.05);
+  for (const s2 of [-1, 1]) {
+    const dp = BABYLON.MeshBuilder.CreateCylinder('ext_pipe'+s2,
+      {height:6.6, diameter:0.09, tessellation:7, cap: BABYLON.Mesh.NO_CAP}, scene);
+    dp.material = gutterM; dp.position.set(s2*6.85, 3.3, 9.1);
+  }
+
+  // ivy climbing the flanks
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1;
+    const patch = BABYLON.MeshBuilder.CreatePlane('ext_ivy'+i,
+      {width: 0.9 + Math.random()*1.7, height: 1.1 + Math.random()*2.4, sideOrientation: BABYLON.Mesh.DOUBLESIDE}, scene);
+    patch.material = ivyM;
+    patch.position.set(side * 7.05, 0.9 + Math.random()*3.6, 10.2 + Math.random()*7.2);
+    patch.rotation.y = side > 0 ? -Math.PI/2 : Math.PI/2;
+  }
+
   // ── boundary wall and gates ────────────────────────────────────────────────
   // A stone plinth with iron railings runs right round the property, not just
   // across the front. The gate itself stands open so the player can walk in.
@@ -642,6 +740,7 @@ function buildExterior(){
   // ── lightning ──────────────────────────────────────────────────────────────
   let strikeIn = 5 + Math.random()*8;
   let flash = 0;
+  let flashAgain = 0;
 
   let wt = 0;
   scene.registerBeforeRender(() => {
@@ -697,10 +796,17 @@ function buildExterior(){
     if (strikeIn <= 0) {
       strikeIn = 16 + Math.random()*26;
       flash = 1;
-      if (window.SFX && SFX.thunder) SFX.thunder(Math.random() > 0.55);
+      flashAgain = 0.11;                       // a second pulse, like real lightning
+      // sound lags the light: close strikes arrive sooner than distant ones
+      const near = Math.random() > 0.55;
+      const delayMs = near ? 350 + Math.random()*900 : 1800 + Math.random()*2800;
+      setTimeout(() => {
+        if (scene && !scene.isDisposed && window.SFX && SFX.thunder) SFX.thunder(near);
+      }, delayMs);
     }
     if (flash > 0) {
       flash = Math.max(0, flash - dt * 3.4);
+      if (flashAgain > 0) { flashAgain -= dt; if (flashAgain <= 0) flash = Math.max(flash, 0.5); }
       const k = flash * flash;
       amb.intensity  = 0.95 + k * 3.4;
       moon.intensity = 3.4  + k * 2.8;
@@ -734,7 +840,7 @@ function buildExterior(){
     window.removeEventListener('keyup', onKeyUp);
   });
 
-  const HOUSE = { x0: -7.4, x1: 7.4, z0: 8.6, z1: 18.4 };
+  const HOUSE = { x0: -7.15, x1: 7.15, z0: 8.95, z1: 18.05 };
   const WALK = 6.0;
 
   scene.registerBeforeRender(() => {
@@ -774,6 +880,17 @@ function buildExterior(){
   });
 
   setTimeout(() => { if (window.showToast) showToast('W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
+
+  // ── light budget ───────────────────────────────────────────────────────────
+  // makeWindow gives every window its own point light. Fifteen of those plus the
+  // moon, the fill, the flood and four wall lamps came to 23 lights, while the
+  // materials cap at 8 — so Babylon silently dropped the moon and every wall
+  // lamp and the flanks and rear rendered black. The panes stay emissive; their
+  // lights go, and the cap is raised for headroom.
+  scene.lights.slice().forEach(l => {
+    if (/^ext_(win|wW|wE|wB)\d+_L$/.test(l.name)) l.dispose();
+  });
+  scene.materials.forEach(m => { if (m.maxSimultaneousLights) m.maxSimultaneousLights = 16; });
 
   if (SKIP.size) {
     scene.meshes.forEach(m => {
