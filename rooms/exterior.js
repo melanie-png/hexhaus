@@ -193,5 +193,169 @@ function buildExterior(){
   const flood = new BABYLON.PointLight('ext_flood', new BABYLON.Vector3(0,4.5,4.5), scene);
   flood.diffuse = new BABYLON.Color3(0.40,0.50,0.75); flood.intensity = 2.6; flood.range = 22;
 
+  // ── weather: drifting cloud banks ──────────────────────────────────────────
+  const cloudTex = new BABYLON.DynamicTexture('ext_cloudTex', {width:512, height:256}, scene, false);
+  const cc = cloudTex.getContext();
+  cc.clearRect(0,0,512,256);
+  for (let i = 0; i < 30; i++) {
+    const cx = 50 + Math.random()*412, cy = 80 + Math.random()*110, r = 26 + Math.random()*62;
+    const g2 = cc.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g2.addColorStop(0, 'rgba(126,142,178,0.30)');
+    g2.addColorStop(1, 'rgba(126,142,178,0)');
+    cc.fillStyle = g2; cc.beginPath(); cc.arc(cx, cy, r, 0, Math.PI*2); cc.fill();
+  }
+  cloudTex.update();
+  cloudTex.hasAlpha = true;
+
+  const cloudMat = mat('ext_cloudM');
+  cloudMat.emissiveTexture = cloudTex;
+  cloudMat.opacityTexture  = cloudTex;
+  cloudMat.diffuseColor = new BABYLON.Color3(0,0,0);
+  cloudMat.emissiveColor = new BABYLON.Color3(0.34,0.38,0.48);
+  cloudMat.disableLighting = true;
+  cloudMat.backFaceCulling = false;
+  cloudMat.fogEnabled = false;
+
+  const clouds = [];
+  for (let i = 0; i < 8; i++) {
+    const cl = BABYLON.MeshBuilder.CreatePlane('ext_cloud'+i, {width: 40 + Math.random()*34, height: 14 + Math.random()*10}, scene);
+    cl.material = cloudMat;
+    cl.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    cl.position.set(-70 + Math.random()*140, 24 + Math.random()*16, 24 + Math.random()*46);
+    cl.isPickable = false;
+    clouds.push({ m: cl, sp: 0.35 + Math.random()*0.55 });
+  }
+
+  // ── rain ───────────────────────────────────────────────────────────────────
+  const rainTex = new BABYLON.DynamicTexture('ext_rainTex', {width:16, height:64}, scene, false);
+  const rc = rainTex.getContext();
+  const rgrad = rc.createLinearGradient(0, 0, 0, 64);
+  rgrad.addColorStop(0.00, 'rgba(196,218,255,0)');
+  rgrad.addColorStop(0.45, 'rgba(206,228,255,0.9)');
+  rgrad.addColorStop(1.00, 'rgba(196,218,255,0)');
+  rc.fillStyle = rgrad; rc.fillRect(5, 0, 6, 64);
+  rainTex.update();
+  rainTex.hasAlpha = true;
+
+  const rain = new BABYLON.ParticleSystem('ext_rain', 1500, scene);
+  rain.particleTexture = rainTex;
+  rain.emitter = new BABYLON.Vector3(0, 13, 2);
+  rain.minEmitBox = new BABYLON.Vector3(-17, 0, -15);
+  rain.maxEmitBox = new BABYLON.Vector3(17, 2.5, 15);
+  rain.color1 = new BABYLON.Color4(0.66,0.76,0.95,0.34);
+  rain.color2 = new BABYLON.Color4(0.52,0.62,0.84,0.24);
+  rain.colorDead = new BABYLON.Color4(0.5,0.6,0.8,0);
+  rain.minSize = 0.025; rain.maxSize = 0.055;
+  rain.minScaleX = 0.35; rain.maxScaleX = 0.9;
+  rain.minLifeTime = 0.55; rain.maxLifeTime = 0.95;
+  rain.emitRate = 900;
+  rain.direction1 = new BABYLON.Vector3(-0.7, -1, 0);
+  rain.direction2 = new BABYLON.Vector3(0.7, -1, 0);
+  rain.minEmitPower = 13; rain.maxEmitPower = 19;
+  rain.gravity = new BABYLON.Vector3(-0.8, -16, 0);
+  rain.updateSpeed = 0.012;
+  rain.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+  rain.start();
+
+  // ── bats ───────────────────────────────────────────────────────────────────
+  const batTex = new BABYLON.DynamicTexture('ext_batTex', {width:128, height:64}, scene, false);
+  const bc = batTex.getContext();
+  bc.clearRect(0, 0, 128, 64);
+  bc.fillStyle = '#08080e';
+  bc.beginPath();
+  bc.moveTo(64, 32);
+  bc.quadraticCurveTo(42, 6, 6, 20);
+  bc.quadraticCurveTo(30, 30, 24, 42);
+  bc.quadraticCurveTo(46, 46, 64, 38);
+  bc.quadraticCurveTo(82, 46, 104, 42);
+  bc.quadraticCurveTo(98, 30, 122, 20);
+  bc.quadraticCurveTo(86, 6, 64, 32);
+  bc.fill();
+  bc.beginPath(); bc.ellipse(64, 34, 5.5, 9.5, 0, 0, Math.PI*2); bc.fill();
+  batTex.update();
+  batTex.hasAlpha = true;
+
+  const batMat = mat('ext_batM');
+  batMat.emissiveTexture = batTex;
+  batMat.opacityTexture  = batTex;
+  batMat.diffuseColor = new BABYLON.Color3(0,0,0);
+  batMat.emissiveColor = new BABYLON.Color3(0.30,0.30,0.36);
+  batMat.disableLighting = true;
+  batMat.backFaceCulling = false;
+  batMat.fogEnabled = false;
+
+  const bats = [];
+  for (let i = 0; i < 6; i++) {
+    const b = BABYLON.MeshBuilder.CreatePlane('ext_bat'+i, {width: 1.05, height: 0.52}, scene);
+    b.material = batMat;
+    b.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    b.isPickable = false;
+    b.setEnabled(false);
+    bats.push({ m: b, t: 0, wait: 1.5 + Math.random()*12, life: 0, dur: 0,
+                y0: 4.5 + Math.random()*7, z0: -4 + Math.random()*20,
+                vx: (Math.random() > 0.5 ? 1 : -1) * (1.6 + Math.random()*1.6),
+                ph: Math.random()*6.283 });
+  }
+
+  // ── lightning ──────────────────────────────────────────────────────────────
+  let strikeIn = 5 + Math.random()*8;
+  let flash = 0;
+
+  let wt = 0;
+  scene.registerBeforeRender(() => {
+    const dt = engine.getDeltaTime() * 0.001;
+    wt += dt;
+
+    // clouds drift and wrap
+    for (const c of clouds) {
+      c.m.position.x += c.sp * dt;
+      if (c.m.position.x > 82) c.m.position.x = -82;
+    }
+
+    // bats come out in ones and twos, never all at once
+    for (const b of bats) {
+      if (!b.m.isEnabled()) {
+        b.wait -= dt;
+        if (b.wait <= 0) {
+          b.life = 0;
+          b.dur = 5 + Math.random()*6;
+          b.m.setEnabled(true);
+          b.m.position.set(b.vx > 0 ? -26 : 26, b.y0, b.z0);
+        }
+      } else {
+        b.life += dt;
+        b.m.position.x += b.vx * dt;
+        b.m.position.y = b.y0 + Math.sin(b.life*1.9 + b.ph) * 0.85;
+        b.m.position.z = b.z0 + Math.sin(b.life*0.7 + b.ph) * 2.2;
+        const flap = 0.55 + Math.abs(Math.sin(b.life * 11 + b.ph)) * 0.75;
+        b.m.scaling.y = flap;
+        if (b.life > b.dur || Math.abs(b.m.position.x) > 28) {
+          b.m.setEnabled(false);
+          b.wait = 6 + Math.random()*22;
+        }
+      }
+    }
+
+    // thunder
+    strikeIn -= dt;
+    if (strikeIn <= 0) {
+      strikeIn = 16 + Math.random()*26;
+      flash = 1;
+      if (window.SFX && SFX.thunder) SFX.thunder(Math.random() > 0.55);
+    }
+    if (flash > 0) {
+      flash = Math.max(0, flash - dt * 3.4);
+      const k = flash * flash;
+      amb.intensity  = 0.95 + k * 3.4;
+      moon.intensity = 3.4  + k * 2.8;
+      skyMat.emissiveColor = new BABYLON.Color3(0.32 + k*0.68, 0.36 + k*0.64, 0.46 + k*0.54);
+      if (flash === 0) {
+        amb.intensity = 0.95;
+        moon.intensity = 3.4;
+        skyMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+      }
+    }
+  });
+
   interactables.set('ext_lamp','windowlamp');
 }
