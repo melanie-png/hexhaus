@@ -1351,7 +1351,67 @@ function buildExterior(){
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     if (window.SFX && SFX.stopWeather) SFX.stopWeather();
+    if (padEl && padEl.parentNode) padEl.parentNode.removeChild(padEl);
   });
+
+  // ── thumbstick, for phones ─────────────────────────────────────────────────
+  // An iPhone has no keyboard, so the same walking is driven by an on-screen
+  // stick: drag it up to go forward, sideways to strafe. Turning is already
+  // handled by dragging the canvas itself.
+  const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  const stick = { x: 0, y: 0, active: false, id: null };
+  let padEl = null, knobEl = null;
+
+  if (isTouch) {
+    padEl = document.createElement('div');
+    padEl.id = 'ext-stick';
+    padEl.style.cssText = [
+      'position:fixed', 'left:18px', 'bottom:calc(18px + env(safe-area-inset-bottom))',
+      'width:124px', 'height:124px', 'border-radius:50%',
+      'background:rgba(18,16,13,0.40)', 'border:2px solid rgba(214,190,150,0.40)',
+      'z-index:9998', 'touch-action:none', 'user-select:none', '-webkit-user-select:none',
+      '-webkit-tap-highlight-color:transparent',
+      'display:flex', 'align-items:center', 'justify-content:center'
+    ].join(';');
+    knobEl = document.createElement('div');
+    knobEl.style.cssText = [
+      'width:56px', 'height:56px', 'border-radius:50%',
+      'background:rgba(224,200,160,0.58)', 'border:2px solid rgba(242,222,184,0.72)',
+      'pointer-events:none'
+    ].join(';');
+    padEl.appendChild(knobEl);
+    document.body.appendChild(padEl);
+
+    const R = 42;
+    const setFrom = (cx, cy) => {
+      const r = padEl.getBoundingClientRect();
+      let dx = cx - (r.left + r.width/2);
+      let dy = cy - (r.top + r.height/2);
+      const d = Math.hypot(dx, dy);
+      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+      stick.x = dx / R;
+      stick.y = -dy / R;                 // up the screen is forward
+      knobEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    };
+    padEl.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      stick.active = true; stick.id = e.pointerId;
+      try { padEl.setPointerCapture(e.pointerId); } catch (err) {}
+      setFrom(e.clientX, e.clientY);
+    });
+    padEl.addEventListener('pointermove', e => {
+      if (!stick.active || e.pointerId !== stick.id) return;
+      e.preventDefault(); e.stopPropagation();
+      setFrom(e.clientX, e.clientY);
+    });
+    const release = e => {
+      if (e.pointerId !== stick.id) return;
+      stick.active = false; stick.id = null; stick.x = 0; stick.y = 0;
+      knobEl.style.transform = 'translate(0px,0px)';
+    };
+    padEl.addEventListener('pointerup', release);
+    padEl.addEventListener('pointercancel', release);
+  }
 
   const HOUSE = { x0: -7.15, x1: 7.15, z0: 8.95, z1: 18.05 };
   const WALK = 6.0;
@@ -1364,9 +1424,13 @@ function buildExterior(){
     if (keys['s'] || keys['arrowdown'])  mz -= 1;
     if (keys['a'] || keys['arrowleft'])  mx -= 1;
     if (keys['d'] || keys['arrowright']) mx += 1;
-    if (!mx && !mz) return;
+    mx += stick.x; mz += stick.y;
 
-    const l = Math.hypot(mx, mz); mx /= l; mz /= l;
+    const raw = Math.hypot(mx, mz);
+    if (raw < 0.02) return;
+    // keys always walk at full speed; the stick scales with how far it is pushed
+    const mag = Math.min(1, raw);
+    mx = mx / raw * mag; mz = mz / raw * mag;
     const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
     const rx = fz, rz = -fx;
     let nx = camera.position.x + (fx*mz + rx*mx) * WALK * dt;
@@ -1398,7 +1462,7 @@ function buildExterior(){
     applyRot();
   });
 
-  setTimeout(() => { if (window.showToast) showToast('W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
+  setTimeout(() => { if (window.showToast) showToast(isTouch ? 'Drag the stick to walk \u00b7 drag the view to look around' : 'W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
 
   // ── light budget ───────────────────────────────────────────────────────────
   // makeWindow gives every window its own point light. Fifteen of those plus the
