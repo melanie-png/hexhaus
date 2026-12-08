@@ -5,9 +5,9 @@ function buildAttic(){
   const ceilM = pbr('a_ceilM', TEX.beam_d, TEX.beam_n, 2, 2, new BABYLON.Color3(0.22,0.16,0.10));
 
   // floor is cut around the stairwell mouth at the front wall
-  const fA=BABYLON.MeshBuilder.CreateGround('a_floor',{width:W,height:5.25,subdivisions:3},scene); fA.material=floorM; fA.position.set(0,0,-1.375); fA.receiveShadows=true;
-  const fL=BABYLON.MeshBuilder.CreateGround('a_floorL',{width:4,height:2.7,subdivisions:2},scene); fL.material=floorM; fL.position.set(-3,0,2.6); fL.receiveShadows=true;
-  const fR=BABYLON.MeshBuilder.CreateGround('a_floorR',{width:4,height:2.7,subdivisions:2},scene); fR.material=floorM; fR.position.set(3,0,2.6); fR.receiveShadows=true;
+  floorPiece('a_floor',  W,   5.25, 0,  -1.375, floorM, 3/10, 2/8);
+  floorPiece('a_floorL', 4,   2.7,  -3,  2.6,   floorM, 3/10, 2/8);
+  floorPiece('a_floorR', 4,   2.7,   3,  2.6,   floorM, 3/10, 2/8);
   const ceil=BABYLON.MeshBuilder.CreatePlane('a_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function aWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   aWall('a_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); aWall('a_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); aWall('a_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);

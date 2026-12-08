@@ -167,6 +167,28 @@ function doorwayWall(baseName, wallW, wallH, wx, wz, rotY, baseMat, doors){
   return node;
 }
 
+// A floor slab cut around a stairwell. Every piece carries its own texture
+// scaling so the texel density stays constant across the seams; sharing one
+// material across pieces of different sizes is what produced the grey bands.
+function floorPiece(name, w, d, cx, cz, baseM, ru, rv){
+  const g = BABYLON.MeshBuilder.CreateGround(name, {width:w, height:d, subdivisions:2}, scene);
+  const m = baseM.clone(name+'_m');
+  if (baseM.diffuseTexture) {
+    const t = baseM.diffuseTexture.clone();
+    t.uScale = w * ru; t.vScale = d * rv;
+    m.diffuseTexture = t;
+  }
+  if (baseM.bumpTexture) {
+    const b = baseM.bumpTexture.clone();
+    b.uScale = w * ru; b.vScale = d * rv;
+    m.bumpTexture = b;
+  }
+  g.material = m;
+  g.position.set(cx, 0, cz);
+  g.receiveShadows = true;
+  return g;
+}
+
 // The door itself: jambs, lintel, a hinged panel with inset faces and a knob.
 // The panel keeps the historic mesh name so ray-picking and QA carry over.
 function buildDoor(name, wx, wz, rotY, dw, dh, y0=0){
