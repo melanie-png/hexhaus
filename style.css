@@ -255,11 +255,28 @@ html, body {
 #toast {
   position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%);
   background: rgba(42,13,69,0.92); border: 1px solid var(--gold-dim);
-  color: var(--gold); padding: 0.6rem 1.4rem;
+  color: var(--gold); padding: 0.6rem 1.1rem;
   font-family: 'Cinzel', serif; font-size: 0.8rem; letter-spacing: 0.15em;
   border-radius: 2px; z-index: 60;
   animation: toastIn 0.3s ease, toastOut 0.4s ease 2s forwards;
-  pointer-events: none; white-space: nowrap;
+  pointer-events: none;
+  white-space: normal;          /* wrap instead of running off the screen */
+  text-align: center;
+  line-height: 1.55;
+  max-width: calc(100vw - 2rem);
+  box-sizing: border-box;
+}
+
+/* A phone is narrow and its letter-spacing eats width, so the hint needs to
+   wrap on two lines rather than clip at both ends. */
+@media (max-width: 560px) {
+  #toast {
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    padding: 0.5rem 0.85rem;
+    bottom: 132px;
+    max-width: calc(100vw - 1.5rem);
+  }
 }
 @keyframes toastIn  { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
