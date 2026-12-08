@@ -234,14 +234,83 @@ function buildExterior(){
     trees.push(c);
   }
 
-  // ── scattered leaves and stones ────────────────────────────────────────────
-  for(let i=0;i<40;i++){
-    const lf = BABYLON.MeshBuilder.CreateBox('ext_leaf'+i,{width:0.11,height:0.012,depth:0.16},scene);
-    lf.material = mat('ext_leafM'+i);
-    lf.material.diffuseColor = new BABYLON.Color3(0.24,0.15,0.07);
-    lf.material.specularColor = new BABYLON.Color3(0.01,0.01,0.01);
-    lf.position.set((Math.random()-0.5)*W*0.85, 0.02, (Math.random()-0.5)*D*0.8);
-    lf.rotation.y = Math.random()*Math.PI;
+  // ── dead leaves: real leaf shapes, some on the ground, some blowing about ──
+  const leafTex = new BABYLON.DynamicTexture('ext_leafTex', {width:128, height:128}, scene, false);
+  const lc = leafTex.getContext();
+  lc.clearRect(0, 0, 128, 128);
+  // leaf outline: pointed tip, rounded body, small stem
+  lc.beginPath();
+  lc.moveTo(64, 8);
+  lc.bezierCurveTo(104, 28, 108, 82, 64, 114);
+  lc.bezierCurveTo(20, 82, 24, 28, 64, 8);
+  lc.closePath();
+  const lg = lc.createLinearGradient(0, 8, 0, 114);
+  lg.addColorStop(0.0, '#8a5a24');
+  lg.addColorStop(0.5, '#6b3e16');
+  lg.addColorStop(1.0, '#4a2a0e');
+  lc.fillStyle = lg; lc.fill();
+  // midrib and side veins
+  lc.strokeStyle = 'rgba(28,14,4,0.75)'; lc.lineWidth = 2.2;
+  lc.beginPath(); lc.moveTo(64, 10); lc.lineTo(64, 122); lc.stroke();
+  lc.lineWidth = 1.2;
+  for (let v = 0; v < 5; v++) {
+    const vy = 34 + v * 15;
+    lc.beginPath(); lc.moveTo(64, vy); lc.lineTo(64 - 24 + v * 2, vy - 12); lc.stroke();
+    lc.beginPath(); lc.moveTo(64, vy); lc.lineTo(64 + 24 - v * 2, vy - 12); lc.stroke();
+  }
+  // ragged dry edge
+  for (let k = 0; k < 14; k++) {
+    lc.fillStyle = 'rgba(0,0,0,1)';
+    lc.globalCompositeOperation = 'destination-out';
+    const a = Math.random() * Math.PI * 2;
+    lc.beginPath(); lc.arc(64 + Math.cos(a) * 42, 62 + Math.sin(a) * 52, 2 + Math.random() * 3, 0, Math.PI * 2); lc.fill();
+    lc.globalCompositeOperation = 'source-over';
+  }
+  leafTex.update();
+  leafTex.hasAlpha = true;
+
+  const leafMat = mat('ext_leafM');
+  leafMat.diffuseTexture = leafTex;
+  leafMat.opacityTexture = leafTex;
+  leafMat.emissiveColor = new BABYLON.Color3(0.10, 0.06, 0.03);
+  leafMat.specularColor = new BABYLON.Color3(0, 0, 0);
+  leafMat.backFaceCulling = false;
+
+  const leafTpl = BABYLON.MeshBuilder.CreatePlane('ext_leafTpl', {width: 0.2, height: 0.26}, scene);
+  leafTpl.material = leafMat;
+  leafTpl.isPickable = false;
+  leafTpl.setEnabled(false);
+
+  // on the ground: lying flat, slightly tilted, thickest near the path and house
+  for (let i = 0; i < 160; i++) {
+    const lf = leafTpl.clone('ext_leaf' + i);
+    lf.setEnabled(true);
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.pow(Math.random(), 0.7) * 34;
+    lf.position.set(Math.cos(a) * r, 0.014 + Math.random() * 0.012, Math.sin(a) * r * 0.8 + 6);
+    lf.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.35;
+    lf.rotation.y = Math.random() * Math.PI * 2;
+    const sc = 0.8 + Math.random() * 1.1;
+    lf.scaling.set(sc, sc, sc);
+  }
+
+  // in the air: drifting down and sideways, wrapping when they land
+  const airLeaves = [];
+  for (let i = 0; i < 34; i++) {
+    const lf = leafTpl.clone('ext_airleaf' + i);
+    lf.setEnabled(true);
+    lf.position.set((Math.random() - 0.5) * 30, 0.4 + Math.random() * 7, -8 + Math.random() * 22);
+    const sc = 0.8 + Math.random() * 0.9;
+    lf.scaling.set(sc, sc, sc);
+    airLeaves.push({
+      m: lf,
+      fall: 0.32 + Math.random() * 0.4,
+      drift: 0.5 + Math.random() * 0.9,
+      sway: 0.8 + Math.random() * 1.4,
+      ph: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 3.2,
+      tumble: 1.2 + Math.random() * 2.2
+    });
   }
 
   // ── light ──────────────────────────────────────────────────────────────────
@@ -373,6 +442,20 @@ function buildExterior(){
   scene.registerBeforeRender(() => {
     const dt = engine.getDeltaTime() * 0.001;
     wt += dt;
+
+    // blowing leaves
+    for (const L of airLeaves) {
+      const m = L.m;
+      m.position.y -= L.fall * dt;
+      m.position.x += (L.drift + Math.sin(wt * L.sway + L.ph) * 0.9) * dt;
+      m.position.z += Math.cos(wt * L.sway * 0.7 + L.ph) * 0.45 * dt;
+      m.rotation.y += L.spin * dt;
+      m.rotation.x = Math.sin(wt * L.tumble + L.ph) * 1.1;
+      m.rotation.z = Math.cos(wt * L.tumble * 0.8 + L.ph) * 0.9;
+      if (m.position.y < 0.05 || m.position.x > 17) {
+        m.position.set(-16 + Math.random() * 6, 5 + Math.random() * 3.5, -8 + Math.random() * 22);
+      }
+    }
 
     // clouds drift and wrap
     for (const c of clouds) {
