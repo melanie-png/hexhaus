@@ -229,33 +229,77 @@ function buildExterior(){
   tlMat.backFaceCulling = false;
 
   const treeline = BABYLON.MeshBuilder.CreateCylinder('ext_treeline',
-    {height: 30, diameter: 168, tessellation: 64, sideOrientation: BABYLON.Mesh.BACKSIDE}, scene);
+    {height: 30, diameter: 168, tessellation: 64,
+     sideOrientation: BABYLON.Mesh.BACKSIDE, cap: BABYLON.Mesh.NO_CAP}, scene);
   treeline.material = tlMat;
   treeline.position.y = 15;
   treeline.isPickable = false;
 
-  // one merged bare tree, cloned across the clearing
+  // ── trees ──────────────────────────────────────────────────────────────────
+  // No caps on any cylinder: the treeline's bottom disc and every trunk foot
+  // sat at exactly y=0, coplanar with the ground, and fought it for depth —
+  // that was the grey banding. Everything is open-ended and sunk slightly.
+  const foliageTex = new BABYLON.DynamicTexture('ext_foliageTex', {width:256, height:256}, scene, true);
+  const fc = foliageTex.getContext();
+  fc.clearRect(0, 0, 256, 256);
+  for (let i = 0; i < 22; i++) {
+    const x = 40 + Math.random()*176, y = 40 + Math.random()*176;
+    const r = 7 + Math.random()*13;
+    const a = Math.random()*Math.PI*2;
+    fc.save(); fc.translate(x, y); fc.rotate(a);
+    fc.beginPath();
+    fc.moveTo(0, -r);
+    fc.bezierCurveTo(r*0.85, -r*0.3, r*0.6, r*0.8, 0, r);
+    fc.bezierCurveTo(-r*0.6, r*0.8, -r*0.85, -r*0.3, 0, -r);
+    fc.closePath();
+    const hue = Math.random();
+    fc.fillStyle = hue > 0.6 ? '#7a4a1c' : (hue > 0.3 ? '#8f6524' : '#5e3a14');
+    fc.fill();
+    fc.restore();
+  }
+  foliageTex.update();
+  foliageTex.hasAlpha = true;
+
+  const foliageMat = mat('ext_foliageM');
+  foliageMat.diffuseTexture = foliageTex;
+  foliageMat.opacityTexture = foliageTex;
+  foliageMat.emissiveColor = new BABYLON.Color3(0.16, 0.10, 0.04);
+  foliageMat.specularColor = new BABYLON.Color3(0, 0, 0);
+  foliageMat.backFaceCulling = false;
+
   function treeTemplate(){
     const parts = [];
+    // trunk: tapered, open-ended, sunk below the ground
     const trunk = BABYLON.MeshBuilder.CreateCylinder('tt_tr',
-      {height: 6.4, diameterTop: 0.16, diameterBottom: 0.52, tessellation: 7}, scene);
-    trunk.position.y = 3.2; parts.push(trunk);
-    for (let b = 0; b < 7; b++) {
-      const len = 1.7 + Math.random()*2.3;
+      {height: 7.2, diameterTop: 0.14, diameterBottom: 0.62, tessellation: 8, cap: BABYLON.Mesh.NO_CAP}, scene);
+    trunk.position.y = 3.5; parts.push(trunk);
+
+    // primary limbs, then twigs off their ends, so the silhouette is not a post
+    for (let b = 0; b < 9; b++) {
+      const ang = (b/9)*Math.PI*2 + Math.random()*0.7;
+      const lean = 0.55 + Math.random()*0.55;
+      const len = 1.8 + Math.random()*2.6;
+      const baseY = 3.0 + Math.random()*3.2;
       const br = BABYLON.MeshBuilder.CreateCylinder('tt_br'+b,
-        {height: len, diameterTop: 0.03, diameterBottom: 0.13, tessellation: 5}, scene);
-      const ang = (b/7)*Math.PI*2 + Math.random()*0.8;
-      br.position.set(Math.cos(ang)*0.45, 3.4 + Math.random()*2.7, Math.sin(ang)*0.45);
-      br.rotation.z = -Math.cos(ang)*(0.65 + Math.random()*0.55);
-      br.rotation.x =  Math.sin(ang)*(0.65 + Math.random()*0.55);
+        {height: len, diameterTop: 0.025, diameterBottom: 0.14, tessellation: 6, cap: BABYLON.Mesh.NO_CAP}, scene);
+      br.position.set(Math.cos(ang)*0.5, baseY, Math.sin(ang)*0.5);
+      br.rotation.z = -Math.cos(ang)*lean;
+      br.rotation.x =  Math.sin(ang)*lean;
       parts.push(br);
-      if (b % 2 === 0) {
-        const tw2 = BABYLON.MeshBuilder.CreateCylinder('tt_tw'+b,
-          {height: 1.0 + Math.random()*1.1, diameterTop: 0.02, diameterBottom: 0.06, tessellation: 4}, scene);
-        tw2.position.set(Math.cos(ang)*1.5, 5.0 + Math.random()*2.0, Math.sin(ang)*1.5);
-        tw2.rotation.z = -Math.cos(ang)*(1.1 + Math.random()*0.5);
-        tw2.rotation.x =  Math.sin(ang)*(1.1 + Math.random()*0.5);
-        parts.push(tw2);
+
+      // twig continuing from roughly where that limb ends
+      const tipX = Math.cos(ang)*(0.5 + Math.sin(lean)*len*0.9);
+      const tipY = baseY + Math.cos(lean)*len*0.9;
+      const tipZ = Math.sin(ang)*(0.5 + Math.sin(lean)*len*0.9);
+      for (let t = 0; t < 2; t++) {
+        const tl = 0.8 + Math.random()*1.3;
+        const ta = ang + (Math.random()-0.5)*1.5;
+        const tw = BABYLON.MeshBuilder.CreateCylinder('tt_tw'+b+'_'+t,
+          {height: tl, diameterTop: 0.012, diameterBottom: 0.055, tessellation: 4, cap: BABYLON.Mesh.NO_CAP}, scene);
+        tw.position.set(tipX, tipY, tipZ);
+        tw.rotation.z = -Math.cos(ta)*(0.5 + Math.random()*0.7);
+        tw.rotation.x =  Math.sin(ta)*(0.5 + Math.random()*0.7);
+        parts.push(tw);
       }
     }
     const merged = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
@@ -264,8 +308,33 @@ function buildExterior(){
     return merged;
   }
 
+  // a few surviving leaves on the upper branches, as crossed planes so they
+  // read from any angle
+  function foliageTemplate(){
+    const planes = [];
+    for (let i = 0; i < 11; i++) {
+      const ang = Math.random()*Math.PI*2;
+      const rad = 0.9 + Math.random()*1.9;
+      const y = 4.4 + Math.random()*3.2;
+      const size = 1.5 + Math.random()*1.5;
+      for (let k = 0; k < 2; k++) {
+        const pl = BABYLON.MeshBuilder.CreatePlane('tt_fp'+i+'_'+k, {width: size, height: size, sideOrientation: BABYLON.Mesh.DOUBLESIDE}, scene);
+        pl.position.set(Math.cos(ang)*rad, y, Math.sin(ang)*rad);
+        pl.rotation.y = (k === 0 ? 0 : Math.PI/2) + Math.random()*0.6;
+        pl.rotation.z = Math.random()*0.8 - 0.4;
+        planes.push(pl);
+      }
+    }
+    const merged = BABYLON.Mesh.MergeMeshes(planes, true, true, undefined, false, false);
+    merged.material = foliageMat;
+    merged.isPickable = false;
+    return merged;
+  }
+
   const tpl = treeTemplate();
   tpl.setEnabled(false);
+  const fTpl = foliageTemplate();
+  fTpl.setEnabled(false);
 
   // keep the clearing and the path corridor free of trunks
   function blocked(x, z){
@@ -280,13 +349,23 @@ function buildExterior(){
     const r = 10 + Math.pow(Math.random(), 0.55) * 52;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (blocked(x, z)) continue;
-    const c = tpl.clone('ext_tree' + trees.length);
+    const idx = trees.length;
+    const c = tpl.clone('ext_tree' + idx);
     c.setEnabled(true);
-    c.position.set(x, 0, z);
+    c.position.set(x, -0.08, z);
     c.rotation.y = Math.random() * Math.PI * 2;
     const sc = 0.85 + Math.random() * 0.95;
     c.scaling.set(sc * (0.85 + Math.random()*0.3), sc * (0.9 + Math.random()*0.7), sc * (0.85 + Math.random()*0.3));
     trees.push(c);
+
+    // roughly every other tree keeps a scatter of leaves
+    if (idx % 2 === 0) {
+      const f = fTpl.clone('ext_foliage' + idx);
+      f.setEnabled(true);
+      f.position.copyFrom(c.position);
+      f.rotation.y = c.rotation.y + Math.random() * 0.8;
+      f.scaling.copyFrom(c.scaling);
+    }
   }
 
   // ── dead leaves: real leaf shapes, some on the ground, some blowing about ──
