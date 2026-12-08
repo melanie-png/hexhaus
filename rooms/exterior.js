@@ -118,16 +118,15 @@ function buildExterior(){
     return dt;
   }
 
+  // The ground carries no texture at all. Every textured version produced a
+  // repeat that read as bands at this scale, so it is a flat colour and the
+  // only surface detail outside is the path grain and the leaves.
   const groundM = mat('ext_gndM');
-  groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 60, 12345);
-  groundM.diffuseTexture.uScale = 26; groundM.diffuseTexture.vScale = 26;
-  groundM.diffuseColor = new BABYLON.Color3(0.34, 0.37, 0.27);
+  groundM.diffuseColor = new BABYLON.Color3(0.145, 0.155, 0.115);
   groundM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
 
   const pathM = mat('ext_pathM');
-  pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 45, 777);
-  pathM.diffuseTexture.uScale = 4; pathM.diffuseTexture.vScale = 68;
-  pathM.diffuseColor = new BABYLON.Color3(0.50, 0.44, 0.34);
+  pathM.diffuseColor = new BABYLON.Color3(0.235, 0.205, 0.155);
   pathM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
 
   const wallM = pbr('ext_wallM', TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66,0.66,0.58));
