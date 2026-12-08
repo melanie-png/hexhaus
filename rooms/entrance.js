@@ -53,7 +53,7 @@ function buildEntranceHall(){
   doorwayWall('e_wL', D, H, -W/2, 0, Math.PI/2, wallM, [{dx:-W/2, dz:3, dw:1.5, dh:2.5}]);
   doorwayWall('e_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:3, dw:2.0, dh:2.8}]);
   makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
-  makeStairs('door_landing', 0, -D/2+0.45, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing
+  makeStairs('door_landing', -5.2, -D/2+0.45, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing
   // Moonlit windows
   makeWindow('win_eF1', -4.5, 3.0, D/2, Math.PI);
   makeWindow('win_eF2',  4.5, 3.0, D/2, Math.PI);
@@ -672,4 +672,12 @@ function buildEntranceHall(){
   // the library is a floor down — the stairs carry the name
 
   buildDoor('door_kitchen',  W/2-2.5, -D/2, 0, 1.14, 2.38);
+
+  // ── light budget ───────────────────────────────────────────────────────────
+  // StandardMaterial only takes 8 lights per surface. The four window glows and
+  // the two stairwell glows push this room to 14, which blacks the room out.
+  // The panes still glow; their lights go.
+  scene.lights.slice().forEach(l => {
+    if (/^(win_.*_L|door_.*_L)$/.test(l.name)) l.dispose();
+  });
 }
