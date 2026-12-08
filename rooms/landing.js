@@ -48,6 +48,15 @@ function buildLanding(){
 
   // the way down, through the floor opening at the back
   makeStairs('door_entrance', HOLE_CX, HOLE_Z0, 0, {mode:'downIn', steps:6, rise:0.19, run:0.30, width:1.8});
+
+  // The stairwell is an open void: the treads drop below floor level, so a tap
+  // on the dark gap hit nothing at all. This invisible surface spans the whole
+  // opening, so anywhere in the open space takes you down.
+  const mouth = BABYLON.MeshBuilder.CreateBox('l_stairMouth', {width: 2.1, height: 0.02, depth: 2.2}, scene);
+  mouth.position.set(HOLE_CX, 0.012, (HOLE_Z0 + HOLE_Z1)/2);
+  mouth.visibility = 0;          // invisible, but still isVisible for picking
+  mouth.isPickable = true;
+  interactables.set('l_stairMouth', 'door_entrance');
   // the way up, into the attic at the front
   makeStairs('door_attic', 0, D/2 - 0.35, Math.PI, {mode:'up', steps:8, rise:0.20, run:0.30, width:1.7});
 
