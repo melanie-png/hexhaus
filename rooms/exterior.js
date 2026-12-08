@@ -237,11 +237,11 @@ function buildExterior(){
   }
 
   // front, either side of the gate opening, then both flanks and the back
-  fenceRun(-14, -4.5, -2.4, -4.5);
-  fenceRun( 2.4, -4.5, 14, -4.5);
-  fenceRun(-14, -4.5, -14, 26);
-  fenceRun( 14, -4.5,  14, 26);
-  fenceRun(-14, 26, 14, 26);
+  fenceRun(-17, -4.5, -2.4, -4.5);
+  fenceRun( 2.4, -4.5, 17, -4.5);
+  fenceRun(-17, -4.5, -17, 29);
+  fenceRun( 17, -4.5,  17, 29);
+  fenceRun(-17, 29, 17, 29);
 
   // the gateposts
   for (const s of [-1, 1]) {
@@ -409,8 +409,8 @@ function buildExterior(){
 
   // keep the clearing and the path corridor free of trunks
   function blocked(x, z){
-    if (Math.abs(x) < 4.6 && z > -34 && z < 12) return true;      // the path
-    if (Math.abs(x) < 9.5 && z > 7 && z < 20) return true;        // the house
+    if (Math.abs(x) < 4.6 && z > -34 && z < 12) return true;              // the path
+    if (Math.abs(x) < 18.5 && z > -6.5 && z < 30.5) return true;          // inside the wall
     return false;
   }
   const trees = [];
@@ -718,8 +718,15 @@ function buildExterior(){
   // from a fixed spot. Keys move the camera on the ground plane; the house and
   // the boundary wall are solid.
   const keys = Object.create(null);
-  const onKeyDown = e => { const k = (e.key || '').toLowerCase(); if (k.length === 1 || k.indexOf('arrow') === 0) keys[k] = true; };
-  const onKeyUp   = e => { const k = (e.key || '').toLowerCase(); if (k.length === 1 || k.indexOf('arrow') === 0) keys[k] = false; };
+  const MOVE_KEYS = { w:1, a:1, s:1, d:1, arrowup:1, arrowdown:1, arrowleft:1, arrowright:1 };
+  const onKeyDown = e => {
+    const k = (e.key || '').toLowerCase();
+    if (MOVE_KEYS[k]) { keys[k] = true; if (e.preventDefault) e.preventDefault(); }
+  };
+  const onKeyUp   = e => {
+    const k = (e.key || '').toLowerCase();
+    if (MOVE_KEYS[k]) keys[k] = false;
+  };
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   scene.onDisposeObservable.add(() => {
@@ -728,7 +735,7 @@ function buildExterior(){
   });
 
   const HOUSE = { x0: -7.4, x1: 7.4, z0: 8.6, z1: 18.4 };
-  const WALK = 4.6;
+  const WALK = 6.0;
 
   scene.registerBeforeRender(() => {
     if (state && state.activeModal) return;
@@ -754,8 +761,8 @@ function buildExterior(){
     }
 
     if (nz > -4.2) {
-      nx = Math.max(-13.4, Math.min(13.4, nx));
-      nz = Math.min(25.6, nz);
+      nx = Math.max(-16.4, Math.min(16.4, nx));
+      nz = Math.min(28.6, nz);
     } else {
       nx = Math.max(-3.2, Math.min(3.2, nx));
       nz = Math.max(-32, nz);
@@ -766,7 +773,7 @@ function buildExterior(){
     applyRot();
   });
 
-  setTimeout(() => { if (window.showToast) showToast('W A S D or arrow keys to walk'); }, 1400);
+  setTimeout(() => { if (window.showToast) showToast('W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
 
   if (SKIP.size) {
     scene.meshes.forEach(m => {
