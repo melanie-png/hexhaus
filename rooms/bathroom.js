@@ -108,9 +108,8 @@ function buildBathroom(){
   interactables.set('b_wc_bowl','hightank'); interactables.set('b_wc_seat','hightank'); interactables.set('b_wc_cistern','hightank'); interactables.set('b_wc_ring','hightank');
   interactables.set('b_sinkbasin','washbasin'); interactables.set('b_sinkped','washbasin');
 
-  buildDoor('door_entrance', 0, D/2, Math.PI, 0.94, 2.18);
+  buildDoor('door_landing', 0, D/2, Math.PI, 0.94, 2.18);
   makeRoomSwitch('bathroom', 0.85, 1.35, D/2-0.06, Math.PI);
-  interactables.set('door_entrance','door_entrance');
 }
 
 // ─── PANTRY ────────────────────────────────────────────────────────────────────

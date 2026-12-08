@@ -367,50 +367,181 @@ function buildExterior(){
   const dGable = BABYLON.MeshBuilder.CreateBox('ext_dgable', {width:2.0, height:0.1, depth:0.12}, scene);
   dGable.material = stoneM; dGable.position.set(0, 10.63, 9.93);
 
-  // ── the back way into the basement ─────────────────────────────────────────
-  // A low stone doorway against the rear wall: heavy studded door, iron straps,
-  // a padlock. Locked, and it grinds on its hinges when you try it.
-  const cX = -1.2, cZ = 18.15;
-  for (const s of [-1, 1]) {
-    const jamb = BABYLON.MeshBuilder.CreateBox('ext_cjamb'+s, {width:0.34, height:2.45, depth:0.42}, scene);
-    jamb.material = stoneM; jamb.position.set(cX + s*0.86, 1.22, cZ);
-  }
-  const cLintel = BABYLON.MeshBuilder.CreateBox('ext_clintel', {width:2.35, height:0.34, depth:0.5}, scene);
-  cLintel.material = stoneM; cLintel.position.set(cX, 2.55, cZ);
-  // the dark beyond, so it reads as a way in rather than a panel on a wall
-  const cVoid = BABYLON.MeshBuilder.CreatePlane('ext_cvoid', {width:1.4, height:2.2}, scene);
-  const voidM = mat('ext_voidM');
-  voidM.diffuseColor = new BABYLON.Color3(0.01, 0.009, 0.008);
-  voidM.emissiveColor = new BABYLON.Color3(0.012, 0.010, 0.008);
-  voidM.specularColor = new BABYLON.Color3(0, 0, 0);
-  cVoid.material = voidM; cVoid.position.set(cX, 1.1, cZ - 0.04);
+  // ── the back way into the basement: a bulkhead hatch ───────────────────────
+  // A sloped cellar hatch leaning against the rear wall, the way old houses have
+  // them: two leaves of vertical planks, black strap hinges, curved pull
+  // handles, on a low brick curb. Rusted and sagging here, chained and padlocked.
+  // High edge on the wall, low edge out on the walkway.
+  const cX = -1.2, cWall = 18.0;
+  const HW = 2.5;                 // overall width
+  const HR = 1.45;                // rise up the wall
+  const HD = 2.0;                 // run out from the wall
+  const slope = Math.atan2(HR, HD);
+  const hLen = Math.hypot(HR, HD);
 
-  const cellarDoor = BABYLON.MeshBuilder.CreateBox('ext_cellardoor', {width:1.38, height:2.18, depth:0.13}, scene);
-  const cDoorM = mat('ext_cDoorM');
-  cDoorM.diffuseColor = new BABYLON.Color3(0.085, 0.058, 0.036);
-  cDoorM.specularColor = new BABYLON.Color3(0.03, 0.025, 0.02);
-  cellarDoor.material = cDoorM;
-  cellarDoor.position.set(cX, 1.09, cZ + 0.06);
-  cellarDoor.isPickable = true;
-
-  // iron straps and studs
-  for (let i = 0; i < 3; i++) {
-    const st = BABYLON.MeshBuilder.CreateBox('ext_cstrap'+i, {width:1.32, height:0.09, depth:0.05}, scene);
-    st.material = rustM; st.position.set(cX, 0.45 + i*0.78, cZ + 0.14);
+  // brick texture, drawn, for the curb and the side cheeks
+  const brickTex = new BABYLON.DynamicTexture('ext_brickTex', {width:256, height:256}, scene, true);
+  const bk = brickTex.getContext();
+  bk.fillStyle = '#2a211c'; bk.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 12; r++) {
+    for (let c = -1; c < 6; c++) {
+      const x = c*48 + (r % 2 ? 24 : 0), y = r*21;
+      const v = 70 + Math.floor(Math.random()*34);
+      bk.fillStyle = 'rgb(' + (v+22) + ',' + (Math.floor(v*0.52)) + ',' + (Math.floor(v*0.40)) + ')';
+      bk.fillRect(x+2, y+2, 44, 17);
+      if (Math.random() < 0.25) { bk.fillStyle = 'rgba(14,26,12,0.40)'; bk.fillRect(x+2, y+2, 44, 17); }
+    }
   }
-  for (let i = 0; i < 12; i++) {
-    const sd = BABYLON.MeshBuilder.CreateSphere('ext_cstud'+i, {diameter:0.055, segments:5}, scene);
-    sd.material = rustM;
-    sd.position.set(cX - 0.55 + (i%4)*0.37, 0.45 + Math.floor(i/4)*0.78, cZ + 0.14);
-  }
-  const cLock = BABYLON.MeshBuilder.CreateBox('ext_clock', {width:0.16, height:0.2, depth:0.09}, scene);
-  cLock.material = rustM; cLock.position.set(cX + 0.48, 1.02, cZ + 0.15);
-  const cShackle = BABYLON.MeshBuilder.CreateTorus('ext_cshackle', {diameter:0.14, thickness:0.026, tessellation:12}, scene);
-  cShackle.material = rustM; cShackle.position.set(cX + 0.48, 1.14, cZ + 0.15); cShackle.rotation.x = Math.PI/2;
-  const cStep = BABYLON.MeshBuilder.CreateBox('ext_cstep', {width:2.1, height:0.14, depth:0.75}, scene);
-  cStep.material = stoneM; cStep.position.set(cX, 0.07, cZ + 0.55);
+  brickTex.update();
+  const brickM = mat('ext_brickM');
+  brickM.diffuseTexture = brickTex;
+  brickM.diffuseTexture.uScale = 3; brickM.diffuseTexture.vScale = 1;
+  brickM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+  brickM.diffuseColor = new BABYLON.Color3(0.8, 0.7, 0.66);
 
-  interactables.set(cellarDoor.name, 'cellar_door');
+  // plank texture: weathered vertical boards with dark seams
+  const plankTex = new BABYLON.DynamicTexture('ext_plankTex', {width:256, height:256}, scene, true);
+  const pk = plankTex.getContext();
+  pk.fillStyle = '#2b2a24'; pk.fillRect(0, 0, 256, 256);
+  const nP = 6, pw = 256/nP;
+  for (let i = 0; i < nP; i++) {
+    const v = 62 + Math.floor(Math.random()*28);
+    pk.fillStyle = 'rgb(' + (v+8) + ',' + (v+7) + ',' + (Math.floor(v*0.82)) + ')';
+    pk.fillRect(i*pw + 3, 0, pw - 6, 256);
+    for (let g = 0; g < 26; g++) {
+      pk.fillStyle = Math.random() > 0.5 ? 'rgba(20,18,14,0.25)' : 'rgba(110,104,84,0.16)';
+      pk.fillRect(i*pw + 4 + Math.random()*(pw-12), Math.random()*256, 1 + Math.random()*2, 20 + Math.random()*90);
+    }
+    pk.fillStyle = 'rgba(8,8,6,0.85)'; pk.fillRect(i*pw, 0, 3, 256);
+  }
+  for (let m = 0; m < 14; m++) {          // lichen and damp
+    pk.fillStyle = 'rgba(44,66,34,0.22)';
+    pk.beginPath(); pk.arc(Math.random()*256, Math.random()*256, 6 + Math.random()*16, 0, Math.PI*2); pk.fill();
+  }
+  plankTex.update();
+  const plankM = mat('ext_plankM');
+  plankM.diffuseTexture = plankTex;
+  plankM.diffuseTexture.uScale = 1; plankM.diffuseTexture.vScale = 1;
+  plankM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.025);
+
+  // brick curb round the three open sides, and the angled cheeks
+  const curbH = 0.34;
+  const curbF = BABYLON.MeshBuilder.CreateBox('ext_hcurbF', {width:HW + 0.5, height:curbH, depth:0.32}, scene);
+  curbF.material = brickM; curbF.position.set(cX, curbH/2, cWall + HD + 0.1);
+  for (const sd of [-1, 1]) {
+    // the side cheek: a wedge of brick, built as a prism so it follows the slope
+    const cheek = new BABYLON.Mesh('ext_hcheek'+sd, scene);
+    const vd = new BABYLON.VertexData();
+    const x0 = cX + sd*(HW/2 + 0.12), x1 = cX + sd*(HW/2 + 0.40);
+    const zW = cWall + 0.02, zF = cWall + HD + 0.16;
+    const yT = HR + 0.06, yF = curbH;
+    const P = [
+      [x0,0,zW],[x1,0,zW],[x0,yT,zW],[x1,yT,zW],
+      [x0,0,zF],[x1,0,zF],[x0,yF,zF],[x1,yF,zF]
+    ];
+    vd.positions = P.flat();
+    vd.indices = [
+      0,2,1, 1,2,3,        // wall end
+      4,5,6, 5,7,6,        // front end
+      0,1,5, 0,5,4,        // bottom
+      2,6,7, 2,7,3,        // sloped top
+      0,4,6, 0,6,2,        // inner face
+      1,3,7, 1,7,5         // outer face
+    ];
+    const nrm = []; BABYLON.VertexData.ComputeNormals(vd.positions, vd.indices, nrm); vd.normals = nrm;
+    vd.uvs = P.map((q, i) => [q[2]*0.5, q[1]*0.5]).flat();
+    vd.applyToMesh(cheek);
+    cheek.material = brickM; cheek.sideOrientation = BABYLON.Mesh.DOUBLESIDE;
+  }
+
+  // the dark mouth under the leaves, so the gap at the edges reads as depth
+  const hatchMouth = BABYLON.MeshBuilder.CreateBox('ext_hmouth', {width:HW - 0.1, height:0.1, depth:HD - 0.2}, scene);
+  const mouthM = mat('ext_hmouthM');
+  mouthM.diffuseColor = new BABYLON.Color3(0.005, 0.005, 0.005);
+  mouthM.emissiveColor = new BABYLON.Color3(0.004, 0.004, 0.004);
+  mouthM.specularColor = new BABYLON.Color3(0, 0, 0);
+  hatchMouth.material = mouthM; hatchMouth.position.set(cX, 0.05, cWall + HD/2 + 0.05);
+
+  // two leaves, each slightly out of true, as if they have settled
+  const leafW = (HW - 0.06)/2;
+  const leaves = [];
+  for (const sd of [-1, 1]) {
+    const lf = BABYLON.MeshBuilder.CreateBox('ext_cellardoor' + (sd < 0 ? 'L' : 'R'), {width:leafW, height:0.09, depth:hLen}, scene);
+    lf.material = plankM;
+    lf.position.set(cX + sd*(leafW/2 + 0.02), HR/2 + 0.07, cWall + HD/2 + 0.02);
+    lf.rotation.x = slope;
+    lf.rotation.z = sd * 0.012;                       // one edge has dropped
+    lf.isPickable = true;
+    interactables.set(lf.name, 'cellar_door');
+    leaves.push(lf);
+  }
+
+  // ledge across the top, where the hatch meets the wall: a strip of flashing
+  const hatchFlash = BABYLON.MeshBuilder.CreateBox('ext_hflash', {width:HW + 0.1, height:0.06, depth:0.16}, scene);
+  hatchFlash.material = rustM; hatchFlash.position.set(cX, HR + 0.1, cWall + 0.1); hatchFlash.rotation.x = slope*0.4;
+
+  // black strap hinges, running across the planks, and curved pull handles
+  const strapY = [0.28, 0.62, 0.95];
+  for (const sd of [-1, 1]) {
+    strapY.forEach((fy, i) => {
+      const along = hLen*(0.18 + i*0.30);
+      const st = BABYLON.MeshBuilder.CreateBox('ext_hstrap'+sd+'_'+i, {width:leafW*0.84, height:0.035, depth:0.12}, scene);
+      st.material = rustM;
+      // point on the slope surface
+      const t = along/hLen;
+      st.position.set(cX + sd*(leafW/2 + 0.02) + sd*0.02, HR*(1-t) + 0.13, cWall + HD*t + 0.02 + 0.0);
+      st.rotation.x = slope;
+      st.rotation.z = sd*0.012;
+      // taper: make the outer end a little narrower by scaling
+      st.scaling.x = 1 - i*0.10;
+    });
+  }
+  for (const sd of [-1, 1]) {
+    const t = 0.80;
+    const hx = cX + sd*0.20;
+    const hy = HR*(1-t) + 0.19;
+    const hz = cWall + HD*t + 0.02;
+    const arc = BABYLON.MeshBuilder.CreateTorus('ext_hhandle'+sd, {diameter:0.26, thickness:0.03, tessellation:14}, scene);
+    arc.material = rustM; arc.position.set(hx, hy, hz); arc.rotation.x = slope + Math.PI/2; arc.scaling.y = 0.55;
+    arc.isPickable = true; interactables.set(arc.name, 'cellar_door');
+  }
+
+  // a chain through the two handles and a padlock hanging off it
+  const hatchChain = BABYLON.MeshBuilder.CreateTube('ext_hchain', {
+    path: [
+      new BABYLON.Vector3(cX - 0.20, HR*0.2 + 0.20, cWall + HD*0.80 + 0.04),
+      new BABYLON.Vector3(cX - 0.10, HR*0.2 + 0.12, cWall + HD*0.80 + 0.07),
+      new BABYLON.Vector3(cX,        HR*0.2 + 0.08, cWall + HD*0.80 + 0.09),
+      new BABYLON.Vector3(cX + 0.10, HR*0.2 + 0.12, cWall + HD*0.80 + 0.07),
+      new BABYLON.Vector3(cX + 0.20, HR*0.2 + 0.20, cWall + HD*0.80 + 0.04)
+    ], radius:0.014, tessellation:6
+  }, scene);
+  hatchChain.material = rustM; hatchChain.isPickable = true; interactables.set(hatchChain.name, 'cellar_door');
+  const cLock = BABYLON.MeshBuilder.CreateBox('ext_clock', {width:0.14, height:0.18, depth:0.08}, scene);
+  cLock.material = rustM; cLock.position.set(cX, HR*0.2 + 0.0, cWall + HD*0.80 + 0.11);
+  cLock.isPickable = true; interactables.set(cLock.name, 'cellar_door');
+
+  // moss and a few dead leaves where the hatch meets the ground
+  const mossM2 = mat('ext_hmossM'); mossM2.diffuseColor = new BABYLON.Color3(0.07, 0.11, 0.05);
+  mossM2.specularColor = new BABYLON.Color3(0, 0, 0);
+  for (let i = 0; i < 5; i++) {
+    const m = BABYLON.MeshBuilder.CreateSphere('ext_hmoss'+i, {diameter:0.34, segments:5}, scene);
+    m.scaling.set(1.0 + Math.random()*0.8, 0.22, 0.8 + Math.random()*0.5);
+    m.material = mossM2;
+    m.position.set(cX - HW/2 + 0.2 + i*(HW/4.5), curbH*0.55, cWall + HD + 0.28);
+  }
+
+  // a faint seep of light round the seam, as if something below has a lamp
+  const hatchSeam = new BABYLON.PointLight('ext_hseamL', new BABYLON.Vector3(cX, 0.35, cWall + HD*0.5), scene);
+  hatchSeam.diffuse = new BABYLON.Color3(0.9, 0.55, 0.22); hatchSeam.intensity = 0.0; hatchSeam.range = 3.2;
+  let hatchSeamT = Math.random()*10;
+  scene.registerBeforeRender(() => {
+    hatchSeamT += engine.getDeltaTime()*0.001;
+    hatchSeam.intensity = 0.35 + 0.18*Math.sin(hatchSeamT*1.7) + 0.10*Math.sin(hatchSeamT*5.3);
+  });
+
+  // keep the old name alive for anything that looks for it
+  const cellarDoor = leaves[0];
 
   // guttering and downpipes
   const gutterM = mat('ext_gutterM'); gutterM.diffuseColor = new BABYLON.Color3(0.06, 0.055, 0.05);

@@ -171,10 +171,10 @@ function buildAttic(){
   interactables.set('a_trunk','attic_box'); interactables.set('a_box','attic_box');
   interactables.set('a_broomHandle','broom');
 
-  makeStairs('door_library', 0, D/2, Math.PI, {mode:'downIn', steps:8, rise:0.19, run:0.30, width:1.7});   // the flight down to the library
-  buildDoor('door_library', 0, D/2, Math.PI, 0.94, 1.98);
+  makeStairs('door_landing', 0, D/2, Math.PI, {mode:'downIn', steps:8, rise:0.19, run:0.30, width:1.7});   // the flight down to the library
+  buildDoor('door_landing', 0, D/2, Math.PI, 0.94, 1.98);
   makeRoomSwitch('attic', 0.85, 1.35, D/2-0.06, Math.PI);
-  interactables.set('door_library','door_library');
+  interactables.set('door_landing','door_landing');
 
   // ── THE CONFRONTATION — Helga is waiting at the far end of the attic ───────
   const hpTex = new BABYLON.Texture('textures/helga_apparition.png?v=20260928a6', scene, false, false);
