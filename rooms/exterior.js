@@ -8,7 +8,71 @@ function buildExterior(){
   scene.clearColor = new BABYLON.Color4(0.015,0.025,0.055,1);
   scene.fogMode    = BABYLON.Scene.FOGMODE_EXP2;
   scene.fogColor   = new BABYLON.Color3(0.04,0.06,0.11);
-  scene.fogDensity = 0.020;
+  scene.fogDensity = 0.011;
+
+  // ── the night sky: a gradient dome with a starfield and a moon ─────────────
+  const SKYW = 2048, SKYH = 1024;
+  const skyTex = new BABYLON.DynamicTexture('ext_skyTex', {width:SKYW, height:SKYH}, scene, false);
+  const sc2 = skyTex.getContext();
+  const grad = sc2.createLinearGradient(0, 0, 0, SKYH);
+  grad.addColorStop(0.00, '#04060d');
+  grad.addColorStop(0.35, '#070c18');
+  grad.addColorStop(0.62, '#0d1728');
+  grad.addColorStop(0.82, '#1a2a42');
+  grad.addColorStop(0.94, '#2c3f57');
+  grad.addColorStop(1.00, '#3d4e63');
+  sc2.fillStyle = grad; sc2.fillRect(0, 0, SKYW, SKYH);
+
+  // a faint band of denser sky across the upper half
+  const band = sc2.createLinearGradient(0, 120, 0, 520);
+  band.addColorStop(0, 'rgba(120,140,190,0)');
+  band.addColorStop(0.5, 'rgba(120,140,190,0.055)');
+  band.addColorStop(1, 'rgba(120,140,190,0)');
+  sc2.fillStyle = band; sc2.fillRect(0, 120, SKYW, 400);
+
+  // stars, concentrated overhead and thinning toward the horizon
+  for (let i = 0; i < 2200; i++) {
+    const y = Math.pow(Math.random(), 1.25) * (SKYH * 0.58);
+    const x = Math.random() * SKYW;
+    const bright = Math.random();
+    const r = bright > 0.96 ? (1.6 + Math.random() * 1.4) : (0.35 + Math.random() * 1.0);
+    const a = (0.30 + Math.random() * 0.70) * (1 - y / (SKYH * 0.72));
+    const warm = Math.random() > 0.82;
+    sc2.fillStyle = warm
+      ? 'rgba(255,' + Math.floor(226 + Math.random() * 24) + ',' + Math.floor(190 + Math.random() * 40) + ',' + a.toFixed(3) + ')'
+      : 'rgba(' + Math.floor(198 + Math.random() * 57) + ',' + Math.floor(212 + Math.random() * 43) + ',255,' + a.toFixed(3) + ')';
+    sc2.beginPath(); sc2.arc(x, y, r, 0, Math.PI * 2); sc2.fill();
+  }
+
+  // the moon: a disc with a soft halo
+  const MX = SKYW * 0.70, MY = SKYH * 0.13, MR = 30;
+  const halo = sc2.createRadialGradient(MX, MY, MR * 0.6, MX, MY, MR * 7);
+  halo.addColorStop(0.00, 'rgba(226,236,255,0.55)');
+  halo.addColorStop(0.18, 'rgba(200,218,255,0.20)');
+  halo.addColorStop(0.55, 'rgba(170,195,245,0.06)');
+  halo.addColorStop(1.00, 'rgba(150,180,240,0)');
+  sc2.fillStyle = halo; sc2.beginPath(); sc2.arc(MX, MY, MR * 7, 0, Math.PI * 2); sc2.fill();
+  const disc = sc2.createRadialGradient(MX - MR * 0.3, MY - MR * 0.3, MR * 0.1, MX, MY, MR);
+  disc.addColorStop(0.00, '#ffffff');
+  disc.addColorStop(0.70, '#f2f6ff');
+  disc.addColorStop(1.00, '#cfdcf2');
+  sc2.fillStyle = disc; sc2.beginPath(); sc2.arc(MX, MY, MR, 0, Math.PI * 2); sc2.fill();
+  skyTex.update();
+
+  const skyMat = mat('ext_skyM');
+  skyMat.diffuseTexture = skyTex;
+  skyMat.emissiveTexture = skyTex;
+  skyMat.diffuseColor = new BABYLON.Color3(0, 0, 0);
+  skyMat.specularColor = new BABYLON.Color3(0, 0, 0);
+  skyMat.disableLighting = true;
+  skyMat.backFaceCulling = false;
+  skyMat.fogEnabled = false;
+
+  const skyDome = BABYLON.MeshBuilder.CreateSphere('ext_sky', {diameter: 480, segments: 32, sideOrientation: BABYLON.Mesh.BACKSIDE}, scene);
+  skyDome.material = skyMat;
+  skyDome.infiniteDistance = true;
+  skyDome.isPickable = false;
+  skyDome.applyFog = false;
 
   const groundM = pbr('ext_gndM', TEX.rock_d, TEX.rock_n, 10, 10, new BABYLON.Color3(0.34,0.37,0.27));
   groundM.specularColor = new BABYLON.Color3(0.02,0.02,0.02);
