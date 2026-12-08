@@ -86,11 +86,11 @@ function buildExterior(){
   const barkM = mat('ext_barkM'); barkM.diffuseColor=new BABYLON.Color3(0.07,0.055,0.045); barkM.specularColor=new BABYLON.Color3(0.01,0.01,0.01);
 
   // ── ground and path ────────────────────────────────────────────────────────
-  const gnd = BABYLON.MeshBuilder.CreateGround('ext_ground',{width:W,height:D,subdivisions:8},scene);
+  const gnd = BABYLON.MeshBuilder.CreateGround('ext_ground',{width:190,height:190,subdivisions:12},scene);
   gnd.material = groundM; gnd.receiveShadows = true;
 
-  const path = BABYLON.MeshBuilder.CreateGround('ext_path',{width:2.8,height:20,subdivisions:4},scene);
-  path.material = pathM; path.position.set(0,0.012,1.5);
+  const path = BABYLON.MeshBuilder.CreateGround('ext_path',{width:2.6,height:44,subdivisions:4},scene);
+  path.material = pathM; path.position.set(0,0.012,-10);
 
   // ── the house ──────────────────────────────────────────────────────────────
   // body: front face lands on z = +9
@@ -145,26 +145,94 @@ function buildExterior(){
     bar.material = barkM; bar.position.set(-1.9+i*0.63,1.0,-4.5);
   }
 
-  // ── trees framing the path ─────────────────────────────────────────────────
-  function tree(name, x, z, h){
-    const tr = BABYLON.MeshBuilder.CreateCylinder(name+'_tr',{height:h,diameterTop:0.16,diameterBottom:0.38,tessellation:7},scene);
-    tr.material = barkM; tr.position.set(x,h/2,z);
-    for(let b=0;b<5;b++){
-      const len = 1.1 + Math.random()*1.4;
-      const br = BABYLON.MeshBuilder.CreateCylinder(name+'_br'+b,{height:len,diameterTop:0.03,diameterBottom:0.10,tessellation:5},scene);
-      br.material = barkM;
-      const ang = Math.random()*Math.PI*2;
-      br.position.set(x + Math.cos(ang)*0.45, h*0.62 + Math.random()*h*0.3, z + Math.sin(ang)*0.45);
-      br.rotation.z = (Math.random()-0.5)*1.1;
-      br.rotation.x = (Math.random()-0.5)*1.1;
-    }
+  // ── deep woods ─────────────────────────────────────────────────────────────
+  // A distant treeline wraps the whole clearing so there is no horizon, then
+  // individual trees fill the space between it and the path.
+  const tlTex = new BABYLON.DynamicTexture('ext_tlTex', {width:2048, height:512}, scene, false);
+  const tc = tlTex.getContext();
+  tc.clearRect(0, 0, 2048, 512);
+  tc.fillStyle = '#05070c';
+  let tx = 0;
+  while (tx < 2100) {
+    const tw = 16 + Math.random()*48;
+    const th = 110 + Math.random()*270;
+    tc.beginPath();
+    tc.moveTo(tx, 512);
+    tc.lineTo(tx + tw*0.5, 512 - th);
+    tc.lineTo(tx + tw, 512);
+    tc.closePath(); tc.fill();
+    tx += tw * 0.5;
   }
-  tree('ext_tree1', -8.5, 2, 7.5);
-  tree('ext_tree2',  8.8, 0, 8.2);
-  tree('ext_tree3', -11,  -6, 6.4);
-  tree('ext_tree4',  11.5,-7, 7.0);
-  tree('ext_tree5', -6.2, 6.5, 5.6);
-  tree('ext_tree6',  6.6, 7.0, 6.0);
+  tlTex.update(); tlTex.hasAlpha = true; tlTex.uScale = 3; tlTex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+
+  const tlMat = mat('ext_tlM');
+  tlMat.emissiveTexture = tlTex;
+  tlMat.opacityTexture  = tlTex;
+  tlMat.diffuseColor = new BABYLON.Color3(0,0,0);
+  tlMat.emissiveColor = new BABYLON.Color3(0.11,0.13,0.17);
+  tlMat.disableLighting = true;
+  tlMat.backFaceCulling = false;
+
+  const treeline = BABYLON.MeshBuilder.CreateCylinder('ext_treeline',
+    {height: 30, diameter: 168, tessellation: 64, sideOrientation: BABYLON.Mesh.BACKSIDE}, scene);
+  treeline.material = tlMat;
+  treeline.position.y = 15;
+  treeline.isPickable = false;
+
+  // one merged bare tree, cloned across the clearing
+  function treeTemplate(){
+    const parts = [];
+    const trunk = BABYLON.MeshBuilder.CreateCylinder('tt_tr',
+      {height: 6.4, diameterTop: 0.16, diameterBottom: 0.52, tessellation: 7}, scene);
+    trunk.position.y = 3.2; parts.push(trunk);
+    for (let b = 0; b < 7; b++) {
+      const len = 1.7 + Math.random()*2.3;
+      const br = BABYLON.MeshBuilder.CreateCylinder('tt_br'+b,
+        {height: len, diameterTop: 0.03, diameterBottom: 0.13, tessellation: 5}, scene);
+      const ang = (b/7)*Math.PI*2 + Math.random()*0.8;
+      br.position.set(Math.cos(ang)*0.45, 3.4 + Math.random()*2.7, Math.sin(ang)*0.45);
+      br.rotation.z = -Math.cos(ang)*(0.65 + Math.random()*0.55);
+      br.rotation.x =  Math.sin(ang)*(0.65 + Math.random()*0.55);
+      parts.push(br);
+      if (b % 2 === 0) {
+        const tw2 = BABYLON.MeshBuilder.CreateCylinder('tt_tw'+b,
+          {height: 1.0 + Math.random()*1.1, diameterTop: 0.02, diameterBottom: 0.06, tessellation: 4}, scene);
+        tw2.position.set(Math.cos(ang)*1.5, 5.0 + Math.random()*2.0, Math.sin(ang)*1.5);
+        tw2.rotation.z = -Math.cos(ang)*(1.1 + Math.random()*0.5);
+        tw2.rotation.x =  Math.sin(ang)*(1.1 + Math.random()*0.5);
+        parts.push(tw2);
+      }
+    }
+    const merged = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    merged.material = barkM;
+    merged.isPickable = false;
+    return merged;
+  }
+
+  const tpl = treeTemplate();
+  tpl.setEnabled(false);
+
+  // keep the clearing and the path corridor free of trunks
+  function blocked(x, z){
+    if (Math.abs(x) < 4.6 && z > -34 && z < 12) return true;      // the path
+    if (Math.abs(x) < 9.5 && z > 7 && z < 20) return true;        // the house
+    return false;
+  }
+  const trees = [];
+  let guard = 0;
+  while (trees.length < 78 && guard++ < 3000) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 10 + Math.pow(Math.random(), 0.55) * 52;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (blocked(x, z)) continue;
+    const c = tpl.clone('ext_tree' + trees.length);
+    c.setEnabled(true);
+    c.position.set(x, 0, z);
+    c.rotation.y = Math.random() * Math.PI * 2;
+    const sc = 0.85 + Math.random() * 0.95;
+    c.scaling.set(sc * (0.85 + Math.random()*0.3), sc * (0.9 + Math.random()*0.7), sc * (0.85 + Math.random()*0.3));
+    trees.push(c);
+  }
 
   // ── scattered leaves and stones ────────────────────────────────────────────
   for(let i=0;i<40;i++){
