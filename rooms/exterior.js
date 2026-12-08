@@ -191,9 +191,33 @@ function buildExterior(){
   // ── the sides and the back ─────────────────────────────────────────────────
   // The body was a plain box behind the facade. These elevations give the flanks
   // and the rear real detail, so walking round the house is worth doing.
+  // Ivy and moss are clusters of leaf shapes on transparent, not green slabs.
+  const ivyTex = new BABYLON.DynamicTexture('ext_ivyTex', {width:256, height:256}, scene, true);
+  const ic = ivyTex.getContext();
+  ic.clearRect(0, 0, 256, 256);
+  for (let i = 0; i < 130; i++) {
+    const x = 16 + Math.random()*224, y = 16 + Math.random()*224, r = 5 + Math.random()*12;
+    const a = Math.random()*Math.PI*2;
+    ic.save(); ic.translate(x, y); ic.rotate(a);
+    ic.beginPath();
+    ic.moveTo(0, -r);
+    ic.bezierCurveTo(r*0.92, -r*0.3, r*0.72, r*0.86, 0, r);
+    ic.bezierCurveTo(-r*0.72, r*0.86, -r*0.92, -r*0.3, 0, -r);
+    ic.closePath();
+    const v = Math.random();
+    ic.fillStyle = v > 0.62 ? '#1e3d1c' : (v > 0.3 ? '#16301a' : '#2b4c22');
+    ic.fill();
+    ic.restore();
+  }
+  ivyTex.update();
+  ivyTex.hasAlpha = true;
+
   const ivyM = mat('ext_ivyM');
-  ivyM.diffuseColor = new BABYLON.Color3(0.055, 0.085, 0.045);
+  ivyM.diffuseTexture = ivyTex;
+  ivyM.opacityTexture  = ivyTex;
+  ivyM.emissiveColor = new BABYLON.Color3(0.055, 0.075, 0.040);
   ivyM.specularColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+  ivyM.backFaceCulling = false;
   const boardM = mat('ext_boardM');
   boardM.diffuseColor = new BABYLON.Color3(0.13, 0.095, 0.06);
 
@@ -337,9 +361,12 @@ function buildExterior(){
   // front, either side of the gate opening, then both flanks and the back
   fenceRun(-17, -4.5, -2.4, -4.5);
   fenceRun( 2.4, -4.5, 17, -4.5);
-  fenceRun(-17, -4.5, -17, 29);
-  fenceRun( 17, -4.5,  17, 29);
-  fenceRun(-17, 29, 17, 29);
+  fenceRun(-17, -4.5, -17, 9);
+  fenceRun(-17, 14, -17, 29);
+  fenceRun( 17, -4.5,  17, 9);
+  fenceRun( 17, 14,  17, 29);
+  fenceRun(-17, 29, -2.6, 29);
+  fenceRun( 2.6, 29, 17, 29);
 
   // the gateposts
   for (const s of [-1, 1]) {
@@ -380,8 +407,11 @@ function buildExterior(){
   rustM.specularPower = 24;
 
   const mossM = mat('ext_mossM');
-  mossM.diffuseColor = new BABYLON.Color3(0.045, 0.075, 0.038);
+  mossM.diffuseTexture = ivyTex;
+  mossM.opacityTexture  = ivyTex;
+  mossM.emissiveColor = new BABYLON.Color3(0.035, 0.055, 0.030);
   mossM.specularColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+  mossM.backFaceCulling = false;
 
   function gateLeafParts(){
     const W = 2.4, H = 2.05;
@@ -479,6 +509,80 @@ function buildExterior(){
   }
   window.openIronGate = openIronGate;
   window.isIronGateOpen = () => gateOpen;
+
+  // ── the other gates ────────────────────────────────────────────────────────
+  // Each flank and the back have their own gate, hung shut and left to rot the
+  // same way as the front one. They do not open; they are just part of the wall.
+  function closedGate(name, cx, cz, ry, W){
+    const H = 2.05, parts = [];
+    const rail = (nm, w, h, d, x, y, rz) => {
+      const m = BABYLON.MeshBuilder.CreateBox(nm, {width:w, height:h, depth:d}, scene);
+      m.position.set(x, y, 0); if (rz) m.rotation.z = rz;
+      parts.push(m);
+    };
+    rail(name+'_top', W, 0.085, 0.075, 0, H - 0.04, 0.010);
+    rail(name+'_mid', W, 0.06,  0.06,  0, 1.02, -0.006);
+    rail(name+'_bot', W, 0.09,  0.075, 0, 0.11, 0);
+    rail(name+'_stile', 0.095, H, 0.08, 0, H/2, 0);
+
+    const n = Math.round(W / 0.33);
+    for (let i = 0; i <= n; i++) {
+      const x = -W/2 + (W * i / n);
+      if (Math.abs(x) < 0.14) continue;
+      const snapped = i === 2;
+      const bent = i === n - 3;
+      const h = snapped ? 0.88 : H - 0.12;
+      const bar = BABYLON.MeshBuilder.CreateCylinder(name+'_b'+i,
+        {height:h, diameter:0.042, tessellation:6, cap: BABYLON.Mesh.NO_CAP}, scene);
+      bar.position.set(x, h/2 + 0.1, 0);
+      bar.rotation.z = bent ? 0.15 : (Math.random() - 0.5) * 0.03;
+      parts.push(bar);
+      if (!snapped) {
+        const fin = BABYLON.MeshBuilder.CreateCylinder(name+'_f'+i,
+          {height:0.17, diameterTop:0, diameterBottom:0.075, tessellation:6}, scene);
+        fin.position.set(x, H + 0.04, 0);
+        fin.rotation.z = bar.rotation.z;
+        parts.push(fin);
+      }
+    }
+    // chain and lock across the meeting stile
+    for (let i = 0; i < 7; i++) {
+      const k = i / 6;
+      const lk = BABYLON.MeshBuilder.CreateCylinder(name+'_c'+i,
+        {height:0.13, diameter:0.055, tessellation:6, cap: BABYLON.Mesh.NO_CAP}, scene);
+      lk.position.set(-0.42 + k*0.84, 1.16 - Math.sin(k*Math.PI)*0.10, 0.03);
+      lk.rotation.z = Math.PI/2;
+      parts.push(lk);
+    }
+    const merged = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    merged.material = rustM;
+    merged.position.set(cx, 0, cz);
+    merged.rotation.y = ry;
+    merged.name = name;
+    merged.isPickable = false;
+
+    const lock = BABYLON.MeshBuilder.CreateBox(name+'_lock', {width:0.16, height:0.19, depth:0.075}, scene);
+    lock.material = rustM;
+    lock.position.set(cx + Math.sin(ry)*0.0, 1.02, cz);
+    lock.rotation.y = ry;
+    lock.isPickable = false;
+
+    // moss along the foot of it
+    for (let i = 0; i < 5; i++) {
+      const mo = BABYLON.MeshBuilder.CreatePlane(name+'_moss'+i,
+        {width:0.34 + Math.random()*0.5, height:0.18 + Math.random()*0.3,
+         sideOrientation: BABYLON.Mesh.DOUBLESIDE}, scene);
+      mo.material = mossM;
+      const off = -W/2 + 0.5 + Math.random()*(W - 1.0);
+      mo.position.set(cx + Math.cos(ry)*off, 0.14 + Math.random()*0.26, cz - Math.sin(ry)*off + 0.03);
+      mo.rotation.y = ry;
+    }
+    return merged;
+  }
+
+  closedGate('ext_gateW', -17, 11.5,  Math.PI/2, 5.0);
+  closedGate('ext_gateE',  17, 11.5, -Math.PI/2, 5.0);
+  closedGate('ext_gateB',   0, 29.0,  0,         5.2);
 
   // ── deep woods ─────────────────────────────────────────────────────────────
   // A distant treeline wraps the whole clearing so there is no horizon, then
