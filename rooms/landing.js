@@ -133,5 +133,4 @@ function buildLanding(){
   moon.diffuse = new BABYLON.Color3(0.58, 0.68, 0.88); moon.intensity = 0.95;
 
   if (window.SFX && SFX.creak) setTimeout(() => { if (state.currentRoom === 'landing') SFX.creak(0.5); }, 400);
-  setTimeout(() => { if (window.showToast && state.currentRoom === 'landing') showToast('The landing. Library left, bathroom right, attic above.'); }, 1200);
 }
