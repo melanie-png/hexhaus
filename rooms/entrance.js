@@ -48,12 +48,31 @@ function buildEntranceHall(){
   wall('wFront', W, H, new BABYLON.Vector3(0, H/2,  D/2), Math.PI);
   // Walls with real doorways — the doors open and close like doors.
   doorwayWall('e_wB', W, H, 0, -D/2, 0, wallM, [
-    {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5}
+    {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5},
+    {dx:-5.2,    dz:-D/2, dw:1.9, dh:4.2}   // the opening the landing flight climbs through
   ]);
   doorwayWall('e_wL', D, H, -W/2, 0, Math.PI/2, wallM, [{dx:-W/2, dz:3, dw:1.5, dh:2.5}]);
   doorwayWall('e_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:3, dw:2.0, dh:2.8}]);
   makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
-  makeStairs('door_landing', -5.2, -D/2+0.45, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing
+  makeStairs('door_landing', -5.2, -D/2-0.15, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing, head at the wall
+
+  // The wall above is cut floor-to-4.2 at the stair head, which would leave a
+  // hole all the way down. Plug everything below the ninth tread so the opening
+  // reads as a first-floor doorway and not a missing panel of wall.
+  const stSill = 2.35;
+  const stairPlug = BABYLON.MeshBuilder.CreatePlane('e_wB_stairPlug', {width:1.9, height:stSill}, scene);
+  stairPlug.position.set(-5.2, stSill/2, -D/2);
+  stairPlug.material = cloneWallMat(wallM, 'e_wB_stairPlug_m', 1.9/W, stSill/H);
+
+  // The dark beyond, so the opening reads as a passage. Emissive, not a light:
+  // this room is already at its eight-light budget.
+  const beyondM = mat('e_wB_beyondM');
+  beyondM.diffuseColor  = new BABYLON.Color3(0.010, 0.008, 0.006);
+  beyondM.emissiveColor = new BABYLON.Color3(0.055, 0.035, 0.018);
+  beyondM.specularColor = new BABYLON.Color3(0, 0, 0);
+  const beyond = BABYLON.MeshBuilder.CreatePlane('e_wB_beyond', {width:1.9, height:4.2-stSill}, scene);
+  beyond.position.set(-5.2, (stSill+4.2)/2, -D/2-0.06);
+  beyond.material = beyondM;
   // Moonlit windows
   makeWindow('win_eF1', -4.5, 3.0, D/2, Math.PI);
   makeWindow('win_eF2',  4.5, 3.0, D/2, Math.PI);
