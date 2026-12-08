@@ -263,6 +263,40 @@ const SFX = (() => {
     ['windG','leafG','rainHiG','rainLoG'].forEach(k => wx[k].gain.setTargetAtTime(0.0001, t, 0.4));
   }
 
-  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, setWeather, stopWeather };
+
+  // A rusted iron gate: grinding noise sweeping through a bandpass, a metal
+  // ring on top, and a low groan underneath as the weight swings.
+  function gate(){
+    if(!ready()) return;
+    note('gate');
+    const t0 = ctx.currentTime;
+    const dur = 1.7;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf(dur);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9;
+    bp.frequency.setValueAtTime(420, t0);
+    bp.frequency.linearRampToValueAtTime(780, t0 + dur*0.5);
+    bp.frequency.linearRampToValueAtTime(350, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.50, t0 + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.30, t0 + dur*0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur);
+
+    const osc = ctx.createOscillator(); osc.type = 'triangle'; osc.frequency.value = 880;
+    const og = ctx.createGain(); env(og, t0, 0.01, 0.85, 0.05);
+    osc.connect(og); og.connect(master); osc.start(t0); osc.stop(t0 + 1.0);
+
+    const o2 = ctx.createOscillator(); o2.type = 'sawtooth';
+    o2.frequency.setValueAtTime(96, t0);
+    o2.frequency.linearRampToValueAtTime(62, t0 + dur);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 340;
+    const g2 = ctx.createGain(); env(g2, t0, 0.28, dur - 0.35, 0.11);
+    o2.connect(lp); lp.connect(g2); g2.connect(master);
+    o2.start(t0); o2.stop(t0 + dur);
+  }
+
+  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, gate, setWeather, stopWeather };
 })();
 window.SFX = SFX;

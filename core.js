@@ -594,6 +594,11 @@ function handleInteract(key){
     transitionToRoom('basement');
     return;
   }
+  // The iron gate into the yard has to be opened before you can pass.
+  if(key==='gate_iron'){
+    if(typeof openIronGate === 'function') openIronGate();
+    return;
+  }
   // A light switch: click it and the dark room comes to life.
   if(key.startsWith('lightswitch_')){
     const rm = key.slice(12);
