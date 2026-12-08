@@ -310,6 +310,33 @@ function buildExterior(){
     patch.rotation.y = side > 0 ? -Math.PI/2 : Math.PI/2;
   }
 
+  const rustTex = new BABYLON.DynamicTexture('ext_rustTex', {width:512, height:512}, scene, true);
+  const rt = rustTex.getContext();
+  rt.fillStyle = '#241a14'; rt.fillRect(0,0,512,512);
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random()*512, y = Math.random()*512, r = 3 + Math.random()*26;
+    const g = rt.createRadialGradient(x, y, 0, x, y, r);
+    const warm = Math.random();
+    const c = warm > 0.62 ? '150,72,26' : (warm > 0.3 ? '104,52,22' : '38,26,20');
+    const a = 0.10 + Math.random()*0.42;
+    g.addColorStop(0, 'rgba('+c+','+a.toFixed(2)+')');
+    g.addColorStop(1, 'rgba('+c+',0)');
+    rt.fillStyle = g; rt.beginPath(); rt.arc(x, y, r, 0, Math.PI*2); rt.fill();
+  }
+  // pitting
+  for (let i = 0; i < 2400; i++) {
+    rt.fillStyle = Math.random() > 0.5 ? 'rgba(10,7,5,0.5)' : 'rgba(120,60,24,0.35)';
+    rt.fillRect(Math.random()*512, Math.random()*512, 1 + Math.random()*2, 1 + Math.random()*2);
+  }
+  rustTex.update();
+  rustTex.wrapU = rustTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+
+  const rustM = mat('ext_rustM');
+  rustM.diffuseTexture = rustTex;
+  rustM.emissiveColor = new BABYLON.Color3(0.055, 0.030, 0.014);
+  rustM.specularColor = new BABYLON.Color3(0.10, 0.075, 0.05);
+  rustM.specularPower = 24;
+
   // ── boundary wall and gates ────────────────────────────────────────────────
   // A stone plinth with iron railings runs right round the property, not just
   // across the front. The gate itself stands open so the player can walk in.
@@ -349,7 +376,7 @@ function buildExterior(){
     const stoneMerged = BABYLON.Mesh.MergeMeshes(stone, true, true, undefined, false, false);
     stoneMerged.material = stoneM; stoneMerged.isPickable = false;
     const ironMerged = BABYLON.Mesh.MergeMeshes(iron, true, true, undefined, false, false);
-    ironMerged.material = ironM; ironMerged.isPickable = false;
+    ironMerged.material = rustM; ironMerged.isPickable = false;   // as rotten as the gates
 
     for (const m of [stoneMerged, ironMerged]) {
       m.position.set(cx, 0, cz);
@@ -379,32 +406,7 @@ function buildExterior(){
   // ── the iron gate: shut, rusted, and it has to be opened ───────────────────
   // Two leaves meet at the centre and bar the way into the yard. Clicking them
   // swings them inward with a grinding creak and the way is clear.
-  const rustTex = new BABYLON.DynamicTexture('ext_rustTex', {width:512, height:512}, scene, true);
-  const rt = rustTex.getContext();
-  rt.fillStyle = '#241a14'; rt.fillRect(0,0,512,512);
-  for (let i = 0; i < 900; i++) {
-    const x = Math.random()*512, y = Math.random()*512, r = 3 + Math.random()*26;
-    const g = rt.createRadialGradient(x, y, 0, x, y, r);
-    const warm = Math.random();
-    const c = warm > 0.62 ? '150,72,26' : (warm > 0.3 ? '104,52,22' : '38,26,20');
-    const a = 0.10 + Math.random()*0.42;
-    g.addColorStop(0, 'rgba('+c+','+a.toFixed(2)+')');
-    g.addColorStop(1, 'rgba('+c+',0)');
-    rt.fillStyle = g; rt.beginPath(); rt.arc(x, y, r, 0, Math.PI*2); rt.fill();
-  }
-  // pitting
-  for (let i = 0; i < 2400; i++) {
-    rt.fillStyle = Math.random() > 0.5 ? 'rgba(10,7,5,0.5)' : 'rgba(120,60,24,0.35)';
-    rt.fillRect(Math.random()*512, Math.random()*512, 1 + Math.random()*2, 1 + Math.random()*2);
-  }
-  rustTex.update();
-  rustTex.wrapU = rustTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
 
-  const rustM = mat('ext_rustM');
-  rustM.diffuseTexture = rustTex;
-  rustM.emissiveColor = new BABYLON.Color3(0.055, 0.030, 0.014);
-  rustM.specularColor = new BABYLON.Color3(0.10, 0.075, 0.05);
-  rustM.specularPower = 24;
 
   const mossM = mat('ext_mossM');
   mossM.diffuseTexture = ivyTex;
@@ -752,6 +754,91 @@ function buildExterior(){
     }
   }
 
+  // ── eyes in the trees ──────────────────────────────────────────────────────
+  // Pairs of pale eyes open in the dark among the trunks, hold a few seconds,
+  // blink, and are gone. They never come closer.
+  const eyeM = mat('ext_eyeM');
+  eyeM.diffuseColor = new BABYLON.Color3(0, 0, 0);
+  eyeM.emissiveColor = new BABYLON.Color3(0.80, 0.74, 0.32);
+  eyeM.disableLighting = true;
+  eyeM.specularColor = new BABYLON.Color3(0, 0, 0);
+
+  const eyePairs = [];
+  const eyePool = trees.slice();
+  for (let i = 0; i < 12 && eyePool.length; i++) {
+    const t = eyePool.splice(Math.floor(Math.random()*eyePool.length), 1)[0];
+    const parts = [];
+    for (const side of [-1, 1]) {
+      const e = BABYLON.MeshBuilder.CreateSphere('ext_eyep'+i+'_'+side, {diameter:0.115, segments:6}, scene);
+      e.position.set(side*0.088, 0, 0);
+      parts.push(e);
+    }
+    const pair = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    pair.material = eyeM;
+    pair.isPickable = false;
+    pair.position.set(t.position.x, 2.1 + Math.random()*2.8, t.position.z);
+    pair.rotation.y = Math.atan2(-t.position.x, -t.position.z);
+    pair.setEnabled(false);
+    eyePairs.push({ m: pair, wait: 2 + Math.random()*20, life: 0, blink: 0 });
+  }
+
+  // ── cats and squirrels ─────────────────────────────────────────────────────
+  const critterM = mat('ext_critterM');
+  critterM.diffuseColor = new BABYLON.Color3(0.040, 0.036, 0.034);
+  critterM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+
+  function catTemplate(){
+    const parts = [];
+    const body = BABYLON.MeshBuilder.CreateBox('ct_b', {width:0.44, height:0.18, depth:0.16}, scene);
+    body.position.y = 0.25; parts.push(body);
+    const head = BABYLON.MeshBuilder.CreateSphere('ct_h', {diameter:0.17, segments:6}, scene);
+    head.position.set(0.26, 0.30, 0); parts.push(head);
+    for (const sd of [-1, 1]) {
+      const ear = BABYLON.MeshBuilder.CreateCylinder('ct_e'+sd,
+        {height:0.075, diameterTop:0, diameterBottom:0.062, tessellation:4}, scene);
+      ear.position.set(0.29, 0.40, sd*0.045); parts.push(ear);
+    }
+    const tail = BABYLON.MeshBuilder.CreateCylinder('ct_t',
+      {height:0.36, diameter:0.032, tessellation:5, cap: BABYLON.Mesh.NO_CAP}, scene);
+    tail.position.set(-0.30, 0.34, 0); tail.rotation.z = -0.85; parts.push(tail);
+    for (const dx of [-0.14, 0.14]) for (const dz of [-0.055, 0.055]) {
+      const leg = BABYLON.MeshBuilder.CreateBox('ct_l', {width:0.038, height:0.17, depth:0.038}, scene);
+      leg.position.set(dx, 0.09, dz); parts.push(leg);
+    }
+    const m = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    m.material = critterM; m.isPickable = false;
+    return m;
+  }
+  function squirrelTemplate(){
+    const parts = [];
+    const body = BABYLON.MeshBuilder.CreateBox('sq_b', {width:0.24, height:0.11, depth:0.10}, scene);
+    body.position.y = 0.15; parts.push(body);
+    const head = BABYLON.MeshBuilder.CreateSphere('sq_h', {diameter:0.11, segments:6}, scene);
+    head.position.set(0.15, 0.19, 0); parts.push(head);
+    const tail = BABYLON.MeshBuilder.CreateCylinder('sq_t',
+      {height:0.22, diameter:0.075, tessellation:6, cap: BABYLON.Mesh.NO_CAP}, scene);
+    tail.position.set(-0.14, 0.25, 0); tail.rotation.z = -1.15; parts.push(tail);
+    for (const dx of [-0.07, 0.07]) for (const dz of [-0.035, 0.035]) {
+      const leg = BABYLON.MeshBuilder.CreateBox('sq_l', {width:0.025, height:0.10, depth:0.025}, scene);
+      leg.position.set(dx, 0.05, dz); parts.push(leg);
+    }
+    const m = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    m.material = critterM; m.isPickable = false;
+    return m;
+  }
+
+  const catTpl = catTemplate(); catTpl.setEnabled(false);
+  const sqTpl  = squirrelTemplate(); sqTpl.setEnabled(false);
+
+  const critters = [];
+  for (let i = 0; i < 6; i++) {
+    const isCat = i % 2 === 0;
+    const c = (isCat ? catTpl : sqTpl).clone('ext_critter'+i);
+    c.setEnabled(false);
+    critters.push({ m: c, isCat, active: false, dir: 1, speed: 0, life: 0, hop: 0 });
+  }
+  let critterTimer = 4 + Math.random()*6;
+
   // ── dead leaves: real leaf shapes, some on the ground, some blowing about ──
   const leafTex = new BABYLON.DynamicTexture('ext_leafTex', {width:128, height:128}, scene, false);
   const lc = leafTex.getContext();
@@ -1012,6 +1099,48 @@ function buildExterior(){
     for (const c of clouds) {
       c.m.position.x += c.sp * dt;
       if (c.m.position.x > 100) c.m.position.x = -100;
+    }
+
+    // eyes open and close in the dark
+    for (const E of eyePairs) {
+      if (!E.m.isEnabled()) {
+        E.wait -= dt;
+        if (E.wait <= 0) { E.life = 2.5 + Math.random()*4.5; E.blink = 0.4 + Math.random()*1.2; E.m.setEnabled(true); }
+      } else {
+        E.life -= dt;
+        E.blink -= dt;
+        if (E.blink <= 0) {
+          E.m.scaling.y = (E.m.scaling.y > 0.3) ? 0.08 : 1;
+          E.blink = 0.10 + Math.random()*0.26;
+        }
+        if (E.life <= 0) { E.m.setEnabled(false); E.m.scaling.y = 1; E.wait = 5 + Math.random()*22; }
+      }
+    }
+
+    // cats and squirrels cross the yard now and then
+    critterTimer -= dt;
+    if (critterTimer <= 0) {
+      const idle = critters.filter(c => !c.active);
+      if (idle.length) {
+        const c = idle[Math.floor(Math.random()*idle.length)];
+        c.active = true;
+        c.dir = Math.random() < 0.5 ? 1 : -1;
+        c.speed = c.isCat ? 2.4 + Math.random()*2.0 : 3.2 + Math.random()*2.4;
+        c.life = 0; c.hop = Math.random()*6.28;
+        c.m.position.set(c.dir > 0 ? -16.5 : 16.5, 0, -3 + Math.random()*9);
+        c.m.rotation.y = c.dir > 0 ? 0 : Math.PI;
+        c.m.setEnabled(true);
+      }
+      critterTimer = 7 + Math.random()*15;
+    }
+    for (const c of critters) {
+      if (!c.active) continue;
+      c.life += dt;
+      c.m.position.x += c.dir * c.speed * dt;
+      const gait = c.life * (c.speed * 2.4) + c.hop;
+      c.m.position.y = Math.abs(Math.sin(gait)) * 0.055;
+      c.m.rotation.z = Math.sin(gait) * 0.05;
+      if (Math.abs(c.m.position.x) > 17) { c.active = false; c.m.setEnabled(false); }
     }
 
     // bats come out in ones and twos, never all at once
