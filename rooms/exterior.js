@@ -1593,7 +1593,9 @@ function buildExterior(){
     applyRot();
   });
 
-  setTimeout(() => { if (window.showToast) showToast(isTouch ? 'Drag the stick to walk \u00b7 drag the view to look around' : 'W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
+  // Only outside: without the room guard this fired 1.4s after the yard built,
+  // so it could land in whatever room the player had stepped into by then.
+  setTimeout(() => { if (window.showToast && state.currentRoom === 'exterior') showToast(isTouch ? 'Drag the stick to walk \u00b7 drag the view to look around' : 'W A S D or arrow keys to walk \u00b7 go round the side to reach the back'); }, 1400);
 
   // ── light budget ───────────────────────────────────────────────────────────
   // makeWindow gives every window its own point light. Fifteen of those plus the
