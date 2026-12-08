@@ -78,20 +78,34 @@ function buildExterior(){
   // repeated every few metres and its strata showed at every wrap, which read
   // as grey bands across the floor.
   function seamlessTex(name, base, blobs, seed){
-    const S = 512;
-    const dt = new BABYLON.DynamicTexture(name, {width:S, height:S}, scene, false);
+    const S = 1024;
+    const dt = new BABYLON.DynamicTexture(name, {width:S, height:S}, scene, true);
     const c = dt.getContext();
-    c.fillStyle = base; c.fillRect(0, 0, S, S);
     let rnd = seed;
     const nx = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+
+    // per-pixel grain: tiles perfectly, has no repeat pattern of its own
+    const br = parseInt(base.substr(1,2),16), bg = parseInt(base.substr(3,2),16), bb = parseInt(base.substr(5,2),16);
+    const img = c.createImageData(S, S);
+    const d = img.data;
+    for (let i = 0, p4 = 0; i < S*S; i++, p4 += 4) {
+      const n = (nx() - 0.5) * 22;
+      d[p4]   = Math.max(0, Math.min(255, br + n));
+      d[p4+1] = Math.max(0, Math.min(255, bg + n));
+      d[p4+2] = Math.max(0, Math.min(255, bb + n));
+      d[p4+3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+
+    // very faint large-scale variation, drawn with wrap offsets so it tiles
     for (let i = 0; i < blobs; i++) {
       const x = nx() * S, y = nx() * S;
-      const r = 16 + nx() * 78;
-      const a = 0.04 + nx() * 0.15;
+      const r = 90 + nx() * 260;
+      const a = 0.012 + nx() * 0.026;
       const light = nx() > 0.5;
       for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
         const g = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-        g.addColorStop(0, (light ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + a.toFixed(3) + ')');
+        g.addColorStop(0, (light ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + a.toFixed(4) + ')');
         g.addColorStop(1, 'rgba(0,0,0,0)');
         c.fillStyle = g;
         c.beginPath(); c.arc(x + ox, y + oy, r, 0, Math.PI * 2); c.fill();
@@ -99,18 +113,20 @@ function buildExterior(){
     }
     dt.update();
     dt.wrapU = dt.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+    dt.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    dt.anisotropicFilteringLevel = 16;
     return dt;
   }
 
   const groundM = mat('ext_gndM');
-  groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 300, 12345);
-  groundM.diffuseTexture.uScale = 46; groundM.diffuseTexture.vScale = 46;
+  groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 60, 12345);
+  groundM.diffuseTexture.uScale = 26; groundM.diffuseTexture.vScale = 26;
   groundM.diffuseColor = new BABYLON.Color3(0.34, 0.37, 0.27);
   groundM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
 
   const pathM = mat('ext_pathM');
-  pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 220, 777);
-  pathM.diffuseTexture.uScale = 7; pathM.diffuseTexture.vScale = 120;
+  pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 45, 777);
+  pathM.diffuseTexture.uScale = 4; pathM.diffuseTexture.vScale = 68;
   pathM.diffuseColor = new BABYLON.Color3(0.50, 0.44, 0.34);
   pathM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
 
