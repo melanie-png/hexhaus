@@ -11,7 +11,9 @@ function buildAttic(){
   const ceil=BABYLON.MeshBuilder.CreatePlane('a_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function aWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   aWall('a_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); aWall('a_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); aWall('a_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
-  doorwayWall('a_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.1,dh:2.1}]);
+  // Solid: the way down is the open stairwell in the floor, not a doorway in
+  // the wall. A door hung here would have swung out over the drop.
+  aWall('a_wF',W,H,new BABYLON.Vector3(0,H/2,D/2),Math.PI);
   makeWindow('win_aB1', 0, 1.75, -D/2, 0, 0.9, 1.2);
 
   // ── house elements ──
@@ -171,8 +173,17 @@ function buildAttic(){
   interactables.set('a_trunk','attic_box'); interactables.set('a_box','attic_box');
   interactables.set('a_broomHandle','broom');
 
-  makeStairs('door_landing', 0, D/2, Math.PI, {mode:'downIn', steps:8, rise:0.19, run:0.30, width:1.7});   // the flight down to the library
-  buildDoor('door_landing', 0, D/2, Math.PI, 0.94, 1.98);
+  // The flight down to the landing, arriving at the front wall the way the
+  // landing's up-flight does.
+  makeStairs('door_landing', 0, D/2, Math.PI, {mode:'downIn', steps:8, rise:0.19, run:0.30, width:1.7});
+
+  // The stairwell is an open void, so a tap on the dark gap would hit nothing.
+  // This invisible surface spans the whole opening.
+  const aMouth = BABYLON.MeshBuilder.CreateBox('a_stairMouth', {width: 2.1, height: 0.02, depth: 2.8}, scene);
+  aMouth.position.set(0, 0.012, 2.6);
+  aMouth.visibility = 0;
+  aMouth.isPickable = true;
+  interactables.set('a_stairMouth', 'door_landing');
   makeRoomSwitch('attic', 0.85, 1.35, D/2-0.06, Math.PI);
   interactables.set('door_landing','door_landing');
 
