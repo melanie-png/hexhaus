@@ -12,7 +12,10 @@ function buildLibrary(){
   function libWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   libWall('lib_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); libWall('lib_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); libWall('lib_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
   doorwayWall('lib_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:2.0,dh:2.9}]);
-  makeStairs('door_landing', 0, D/2, Math.PI, {mode:'up', steps:5, rise:0.18, run:0.32, width:1.9});   // back up to the landing
+  // The library is on the same floor as the landing, so the way back is a door,
+  // not a flight of steps. The steps were the only route out, which is why the
+  // landing became unreachable from here once you noticed they were wrong.
+  buildDoor('door_landing', 0, D/2, Math.PI, 1.92, 2.85);
   makeWindow('win_libR1', W/2, 3.2, 3.5, -Math.PI/2);
   makeWindow('win_libB1', 4.8, 3.3, -D/2, 0);
 
