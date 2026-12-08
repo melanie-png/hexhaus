@@ -349,25 +349,136 @@ function buildExterior(){
     cap.material = stoneM; cap.position.set(s*2.4, 2.5, -4.5);
   }
 
-  // two gate leaves, swung open flat against the inside of the fence
-  function gateLeaf(sign){
-    const bars = [];
-    for (let i = 0; i < 6; i++) {
-      const b = BABYLON.MeshBuilder.CreateBox('gl_bar'+i, {width:0.045, height:1.7, depth:0.045}, scene);
-      b.position.set(0.25 + i * 0.32, 1.05, 0);
-      bars.push(b);
+  // ── the iron gate: shut, rusted, and it has to be opened ───────────────────
+  // Two leaves meet at the centre and bar the way into the yard. Clicking them
+  // swings them inward with a grinding creak and the way is clear.
+  const rustTex = new BABYLON.DynamicTexture('ext_rustTex', {width:512, height:512}, scene, true);
+  const rt = rustTex.getContext();
+  rt.fillStyle = '#241a14'; rt.fillRect(0,0,512,512);
+  for (let i = 0; i < 900; i++) {
+    const x = Math.random()*512, y = Math.random()*512, r = 3 + Math.random()*26;
+    const g = rt.createRadialGradient(x, y, 0, x, y, r);
+    const warm = Math.random();
+    const c = warm > 0.62 ? '150,72,26' : (warm > 0.3 ? '104,52,22' : '38,26,20');
+    const a = 0.10 + Math.random()*0.42;
+    g.addColorStop(0, 'rgba('+c+','+a.toFixed(2)+')');
+    g.addColorStop(1, 'rgba('+c+',0)');
+    rt.fillStyle = g; rt.beginPath(); rt.arc(x, y, r, 0, Math.PI*2); rt.fill();
+  }
+  // pitting
+  for (let i = 0; i < 2400; i++) {
+    rt.fillStyle = Math.random() > 0.5 ? 'rgba(10,7,5,0.5)' : 'rgba(120,60,24,0.35)';
+    rt.fillRect(Math.random()*512, Math.random()*512, 1 + Math.random()*2, 1 + Math.random()*2);
+  }
+  rustTex.update();
+  rustTex.wrapU = rustTex.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+
+  const rustM = mat('ext_rustM');
+  rustM.diffuseTexture = rustTex;
+  rustM.emissiveColor = new BABYLON.Color3(0.055, 0.030, 0.014);
+  rustM.specularColor = new BABYLON.Color3(0.10, 0.075, 0.05);
+  rustM.specularPower = 24;
+
+  const mossM = mat('ext_mossM');
+  mossM.diffuseColor = new BABYLON.Color3(0.045, 0.075, 0.038);
+  mossM.specularColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+
+  function gateLeafParts(){
+    const W = 2.4, H = 2.05;
+    const parts = [];
+    const rail = (nm, w, h, d, x, y, rz) => {
+      const m = BABYLON.MeshBuilder.CreateBox(nm, {width:w, height:h, depth:d}, scene);
+      m.position.set(x, y, 0); if (rz) m.rotation.z = rz;
+      parts.push(m);
+    };
+    rail('gl_top', W, 0.085, 0.075, W/2, H - 0.04, 0.012);
+    rail('gl_mid', W, 0.06,  0.06,  W/2, 1.02, -0.008);
+    rail('gl_bot', W, 0.09,  0.075, W/2, 0.11, 0);
+    rail('gl_stile', 0.085, H, 0.075, 0.05, H/2, 0);
+
+    for (let i = 0; i < 7; i++) {
+      const x = 0.34 + i * 0.33;
+      const snapped = i === 3;
+      const bent = i === 5;
+      const h = snapped ? 0.95 : H - 0.12;
+      const bar = BABYLON.MeshBuilder.CreateCylinder('gl_bar'+i,
+        {height: h, diameter: 0.042, tessellation: 6, cap: BABYLON.Mesh.NO_CAP}, scene);
+      bar.position.set(x, h/2 + 0.1, 0);
+      bar.rotation.z = bent ? 0.14 : (Math.random()-0.5)*0.035;
+      parts.push(bar);
+      if (!snapped) {
+        const fin = BABYLON.MeshBuilder.CreateCylinder('gl_fin'+i,
+          {height: 0.17, diameterTop: 0, diameterBottom: 0.075, tessellation: 6}, scene);
+        fin.position.set(x, H + 0.04, 0);
+        fin.rotation.z = bar.rotation.z;
+        parts.push(fin);
+      }
     }
-    const top = BABYLON.MeshBuilder.CreateBox('gl_top', {width:1.95, height:0.075, depth:0.075}, scene);
-    top.position.set(1.05, 1.88, 0); bars.push(top);
-    const bot = BABYLON.MeshBuilder.CreateBox('gl_bot', {width:1.95, height:0.075, depth:0.075}, scene);
-    bot.position.set(1.05, 0.28, 0); bars.push(bot);
-    const merged = BABYLON.Mesh.MergeMeshes(bars, true, true, undefined, false, false);
-    merged.material = ironM; merged.isPickable = false;
+    return parts;
+  }
+
+  function gateLeaf(sign){
+    const merged = BABYLON.Mesh.MergeMeshes(gateLeafParts(), true, true, undefined, false, false);
+    merged.material = rustM;
     merged.position.set(sign * 2.4, 0, -4.5);
     merged.rotation.y = sign > 0 ? Math.PI : 0;
     merged.name = 'ext_gateleaf' + (sign > 0 ? 'R' : 'L');
+    merged.isPickable = true;
+    return merged;
   }
-  gateLeaf(-1); gateLeaf(1);
+  const leafL = gateLeaf(-1);
+  const leafR = gateLeaf(1);
+
+  // a sagging chain and a padlock holding them shut
+  const chainLinks = [];
+  for (let i = 0; i < 7; i++) {
+    const k = i / 6;
+    const lk = BABYLON.MeshBuilder.CreateCylinder('gl_chain'+i,
+      {height:0.13, diameter:0.055, tessellation:6, cap: BABYLON.Mesh.NO_CAP}, scene);
+    lk.position.set(-0.42 + k*0.84, 1.16 - Math.sin(k*Math.PI)*0.10, 0.03);
+    lk.rotation.z = Math.PI/2;
+    chainLinks.push(lk);
+  }
+  const chain = BABYLON.Mesh.MergeMeshes(chainLinks, true, true, undefined, false, false);
+  chain.material = rustM; chain.position.set(0, 0, -4.5); chain.name = 'ext_gatechain';
+  chain.isPickable = true;
+
+  const lock = BABYLON.MeshBuilder.CreateBox('ext_padlock', {width:0.17, height:0.2, depth:0.08}, scene);
+  lock.material = rustM; lock.position.set(0, 1.02, -4.44);
+  const shackle = BABYLON.MeshBuilder.CreateTorus('ext_shackle', {diameter:0.15, thickness:0.028, tessellation:12}, scene);
+  shackle.material = rustM; shackle.position.set(0, 1.14, -4.44); shackle.rotation.x = Math.PI/2;
+
+  // moss creeping up the bottom rails
+  for (let i = 0; i < 8; i++) {
+    const mo = BABYLON.MeshBuilder.CreatePlane('ext_gmoss'+i,
+      {width:0.3 + Math.random()*0.5, height:0.16 + Math.random()*0.3, sideOrientation: BABYLON.Mesh.DOUBLESIDE}, scene);
+    mo.material = mossM;
+    mo.position.set(-2.1 + Math.random()*4.2, 0.12 + Math.random()*0.28, -4.46);
+  }
+
+  interactables.set(leafL.name, 'gate_iron');
+  interactables.set(leafR.name, 'gate_iron');
+  interactables.set(chain.name, 'gate_iron');
+
+  let gateOpen = false;
+  function openIronGate(){
+    if (gateOpen) return;
+    gateOpen = true;
+    if (window.SFX && SFX.gate) SFX.gate();
+    chain.setEnabled(false); lock.setEnabled(false); shackle.setEnabled(false);
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 1500);
+      const e = 1 - Math.pow(1 - k, 3);
+      leafL.rotation.y = -1.95 * e;
+      leafR.rotation.y = Math.PI + 1.95 * e;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+    showToast('The gate grinds open.');
+  }
+  window.openIronGate = openIronGate;
+  window.isIronGateOpen = () => gateOpen;
 
   // ── deep woods ─────────────────────────────────────────────────────────────
   // A distant treeline wraps the whole clearing so there is no horizon, then
@@ -897,6 +1008,12 @@ function buildExterior(){
       if (px <= HOUSE.x0 || px >= HOUSE.x1) nx = px;
       else if (pz <= HOUSE.z0 || pz >= HOUSE.z1) nz = pz;
       else { nx = px; nz = pz; }
+    }
+
+    // the shut gate bars the way in
+    if (typeof window.isIronGateOpen === 'function' && !window.isIronGateOpen() && Math.abs(nx) < 2.45) {
+      const pz = camera.position.z;
+      if ((pz <= -4.45 && nz > -4.45) || (pz >= -4.55 && nz < -4.55)) nz = pz;
     }
 
     if (nz > -4.2) {
