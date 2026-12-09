@@ -70,43 +70,94 @@ function buildWoods(){
   }
 
   // ── the car ────────────────────────────────────────────────────────────────
+  // Boxy was reading as a shipping crate, so: separate bonnet and boot, a
+  // tapered greenhouse with a sloped screen front and back, bumpers, grille,
+  // lamps, mirrors, plate, exhaust and hub caps. And the engine let go, so the
+  // bonnet is smoking.
   const carX = 2.90, carZ = -29.6;
-  const bodyM = mat('wd_carBodyM');
-  bodyM.diffuseColor  = new BABYLON.Color3(0.050, 0.055, 0.062);
-  bodyM.specularColor = new BABYLON.Color3(0.15, 0.16, 0.18);
-  bodyM.specularPower = 40;
+  const paintM = mat('wd_carPaintM');
+  paintM.diffuseColor  = new BABYLON.Color3(0.085, 0.095, 0.105);
+  paintM.specularColor = new BABYLON.Color3(0.30, 0.32, 0.36);
+  paintM.specularPower = 68;
   const trimM = mat('wd_carTrimM');
-  trimM.diffuseColor  = new BABYLON.Color3(0.026, 0.028, 0.032);
-  trimM.specularColor = new BABYLON.Color3(0.04, 0.04, 0.05);
+  trimM.diffuseColor  = new BABYLON.Color3(0.022, 0.024, 0.028);
+  trimM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.06);
   const glassM = mat('wd_carGlassM');
-  glassM.diffuseColor  = new BABYLON.Color3(0.018, 0.022, 0.028);
-  glassM.emissiveColor = new BABYLON.Color3(0.010, 0.014, 0.018);
-  glassM.alpha = 0.75;
+  glassM.diffuseColor  = new BABYLON.Color3(0.014, 0.018, 0.024);
+  glassM.emissiveColor = new BABYLON.Color3(0.008, 0.011, 0.015);
+  glassM.alpha = 0.72;
+  const chromeM = mat('wd_carChromeM');
+  chromeM.diffuseColor  = new BABYLON.Color3(0.13, 0.135, 0.145);
+  chromeM.specularColor = new BABYLON.Color3(0.42, 0.44, 0.48);
+  chromeM.specularPower = 90;
 
   const carNode = new BABYLON.TransformNode('wd_car', scene);
   carNode.position.set(carX, 0, carZ);
   carNode.rotation.y = -0.22;
 
-  const body = BABYLON.MeshBuilder.CreateBox('wd_carBody', {width:1.78, height:0.58, depth:4.15}, scene);
-  body.parent = carNode; body.position.y = 0.62; body.material = bodyM;
-  const cabin = BABYLON.MeshBuilder.CreateBox('wd_carCabin', {width:1.62, height:0.52, depth:1.95}, scene);
-  cabin.parent = carNode; cabin.position.set(0, 1.14, 0.15); cabin.material = bodyM;
-  const glass = BABYLON.MeshBuilder.CreateBox('wd_carGlass', {width:1.54, height:0.38, depth:1.75}, scene);
-  glass.parent = carNode; glass.position.set(0, 1.19, 0.15); glass.material = glassM;
-  for (const [wx, wz] of [[-0.86,-1.32],[0.86,-1.32],[-0.86,1.32],[0.86,1.32]]) {
-    const w = BABYLON.MeshBuilder.CreateCylinder('wd_carWheel' + wx + '_' + wz,
-      {diameter:0.66, height:0.22, tessellation:16}, scene);
-    w.parent = carNode; w.position.set(wx, 0.33, wz); w.rotation.z = Math.PI / 2;
-    w.material = trimM;
+  const part = (name, w, h, d, x, y, z, m) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name, {width: w, height: h, depth: d}, scene);
+    b.parent = carNode; b.position.set(x, y, z); b.material = m;
+    return b;
+  };
+
+  part('wd_carBody',   1.78, 0.62, 4.15,  0,    0.62,  0,     paintM);
+  part('wd_carBonnet', 1.70, 0.15, 1.32,  0,    1.00, -1.28,  paintM).rotation.x = -0.055;
+  part('wd_carBoot',   1.70, 0.13, 0.92,  0,    1.00,  1.58,  paintM);
+  part('wd_carCabin',  1.62, 0.46, 1.92,  0,    1.15,  0.10,  paintM);
+  part('wd_carRoof',   1.46, 0.09, 1.30,  0,    1.42,  0.12,  paintM);
+  part('wd_carScreen', 1.50, 0.52, 0.06,  0,    1.22, -0.88,  glassM).rotation.x =  0.44;
+  part('wd_carRear',   1.48, 0.46, 0.06,  0,    1.22,  1.04,  glassM).rotation.x = -0.40;
+  for (const sx of [-1, 1]) {
+    part('wd_carSideWin' + sx, 0.05, 0.34, 1.56, sx * 0.815, 1.26, 0.10, glassM);
+  }
+  // bumpers and grille
+  part('wd_carBumperF', 1.82, 0.20, 0.20, 0, 0.46, -2.10, chromeM);
+  part('wd_carBumperR', 1.82, 0.20, 0.20, 0, 0.46,  2.10, chromeM);
+  part('wd_carGrille',  1.34, 0.26, 0.06, 0, 0.80, -2.11, trimM);
+  for (let g = 0; g < 4; g++) {
+    part('wd_carGrilleBar' + g, 1.28, 0.025, 0.04, 0, 0.70 + g * 0.07, -2.14, chromeM);
+  }
+  // lamps
+  const lampM = mat('wd_carLampM');
+  lampM.diffuseColor  = new BABYLON.Color3(0.06, 0.055, 0.04);
+  lampM.emissiveColor = new BABYLON.Color3(0.16, 0.125, 0.055);
+  for (const sx of [-1, 1]) {
+    part('wd_carHeadlamp' + sx, 0.36, 0.17, 0.06, sx * 0.62, 0.92, -2.10, lampM);
+  }
+  // wing mirrors
+  for (const sx of [-1, 1]) {
+    part('wd_carMirrorStalk' + sx, 0.10, 0.04, 0.05, sx * 0.90, 1.13, -0.72, trimM);
+    part('wd_carMirror' + sx, 0.16, 0.10, 0.07, sx * 0.97, 1.15, -0.74, paintM);
+  }
+  // plate and exhaust
+  const plateM = mat('wd_carPlateM');
+  plateM.diffuseColor  = new BABYLON.Color3(0.14, 0.14, 0.13);
+  plateM.emissiveColor = new BABYLON.Color3(0.055, 0.055, 0.05);
+  part('wd_carPlate', 0.42, 0.12, 0.03, 0, 0.56, -2.13, plateM);
+  const exhaust = BABYLON.MeshBuilder.CreateCylinder('wd_carExhaust',
+    {diameter: 0.09, height: 0.22, tessellation: 10}, scene);
+  exhaust.parent = carNode; exhaust.position.set(-0.55, 0.34, 2.12);
+  exhaust.rotation.x = Math.PI / 2; exhaust.material = chromeM;
+
+  // wheels with hub caps
+  for (const [wx, wz] of [[-0.88,-1.32],[0.88,-1.32],[-0.88,1.32],[0.88,1.32]]) {
+    const tyre = BABYLON.MeshBuilder.CreateCylinder('wd_carWheel' + wx + '_' + wz,
+      {diameter:0.70, height:0.24, tessellation:18}, scene);
+    tyre.parent = carNode; tyre.position.set(wx, 0.35, wz); tyre.rotation.z = Math.PI / 2;
+    tyre.material = trimM;
+    const hub = BABYLON.MeshBuilder.CreateCylinder('wd_carHub' + wx + '_' + wz,
+      {diameter:0.34, height:0.26, tessellation:14}, scene);
+    hub.parent = carNode; hub.position.set(wx, 0.35, wz); hub.rotation.z = Math.PI / 2;
+    hub.material = chromeM;
   }
 
-  // the hazard relay still ticking over on a dying battery
+  // hazard relay still ticking over on a dying battery
   const hazM = mat('wd_carHazM');
   hazM.diffuseColor  = new BABYLON.Color3(0.10, 0.02, 0.01);
   hazM.emissiveColor = new BABYLON.Color3(0.85, 0.20, 0.06);
   for (const sx of [-1, 1]) {
-    const hz = BABYLON.MeshBuilder.CreateBox('wd_carHaz' + sx, {width:0.12, height:0.10, depth:0.05}, scene);
-    hz.parent = carNode; hz.position.set(sx * 0.80, 0.70, -2.10); hz.material = hazM;
+    part('wd_carHaz' + sx, 0.13, 0.10, 0.05, sx * 0.80, 0.70, -2.12, hazM);
   }
   const hazLight = new BABYLON.PointLight('wd_hazL', new BABYLON.Vector3(carX, 0.75, carZ - 2.1), scene);
   hazLight.diffuse = new BABYLON.Color3(1.0, 0.34, 0.12);
@@ -119,6 +170,37 @@ function buildWoods(){
     hazM.emissiveColor.set(on ? 0.95 : 0.10, on ? 0.26 : 0.02, on ? 0.07 : 0.01);
     hazLight.intensity = on ? 0.85 : 0.0;
   });
+
+  // ── smoke out of the bonnet ────────────────────────────────────────────────
+  // Emitter parented to the car so it stays put on the bonnet whatever the car's
+  // angle. Grey and drifting, because the engine is done.
+  const vent = BABYLON.MeshBuilder.CreateBox('wd_smokeVent', {width:0.34, height:0.02, depth:0.34}, scene);
+  vent.parent = carNode; vent.position.set(0, 1.06, -1.30);
+  vent.isVisible = false; vent.isPickable = false;
+
+  const smoke = new BABYLON.ParticleSystem('wd_bonnetSmoke', 150, scene);
+  smoke.particleTexture = dotTex();
+  smoke.emitter = vent;
+  smoke.minEmitBox = new BABYLON.Vector3(-0.14, 0, -0.14);
+  smoke.maxEmitBox = new BABYLON.Vector3(0.14, 0, 0.14);
+  smoke.color1    = new BABYLON.Color4(0.32, 0.32, 0.35, 0.15);
+  smoke.color2    = new BABYLON.Color4(0.19, 0.19, 0.22, 0.10);
+  smoke.colorDead = new BABYLON.Color4(0.20, 0.20, 0.22, 0.0);
+  smoke.minSize = 0.16; smoke.maxSize = 0.62;
+  smoke.minLifeTime = 1.5; smoke.maxLifeTime = 3.0;
+  smoke.emitRate = 10;
+  smoke.direction1 = new BABYLON.Vector3(-0.22, 0.55, -0.22);
+  smoke.direction2 = new BABYLON.Vector3(0.22, 1.05, 0.22);
+  smoke.minAngularSpeed = -0.6; smoke.maxAngularSpeed = 0.6;
+  smoke.gravity = new BABYLON.Vector3(0.06, 0.16, 0.02);
+  smoke.blendMode = BABYLON.ParticleSystem.BLENDMODE_ONEONE;   // additive, so it reads against the dark
+  smoke.start();
+
+  // the heat under the bonnet, so the smoke reads as coming from something hot
+  const bonnetGlow = new BABYLON.PointLight('wd_bonnetL',
+    new BABYLON.Vector3(carX + 0.26, 0.98, carZ - 1.22), scene);
+  bonnetGlow.diffuse = new BABYLON.Color3(1.0, 0.42, 0.14);
+  bonnetGlow.intensity = 0.55; bonnetGlow.range = 3.2;
 
   // ── the phone torch ────────────────────────────────────────────────────────
   const torch = new BABYLON.SpotLight('wd_torch',
@@ -290,10 +372,13 @@ function buildWoods(){
       applyRot();
     }
 
-    // out of the trees and into the yard
+    // out of the trees and into the yard.
+    // This must NOT call transitionToRoom from inside the render loop: doing so
+    // disposes the scene Babylon is currently rendering and throws internally,
+    // which left the yard black. Hand it to the next tick instead.
     if (!leaving && camera.position.z > 4.6) {
       leaving = true;
-      transitionToRoom('exterior');
+      setTimeout(() => transitionToRoom('exterior'), 60);
     }
   });
 }
