@@ -47,7 +47,9 @@ function buildLivingRoom(){
   function lrWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   lrWall('lr_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); lrWall('lr_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2);
   doorwayWall('lr_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.5,dh:2.5}]);
-  doorwayWall('lr_wR',D,H,W/2,0,-Math.PI/2,wallM,[{dx:W/2,dz:-3,dw:1.5,dh:2.5}]);
+  // Solid right wall: the living room is reached only from the entrance hall,
+  // so there is no door through to the kitchen.
+  lrWall('lr_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
   // DynamicTexture.clone() makes a blank canvas; all wall segments share the painted wallpaper.
   scene.meshes.filter(m=>/^lr_w[BLFR](?:_|$)/.test(m.name)).forEach(m=>{if(m.material)m.material.diffuseTexture=paperTex;});
   makeWindow('win_lB1', -4.5, 2.9, -D/2, 0);
@@ -241,7 +243,7 @@ function buildLivingRoom(){
   interactables.set('lr_embers','fireplace'); interactables.set('lr_firebox','fireplace'); interactables.set('lr_mantel','fireplace');
 
   buildDoor('door_entrance', 0, D/2, Math.PI, 1.34, 2.38);
-  buildDoor('door_kitchen', W/2, -3, -Math.PI/2, 1.34, 2.38);
+
 }
 
 // ─── KITCHEN ──────────────────────────────────────────────────────────────────
