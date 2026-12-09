@@ -52,8 +52,18 @@ function buildEntranceHall(){
     {dx:-5.2,    dz:-D/2, dw:1.9, dh:4.2}   // the opening the landing flight climbs through
   ]);
   doorwayWall('e_wL', D, H, -W/2, 0, Math.PI/2, wallM, [{dx:-W/2, dz:3, dw:1.5, dh:2.5}]);
-  doorwayWall('e_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:3, dw:2.0, dh:2.8}]);
+  // Solid: the basement flight goes down through the floor, so this wall had a
+  // 2m hole cut in it for no reason.
+  wall('e_wR', D, H, new BABYLON.Vector3(W/2, H/2, 0), -Math.PI/2);
   makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
+
+  // The stairwell is an open hole in the floor, so a tap on the dark gap hit
+  // nothing at all. This invisible surface spans the whole opening.
+  const bsPick = BABYLON.MeshBuilder.CreateBox('e_bsPick', {width: 2.0, height: 0.02, depth: 1.9}, scene);
+  bsPick.position.set(8.0, 0.012, 3.0);
+  bsPick.visibility = 0;
+  bsPick.isPickable = true;
+  interactables.set('e_bsPick', 'door_basement');
   makeStairs('door_landing', -5.2, -D/2-0.15, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing, head at the wall
 
   // The wall above is cut floor-to-4.2 at the stair head, which would leave a

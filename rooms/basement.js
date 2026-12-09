@@ -11,7 +11,9 @@ function buildBasement(){
   const ceil=BABYLON.MeshBuilder.CreatePlane('bs_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function bsWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   bsWall('bs_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); bsWall('bs_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); bsWall('bs_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
-  doorwayWall('bs_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.3,dh:2.3}]);
+  // Solid: the flight up to the entrance hall rises out of the floor opening,
+  // so there is no door here.
+  bsWall('bs_wF',W,H,new BABYLON.Vector3(0,H/2,D/2),Math.PI);
 
   // Domed leaded window
   const winM=mat('bs_winM'); winM.diffuseColor=new BABYLON.Color3(0.04,0.1,0.06); winM.emissiveColor=new BABYLON.Color3(0.06,0.16,0.08); winM.alpha=0.82;
@@ -184,8 +186,15 @@ function buildBasement(){
   interactables.set('bs_specjar0','specimens'); interactables.set('bs_specjar1','specimens'); interactables.set('bs_specjar2','specimens');
   interactables.set('bs_bench','bsworkbench');
 
-  makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the pantry
-  buildDoor('door_entrance', 0, D/2, Math.PI, 1.14, 2.18);
+  makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the entrance hall
+
+  // Invisible surface over the stairwell opening, so the whole hole answers a tap.
+  const entPick = BABYLON.MeshBuilder.CreateBox('bs_entPick', {width: 2.0, height: 0.02, depth: 2.7}, scene);
+  entPick.position.set(0, 0.012, 4.6);
+  entPick.visibility = 0;
+  entPick.isPickable = true;
+  interactables.set('bs_entPick', 'door_entrance');
+
   makeRoomSwitch('basement', 1.0, 1.4, D/2-0.06, Math.PI);
   interactables.set('door_entrance','door_entrance');
 }
