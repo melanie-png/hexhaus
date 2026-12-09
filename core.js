@@ -40,6 +40,18 @@ const ITEMS = {
   secretshelf:{ name:'The Whispering Shelf', icon:'📖', collectible:false, desc:'Every book here is named, not titled. The shelf hums, very faintly, like paper about to speak.' },
   windowlamp:{ name:'The Porch Lamp', icon:'🏮', collectible:false, desc:'Lit before you arrived. There is no switch on this side of the door, and it has not gone out once while you have been standing here.' },
   helga_final:{ name:'Helga', icon:'🕯️', collectible:false, desc:'She is not screaming now. She is standing where the light does not reach, and she has been waiting long enough that she no longer looks impatient. The house was never the thing keeping her here.' },
+  // ─── HER HISTORY, IN PIECES ─────────────────────────────────────────────────
+  // Eight things left around the house that add up to who she is. Each one is
+  // found in the order the house is walked, so the story arrives in sequence.
+  village_letter: { name:'The Returned Letter', icon:'✉️', collectible:false, desc:'Unopened, and sent back. The address on the front is this house. Across the corner, in another hand: "We do not need her kind here." The postmark is sixty-one years old.' },
+  photographs: { name:'The Photographs', icon:'🖼️', collectible:false, desc:'Nine frames in a row. The same four people in each, taken years apart. They get older. She does not. The last three frames are empty.' },
+  remedy_ledger: { name:'The Remedy Ledger', icon:'📒', collectible:false, desc:'What she made, and who it went to. Fevers, a birth, a bad winter. Beside each name, the payment: refused, refused, left on the step, refused. Her handwriting stays level the whole way down.' },
+  memorial_jars: { name:'The Memorial Jars', icon:'🫙', collectible:false, desc:'Shelf after shelf, and not one of them holds food. Each jar has something small in it, a button or a lock of hair or a pressed flower, and a label with a name and two dates. The oldest labels have gone brown.' },
+  book_of_names: { name:'The Book of Names', icon:'📖', collectible:false, desc:'One page for each person she has outlived. A name, the year they came into this house, and one line about them. Four hundred and six pages. The next one is ruled and blank.' },
+  unsent_letters: { name:'The Unsent Letters', icon:'📜', collectible:false, desc:'Bundled by decade and tied with string. Every envelope is addressed and sealed and not one has a stamp. The top bundle is from last winter. It is addressed to a name in the Book of Names.' },
+  hans_bowl: { name:"Hans's Bowl", icon:'🥣', collectible:false, desc:'A shallow bowl of water and a cushion worn flat in the middle. Scratched into the stone beside it, in her hand: "He does not get older. I have checked every year since 1809."' },
+  carved_names: { name:'The Names in the Wall', icon:'🕯️', collectible:false, desc:'Cut into the brick, a name for each of them, in the order they went. Candles at the foot of the wall, burned down and replaced many times over. There is no grave here and no door here. She has not tried to bring any of them back.' },
+
 };
 
 const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{}, roomsVisited:{}, atticOpen:false };

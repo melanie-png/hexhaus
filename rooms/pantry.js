@@ -141,6 +141,19 @@ function buildPantry(){
   // iron keyhole plate — the crescent-moon lock the iron key answers
   const kp=BABYLON.MeshBuilder.CreateBox('p_keyplate',{width:0.1,height:0.16,depth:0.012},scene); kp.position.set(W/2-0.5,1.15,-D/2+0.11); const kpm=mat('p_kpM'); kpm.diffuseColor=new BABYLON.Color3(0.32,0.26,0.12); kpm.specularColor=new BABYLON.Color3(0.5,0.45,0.25); kpm.specularPower=48; kp.material=kpm;
   const kh=BABYLON.MeshBuilder.CreateCylinder('p_keyhole',{diameter:0.045,height:0.012,tessellation:10},scene); kh.position.set(W/2-0.5,1.15,-D/2+0.115); kh.rotation.x=Math.PI/2; const khm=mat('p_khM'); khm.diffuseColor=new BABYLON.Color3(0.01,0.01,0.01); khm.emissiveColor=new BABYLON.Color3(0.02,0.015,0.0); kh.material=khm;
+
+  // ── the jars that are not food ──────────────────────────────────────────────
+  const mjGlassM = mat('p_mjGlassM'); mjGlassM.diffuseColor = new BABYLON.Color3(0.34,0.35,0.32); mjGlassM.alpha = 0.85;
+  const mjLabelM = mat('p_mjLabelM'); mjLabelM.diffuseColor = new BABYLON.Color3(0.55,0.49,0.37);
+  for (let i = 0; i < 5; i++) {
+    const jx = -2.40 + i * 1.20;
+    const jr = BABYLON.MeshBuilder.CreateCylinder('p_memJar' + i, {diameter:0.17, height:0.24, tessellation:14}, scene);
+    jr.position.set(jx, 1.09, -3.68); jr.material = mjGlassM;
+    const lb = BABYLON.MeshBuilder.CreatePlane('p_memLabel' + i, {width:0.11, height:0.09}, scene);
+    lb.position.set(jx, 1.07, -3.575); lb.material = mjLabelM;
+    interactables.set('p_memJar' + i, 'memorial_jars');
+    interactables.set('p_memLabel' + i, 'memorial_jars');
+  }
 }
 
 // ─── BASEMENT ──────────────────────────────────────────────────────────────────

@@ -244,6 +244,23 @@ function buildLivingRoom(){
 
   buildDoor('door_entrance', 0, D/2, Math.PI, 1.34, 2.38);
 
+
+  // ── nine frames on the top shelf, the same four people, getting older ───────
+  const phFrameM = mat('lr_phFrameM'); phFrameM.diffuseColor = new BABYLON.Color3(0.20,0.16,0.10);
+  const phImageM = mat('lr_phImageM'); phImageM.diffuseColor = new BABYLON.Color3(0.31,0.28,0.23);
+  const phEmptyM = mat('lr_phEmptyM'); phEmptyM.diffuseColor = new BABYLON.Color3(0.09,0.08,0.07);
+  for (let i = 0; i < 9; i++) {
+    const px = 2.86 + i * 0.285;
+    const fr = BABYLON.MeshBuilder.CreateBox('lr_photo' + i, {width:0.20, height:0.26, depth:0.02}, scene);
+    fr.position.set(px, 2.23, -5.78);
+    fr.material = (i >= 6) ? phEmptyM : phFrameM;
+    if (i < 6) {
+      const im = BABYLON.MeshBuilder.CreatePlane('lr_photoImg' + i, {width:0.15, height:0.20}, scene);
+      im.position.set(px, 2.23, -5.765); im.material = phImageM;
+      interactables.set('lr_photoImg' + i, 'photographs');
+    }
+    interactables.set('lr_photo' + i, 'photographs');
+  }
 }
 
 // ─── KITCHEN ──────────────────────────────────────────────────────────────────

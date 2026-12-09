@@ -311,4 +311,14 @@ function buildKitchen(){
   interactables.set('door_entrance','door_entrance');
   buildDoor('door_pantry', -W/2+3, -D/2, 0, 1.14, 2.38);
   interactables.set('door_pantry','door_pantry');
+
+  // ── the ledger of what she made and who never paid ──────────────────────────
+  const rlCoverM = mat('k_rlCoverM'); rlCoverM.diffuseColor = new BABYLON.Color3(0.16,0.10,0.07);
+  const rlPageM  = mat('k_rlPageM');  rlPageM.diffuseColor  = new BABYLON.Color3(0.62,0.57,0.46);
+  const rlCover = BABYLON.MeshBuilder.CreateBox('k_ledgerCover', {width:0.34, height:0.03, depth:0.26}, scene);
+  rlCover.position.set(-6.30, 0.968, -0.75); rlCover.rotation.y = 0.18; rlCover.material = rlCoverM;
+  const rlPage = BABYLON.MeshBuilder.CreateBox('k_ledgerPage', {width:0.32, height:0.02, depth:0.24}, scene);
+  rlPage.position.set(-6.30, 0.988, -0.75); rlPage.rotation.y = 0.18; rlPage.material = rlPageM;
+  interactables.set('k_ledgerCover','remedy_ledger');
+  interactables.set('k_ledgerPage','remedy_ledger');
 }

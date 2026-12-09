@@ -747,4 +747,14 @@ function buildEntranceHall(){
   scene.lights.slice().forEach(l => {
     if (/^(win_.*_L|door_.*_L)$/.test(l.name)) l.dispose();
   });
+
+  // ── the letter they sent back ────────────────────────────────────────────────
+  const vlPaperM = mat('e_vlPaperM'); vlPaperM.diffuseColor = new BABYLON.Color3(0.52,0.47,0.38);
+  const vlSealM  = mat('e_vlSealM');  vlSealM.diffuseColor  = new BABYLON.Color3(0.30,0.07,0.07);
+  const vl = BABYLON.MeshBuilder.CreateBox('e_returnedLetter', {width:0.22, height:0.012, depth:0.11}, scene);
+  vl.position.set(-2.50, 0.872, 5.75); vl.rotation.y = 0.22; vl.material = vlPaperM;
+  const vlSeal = BABYLON.MeshBuilder.CreateCylinder('e_returnedSeal', {diameter:0.035, height:0.007, tessellation:10}, scene);
+  vlSeal.position.set(-2.44, 0.878, 5.76); vlSeal.material = vlSealM;
+  interactables.set('e_returnedLetter','village_letter');
+  interactables.set('e_returnedSeal','village_letter');
 }

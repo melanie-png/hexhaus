@@ -197,6 +197,37 @@ function buildBasement(){
 
   makeRoomSwitch('basement', 1.0, 1.4, D/2-0.06, Math.PI);
   interactables.set('door_entrance','door_entrance');
+
+  // ── the names, cut into the brick, in the order they went ───────────────────
+  const cnTex = new BABYLON.DynamicTexture('bs_namesTex', {width:512, height:384}, scene, false);
+  const cnCtx = cnTex.getContext();
+  cnCtx.fillStyle = '#2a2622'; cnCtx.fillRect(0, 0, 512, 384);
+  cnCtx.fillStyle = '#7a6d5c'; cnCtx.font = 'bold 11px serif';
+  const cnNames = ['ALDRIC','MARA','TOBIAS','ELSPETH','ROWAN','HEDDA','CASSIUS','ILSE','BARNABY','ODILE','GUNTHER','MIRA','ANSELM','THEA','LORENZ','GRETA','EMIL','SIGRID','KASPAR','NELL','RUFUS','AGNES','JONAS','BRIGID','OTTO','LIESL','HUGO','MAGDA','FELIX','IRMA'];
+  let cnK = 0;
+  for (let cnCol = 0; cnCol < 6; cnCol++) {
+    for (let cnRow = 0; cnRow < 13; cnRow++) {
+      cnCtx.fillText(cnNames[cnK % cnNames.length], 18 + cnCol * 82, 26 + cnRow * 27);
+      cnK++;
+    }
+  }
+  cnTex.update();
+  const cnM = mat('bs_namesWallM'); cnM.diffuseTexture = cnTex; cnM.emissiveColor = new BABYLON.Color3(0.055,0.048,0.040);
+  cnM.backFaceCulling = false;
+  const cnWall = BABYLON.MeshBuilder.CreatePlane('bs_namesWall', {width:2.6, height:1.9}, scene);
+  cnWall.position.set(-W/2 + 0.07, 1.55, -2.00); cnWall.rotation.y = Math.PI/2; cnWall.material = cnM;
+  const cnCandleM = mat('bs_cnCandleM'); cnCandleM.diffuseColor = new BABYLON.Color3(0.55,0.50,0.40);
+  const cnCandleEm = mat('bs_cnCandleEmM'); cnCandleEm.emissiveColor = new BABYLON.Color3(0.55,0.32,0.10);
+  for (let i = 0; i < 5; i++) {
+    const ch = 0.10 + 0.05 * (i % 3);
+    const c = BABYLON.MeshBuilder.CreateCylinder('bs_cnCandle' + i, {diameter:0.055, height:ch, tessellation:10}, scene);
+    c.position.set(-W/2 + 0.22, ch/2, -3.00 + i * 0.45); c.material = cnCandleM;
+    const fl = BABYLON.MeshBuilder.CreateSphere('bs_cnFlame' + i, {diameter:0.032, segments:6}, scene);
+    fl.position.set(-W/2 + 0.22, ch + 0.02, -3.00 + i * 0.45); fl.material = cnCandleEm;
+    interactables.set('bs_cnCandle' + i, 'carved_names');
+    interactables.set('bs_cnFlame' + i, 'carved_names');
+  }
+  interactables.set('bs_namesWall','carved_names');
 }
 
 // ─── ATTIC ────────────────────────────────────────────────────────────────────
