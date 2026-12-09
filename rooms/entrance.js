@@ -57,6 +57,33 @@ function buildEntranceHall(){
   wall('e_wR', D, H, new BABYLON.Vector3(W/2, H/2, 0), -Math.PI/2);
   makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
 
+  // That flight is below floor level with no light reaching it, so it read as a
+  // black hole. A little self-illumination on the treads plus a soft glow at the
+  // foot of the stairs makes it read, without spending a ninth light.
+  const bsTreadM = scene.getMaterialByName('door_basement_stM');
+  if (bsTreadM) bsTreadM.emissiveColor = new BABYLON.Color3(0.115, 0.082, 0.048);
+  const bsRailM = scene.getMaterialByName('door_basement_railM');
+  if (bsRailM) bsRailM.emissiveColor = new BABYLON.Color3(0.075, 0.052, 0.030);
+
+  const bsGlowTex = new BABYLON.DynamicTexture('bs_glowTex', {width: 128, height: 128}, scene, false);
+  const bgc = bsGlowTex.getContext();
+  const bgrad = bgc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  bgrad.addColorStop(0.00, 'rgba(255,206,150,0.85)');
+  bgrad.addColorStop(0.45, 'rgba(196,140,80,0.40)');
+  bgrad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  bgc.fillStyle = bgrad; bgc.fillRect(0, 0, 128, 128);
+  bsGlowTex.update(); bsGlowTex.hasAlpha = true;
+  const bsGlowM = mat('bs_glowM');
+  bsGlowM.emissiveTexture = bsGlowTex;
+  bsGlowM.opacityTexture  = bsGlowTex;
+  bsGlowM.disableLighting = true;
+  bsGlowM.backFaceCulling = false;
+  const bsGlowPlane = BABYLON.MeshBuilder.CreatePlane('bs_glowPlane', {size: 1.9}, scene);
+  bsGlowPlane.position.set(W/2 - 0.10, -0.62, 3.0);
+  bsGlowPlane.rotation.y = -Math.PI/2;
+  bsGlowPlane.material = bsGlowM;
+  bsGlowPlane.isPickable = false;
+
   // The stairwell is an open hole in the floor, so a tap on the dark gap hit
   // nothing at all. This invisible surface spans the whole opening.
   const bsPick = BABYLON.MeshBuilder.CreateBox('e_bsPick', {width: 2.0, height: 0.02, depth: 1.9}, scene);
@@ -712,9 +739,11 @@ function buildEntranceHall(){
   buildDoor('door_kitchen',  W/2-2.5, -D/2, 0, 1.14, 2.38);
 
   // ── light budget ───────────────────────────────────────────────────────────
-  // StandardMaterial only takes 8 lights per surface. The four window glows and
-  // the two stairwell glows push this room to 14, which blacks the room out.
-  // The panes still glow; their lights go.
+  // The material cap is 8 lights per surface. The four window glows and the two
+  // stairwell glows push this room to 14, which blacks it out, and even nine
+  // drops the ambient and blacks it out again. So all six go, and the basement
+  // stairwell is lit by emissive instead (see below): it sits below floor level
+  // with nothing else reaching it, which is why it read as a black hole.
   scene.lights.slice().forEach(l => {
     if (/^(win_.*_L|door_.*_L)$/.test(l.name)) l.dispose();
   });
