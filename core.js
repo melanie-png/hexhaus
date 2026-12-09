@@ -490,6 +490,154 @@ function recentreView(){
 
 // ─── TRANSITION ──────────────────────────────────────────────────────────────
 let isTransitioning = false;
+
+// ─── WALKING, IN EVERY ROOM ──────────────────────────────────────────────────
+// Rooms used to pin the camera to one spot and only let you look around. The
+// house is walkable everywhere now, on WASD or the arrows and on the phone with
+// the same stick as the yard. Each room declares its own floor rectangle in the
+// registry, plus any openings it would otherwise let you walk over.
+const walkKeys = Object.create(null);
+const walkStick = { x: 0, y: 0, active: false, id: null };
+let walkPadEl = null, walkKnobEl = null, walkKeysBound = false;
+
+function bindWalkKeys(){
+  if (walkKeysBound) return;
+  walkKeysBound = true;
+  window.addEventListener('keydown', e => { walkKeys[String(e.key).toLowerCase()] = true; }, {passive:true});
+  window.addEventListener('keyup',   e => { walkKeys[String(e.key).toLowerCase()] = false; }, {passive:true});
+}
+
+function removeWalkStick(){
+  if (walkPadEl && walkPadEl.parentNode) walkPadEl.parentNode.removeChild(walkPadEl);
+  walkPadEl = null; walkKnobEl = null;
+  walkStick.active = false; walkStick.id = null; walkStick.x = 0; walkStick.y = 0;
+  for (const k in walkKeys) delete walkKeys[k];
+}
+
+function buildWalkStick(){
+  if (walkPadEl) return;
+  const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  if (!isTouch) return;
+  walkPadEl = document.createElement('div');
+  walkPadEl.id = 'walk-stick';
+  walkPadEl.style.cssText = [
+    'position:fixed', 'left:18px', 'bottom:calc(18px + env(safe-area-inset-bottom))',
+    'width:118px', 'height:118px', 'border-radius:50%',
+    'background:rgba(18,16,13,0.38)', 'border:2px solid rgba(214,190,150,0.38)',
+    'z-index:9998', 'touch-action:none', 'user-select:none', '-webkit-user-select:none',
+    '-webkit-tap-highlight-color:transparent',
+    'display:flex', 'align-items:center', 'justify-content:center'
+  ].join(';');
+  walkKnobEl = document.createElement('div');
+  walkKnobEl.style.cssText = [
+    'width:54px', 'height:54px', 'border-radius:50%',
+    'background:rgba(224,200,160,0.55)', 'border:2px solid rgba(242,222,184,0.70)',
+    'pointer-events:none'
+  ].join(';');
+  walkPadEl.appendChild(walkKnobEl);
+  document.body.appendChild(walkPadEl);
+
+  const R = 40;
+  const setFrom = (cx, cy) => {
+    const r = walkPadEl.getBoundingClientRect();
+    let dx = cx - (r.left + r.width/2);
+    let dy = cy - (r.top + r.height/2);
+    const d = Math.hypot(dx, dy);
+    if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+    walkStick.x = dx / R;
+    walkStick.y = -dy / R;
+    walkKnobEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  };
+  walkPadEl.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    walkStick.active = true; walkStick.id = e.pointerId;
+    try { walkPadEl.setPointerCapture(e.pointerId); } catch (err) {}
+    setFrom(e.clientX, e.clientY);
+  });
+  walkPadEl.addEventListener('pointermove', e => {
+    if (!walkStick.active || e.pointerId !== walkStick.id) return;
+    e.preventDefault(); e.stopPropagation();
+    setFrom(e.clientX, e.clientY);
+  });
+  const release = e => {
+    if (e.pointerId !== walkStick.id) return;
+    walkStick.active = false; walkStick.id = null; walkStick.x = 0; walkStick.y = 0;
+    walkKnobEl.style.transform = 'translate(0px,0px)';
+  };
+  walkPadEl.addEventListener('pointerup', release);
+  walkPadEl.addEventListener('pointercancel', release);
+}
+
+// The light you carry: it lifts as you come up to something worth looking at,
+// so a room opens up around you instead of sitting flat.
+function nearestInteractable(){
+  let best = 99;
+  const p = camera.position;
+  for (const meshName of interactables.keys()){
+    const m = scene.getMeshByName(meshName);
+    if (!m || !m.isEnabled()) continue;
+    const d = BABYLON.Vector3.Distance(p, m.getAbsolutePosition());
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function installWalk(cfg){
+  bindWalkKeys();
+  buildWalkStick();
+  const PACE = 2.6;                       // indoors: slower than the yard's 6
+  const blocks = cfg.block || [];
+  const inBlock = (x, z) => blocks.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+
+  // The carried light is one more than these rooms were built for, and Babylon
+  // caps lights per material at 8 by default, which silently dropped it. The
+  // caps go up just enough to include it.
+  scene.materials.forEach(m => {
+    if (m.maxSimultaneousLights && m.maxSimultaneousLights < 12) m.maxSimultaneousLights = 12;
+  });
+
+  const glow = new BABYLON.PointLight('walk_glow', new BABYLON.Vector3(0, 0, 0), scene);
+  glow.parent = camera;
+  glow.diffuse  = new BABYLON.Color3(1.00, 0.88, 0.66);
+  glow.specular = new BABYLON.Color3(0.18, 0.16, 0.12);
+  glow.intensity = 0.55;
+  glow.range = 8.0;
+
+  let near = 99, tick = 0;
+  scene.registerBeforeRender(() => {
+    if (state && state.activeModal) return;
+    const dt = Math.min(0.05, engine.getDeltaTime() * 0.001);
+
+    let mx = 0, mz = 0;
+    if (walkKeys['w'] || walkKeys['arrowup'])    mz += 1;
+    if (walkKeys['s'] || walkKeys['arrowdown'])  mz -= 1;
+    if (walkKeys['a'] || walkKeys['arrowleft'])  mx -= 1;
+    if (walkKeys['d'] || walkKeys['arrowright']) mx += 1;
+    mx += walkStick.x; mz += walkStick.y;
+
+    const raw = Math.hypot(mx, mz);
+    if (raw >= 0.02) {
+      const mag = Math.min(1, raw);
+      mx = mx / raw * mag; mz = mz / raw * mag;
+      const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      const rx = fz, rz = -fx;
+      let nx = camera.position.x + (fx * mz + rx * mx) * PACE * dt;
+      let nz = camera.position.z + (fz * mz + rz * mx) * PACE * dt;
+      nx = Math.max(cfg.x0, Math.min(cfg.x1, nx));
+      nz = Math.max(cfg.z0, Math.min(cfg.z1, nz));
+      // slide along a blocked edge rather than sticking to it
+      if (!inBlock(nx, camera.position.z)) camera.position.x = nx;
+      if (!inBlock(camera.position.x, nz)) camera.position.z = nz;
+      applyRot();
+    }
+
+    tick += dt;
+    if (tick > 0.12) { tick = 0; near = nearestInteractable(); }
+    const want = 0.55 + Math.min(1, Math.max(0, (3.4 - near) / 3.4)) * 2.10;
+    glow.intensity += (want - glow.intensity) * Math.min(1, dt * 4);
+  });
+}
+
 function transitionToRoom(roomId){
   if(isTransitioning) return;
   if(!ROOMS[roomId]) { console.warn('Unknown room:', roomId); return; }
@@ -520,7 +668,9 @@ function transitionToRoom(roomId){
     camYaw=r.camYaw; camPitch=0; applyRot();
     // FIX: force view matrix recompute to discard any cached NaN
     camera.getViewMatrix(true);
+    removeWalkStick();
     r.build();
+    if (r.walk) installWalk(r.walk);
     // Collected objects stay gone when a room is revisited.
     state.inventory.forEach(key => {
       for (const [meshName, itemKey] of interactables) {
