@@ -188,7 +188,10 @@ function buildAttic(){
   interactables.set('door_landing','door_landing');
 
   // ── THE CONFRONTATION — Helga is waiting at the far end of the attic ───────
-  const hpTex = new BABYLON.Texture('textures/helga_apparition.png?v=20260928a6', scene, false, false);
+  // invertY must stay true: the fourth argument is invertY, and passing false
+  // here flipped the texture vertically, so she stood on her head. The living
+  // room sighting uses the default (true) and has always been the right way up.
+  const hpTex = new BABYLON.Texture('textures/helga_apparition.png?v=20260928a6', scene, false, true);
   const hpMat = mat('a_helgaM');
   hpMat.diffuseTexture = hpTex;
   hpMat.diffuseTexture.hasAlpha = true;
