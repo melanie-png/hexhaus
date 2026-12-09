@@ -645,9 +645,8 @@ function handleInteract(key){
   if(key.startsWith('door_')){
     const target=key.slice(5);
     if(target==='attic' && !atticUnlocked()){
-      const n = ATTIC_ROOMS.filter(r => state.roomsVisited[r]).length;
       if(window.SFX && SFX.click) SFX.click();
-      showToast('🔒 The attic door will not move. ' + n + ' of ' + ATTIC_ROOMS.length + ' rooms seen.');
+      showToast('🔒 The attic door will not move.');
       return;
     }
     const d=DOORS[key];
