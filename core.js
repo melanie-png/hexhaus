@@ -739,7 +739,7 @@ function initEngine(){
 
   // Load first room
   updateInv();
-  transitionToRoom('exterior');
+  transitionToRoom('woods');
 }
 
 

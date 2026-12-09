@@ -1544,6 +1544,9 @@ function buildExterior(){
     padEl.addEventListener('pointercancel', release);
   }
 
+  // leaving must take the stick with it, or it sits on top of every room after
+  if (padEl) scene.onDisposeObservable.add(() => { if (padEl.parentNode) padEl.parentNode.removeChild(padEl); });
+
   const HOUSE = { x0: -7.15, x1: 7.15, z0: 8.95, z1: 18.05 };
   const WALK = 6.0;
 
