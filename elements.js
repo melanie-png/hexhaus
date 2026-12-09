@@ -538,3 +538,83 @@ function makeRoomSwitch(room, x, y, z, ry){
   // a revisit keeps the light you switched on
   if(state.lightsOn && state.lightsOn[room]) applyRoomLight(room, true);
 }
+
+// ── WINDOWS THAT ARE WINDOWS ─────────────────────────────────────────────────
+// The old windows were a flat translucent plane with an emissive tint, which
+// read as a glowing blue panel on the wall rather than a way out. These are
+// dark glass with rain running down it and the woods beyond, plus real bars.
+function glassTex(key, w, h, seed){
+  const tex = new BABYLON.DynamicTexture(key, {width:w, height:h}, scene, false);
+  const c = tex.getContext();
+  let rs = seed || 7;
+  const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#0b1524'); sky.addColorStop(0.5, '#070d16'); sky.addColorStop(1, '#04070c');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  const moon = c.createRadialGradient(w * 0.76, h * 0.16, 0, w * 0.76, h * 0.16, w * 0.62);
+  moon.addColorStop(0, 'rgba(130,158,196,0.34)');
+  moon.addColorStop(0.35, 'rgba(96,120,156,0.13)');
+  moon.addColorStop(1, 'rgba(96,120,156,0)');
+  c.fillStyle = moon; c.fillRect(0, 0, w, h);
+  // bare branches outside
+  c.strokeStyle = 'rgba(3,5,8,0.90)';
+  for (let b = 0; b < 8; b++) {
+    let bx = rnd() * w, by = h;
+    c.lineWidth = 0.8 + rnd() * 2.6;
+    c.beginPath(); c.moveTo(bx, by);
+    for (let s2 = 0; s2 < 7; s2++) { bx += (rnd() - 0.5) * w * 0.18; by -= h * (0.05 + rnd() * 0.11); c.lineTo(bx, by); }
+    c.stroke();
+  }
+  // rain running down the panes
+  for (let i = 0; i < 190; i++) {
+    const rx = rnd() * w, ry = rnd() * h, len = h * (0.015 + rnd() * 0.075);
+    c.strokeStyle = 'rgba(150,178,210,' + (0.025 + rnd() * 0.075) + ')';
+    c.lineWidth = 0.5 + rnd() * 1.1;
+    c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + (rnd() - 0.5) * 2.5, ry + len); c.stroke();
+  }
+  // droplets
+  for (let i = 0; i < 80; i++) {
+    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.4;
+    c.fillStyle = 'rgba(178,204,232,' + (0.04 + rnd() * 0.13) + ')';
+    c.beginPath(); c.ellipse(dx, dy, r, r * 1.6, 0, 0, Math.PI * 2); c.fill();
+  }
+  // condensation creeping in from the edges
+  const eg = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.26, w/2, h/2, Math.max(w,h) * 0.66);
+  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(8,11,16,0.62)');
+  c.fillStyle = eg; c.fillRect(0, 0, w, h);
+  tex.update();
+  return tex;
+}
+
+function glassMat(key, texKey, w, h, seed, glow){
+  const m = mat(key);
+  m.diffuseTexture = glassTex(texKey, w, h, seed);
+  m.emissiveTexture = m.diffuseTexture;
+  const g = (glow === undefined) ? 0.46 : glow;
+  m.emissiveColor = new BABYLON.Color3(g * 0.92, g * 0.98, g * 1.10);
+  m.specularColor = new BABYLON.Color3(0.12, 0.13, 0.16);
+  m.specularPower = 110;
+  m.backFaceCulling = false;
+  m.alpha = 1;
+  return m;
+}
+
+function makeGlazing(name, x, y, z, rotY, w, h, cols, rows, colour){
+  const bm = mat(name + '_barM');
+  const cc = colour || [0.10, 0.07, 0.045];
+  bm.diffuseColor = new BABYLON.Color3(cc[0], cc[1], cc[2]);
+  const root = new BABYLON.TransformNode(name + '_root', scene);
+  root.position.set(x, y, z); root.rotation.y = rotY || 0;
+  const thick = 0.038, depth = 0.055;
+  for (let i = 1; i < cols; i++) {
+    const bx = -w/2 + (w/cols) * i;
+    const bar = BABYLON.MeshBuilder.CreateBox(name + '_v' + i, {width:thick, height:h, depth:depth}, scene);
+    bar.parent = root; bar.position.set(bx, 0, 0.025); bar.material = bm;
+  }
+  for (let j = 1; j < rows; j++) {
+    const by = -h/2 + (h/rows) * j;
+    const bar = BABYLON.MeshBuilder.CreateBox(name + '_h' + j, {width:w, height:thick, depth:depth}, scene);
+    bar.parent = root; bar.position.set(0, by, 0.025); bar.material = bm;
+  }
+  return root;
+}
