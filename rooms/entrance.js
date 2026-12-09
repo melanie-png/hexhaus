@@ -310,28 +310,109 @@ function buildEntranceHall(){
   const portCanvas = BABYLON.MeshBuilder.CreatePlane('portCanvas', {width:0.85, height:1.15}, scene);
   portCanvas.position.set(-W/2 + 0.09, 2.8, -2);
   portCanvas.rotation.y = Math.PI/2;
-  // Painted family group — three face outward, the smallest faces the wall
-  const famTex = new BABYLON.DynamicTexture('entr_familyTex', {width:256, height:344}, scene, false);
+  // ── PAINTED FAMILY GROUP ────────────────────────────────────────────────────
+  // Three of them look out at you. The smallest one is turned to the wall.
+  const famTex = new BABYLON.DynamicTexture('entr_familyTex', {width:320, height:430}, scene, false);
   const fc = famTex.getContext();
-  fc.fillStyle='#1c130a'; fc.fillRect(0,0,256,344);
-  fc.fillStyle='#241a10'; fc.fillRect(0,60,256,220);
-  fc.fillStyle='#0e0906'; fc.fillRect(0,280,256,64);
-  for(let b=0;b<40;b++){ fc.fillStyle='rgba(90,60,30,'+(0.03+Math.random()*0.06)+')'; fc.beginPath(); fc.arc(Math.random()*256,Math.random()*344,10+Math.random()*26,0,Math.PI*2); fc.fill(); }
-  function fig(fx, fy, fh, facing){
-    fc.fillStyle='#0a0705';
-    fc.beginPath(); fc.moveTo(fx-fh*0.22,fy); fc.quadraticCurveTo(fx,fy+fh*0.08,fx+fh*0.22,fy); fc.lineTo(fx+fh*0.30,fy+fh*0.85); fc.lineTo(fx-fh*0.30,fy+fh*0.85); fc.closePath(); fc.fill();
-    fc.beginPath(); fc.arc(fx,fy-fh*0.30,fh*0.16,0,Math.PI*2); fc.fill();
-    if(facing){
-      fc.fillStyle='#9a8568'; fc.beginPath(); fc.arc(fx,fy-fh*0.28,fh*0.11,0,Math.PI*2); fc.fill();
-      fc.fillStyle='#3d2e1a'; fc.beginPath(); fc.arc(fx,fy-fh*0.40,fh*0.12,Math.PI,0); fc.fill();
+  const W2 = 320, H2 = 430;
+  let rs = 20261209;
+  const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+
+  // the room behind them: warm wall, a dark dado, a smudge of light
+  const bgGrad = fc.createLinearGradient(0, 0, 0, H2);
+  bgGrad.addColorStop(0, '#3a2a19'); bgGrad.addColorStop(0.45, '#2c1f13'); bgGrad.addColorStop(0.72, '#1e150d'); bgGrad.addColorStop(1, '#140e08');
+  fc.fillStyle = bgGrad; fc.fillRect(0, 0, W2, H2);
+  for (let b = 0; b < 70; b++) {
+    fc.fillStyle = 'rgba(120,88,48,' + (0.02 + rnd() * 0.05) + ')';
+    fc.beginPath(); fc.ellipse(rnd() * W2, rnd() * H2 * 0.8, 18 + rnd() * 60, 12 + rnd() * 40, rnd() * 3, 0, Math.PI * 2); fc.fill();
+  }
+  // dado rail and skirting behind the sitters
+  fc.fillStyle = 'rgba(18,12,7,0.55)'; fc.fillRect(0, H2 * 0.66, W2, H2 * 0.34);
+  fc.fillStyle = 'rgba(96,70,38,0.30)'; fc.fillRect(0, H2 * 0.655, W2, 3);
+
+  function paintedFigure(cx, baseY, h, facing, clothA, clothB, skinA, skinB) {
+    const headR = h * 0.108;
+    const headCY = baseY - h * 0.795;
+    const torsoTop = headCY + headR * 1.15;
+    // torso
+    const grd = fc.createLinearGradient(cx - h * 0.22, torsoTop, cx + h * 0.22, baseY);
+    grd.addColorStop(0, clothB); grd.addColorStop(0.42, clothA); grd.addColorStop(1, clothB);
+    fc.fillStyle = grd;
+    fc.beginPath();
+    fc.moveTo(cx - h * 0.070, torsoTop);
+    fc.quadraticCurveTo(cx - h * 0.175, torsoTop + h * 0.055, cx - h * 0.205, baseY);
+    fc.lineTo(cx + h * 0.205, baseY);
+    fc.quadraticCurveTo(cx + h * 0.175, torsoTop + h * 0.055, cx + h * 0.070, torsoTop);
+    fc.closePath(); fc.fill();
+    // collar
+    fc.fillStyle = 'rgba(210,200,180,0.55)';
+    fc.beginPath();
+    fc.moveTo(cx - h * 0.070, torsoTop + h * 0.005);
+    fc.lineTo(cx, torsoTop + h * 0.075);
+    fc.lineTo(cx + h * 0.070, torsoTop + h * 0.005);
+    fc.lineTo(cx + h * 0.030, torsoTop - h * 0.012);
+    fc.lineTo(cx - h * 0.030, torsoTop - h * 0.012);
+    fc.closePath(); fc.fill();
+    // neck
+    fc.fillStyle = facing ? skinB : clothB;
+    fc.fillRect(cx - headR * 0.32, headCY + headR * 0.52, headR * 0.64, headR * 0.80);
+    // head
+    fc.fillStyle = facing ? skinA : clothB;
+    fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
+    if (facing) {
+      // painterly shading down one side of the face
+      const fg = fc.createLinearGradient(cx - headR * 0.8, headCY - headR, cx + headR * 0.8, headCY + headR);
+      fg.addColorStop(0, 'rgba(0,0,0,0.10)'); fg.addColorStop(0.45, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0.34)');
+      fc.fillStyle = fg;
+      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
+      // hair
+      fc.fillStyle = 'rgba(28,20,14,0.92)';
+      fc.beginPath();
+      fc.ellipse(cx, headCY - headR * 0.34, headR * 0.84, headR * 0.66, 0, Math.PI, Math.PI * 2);
+      fc.fill();
+      fc.beginPath(); fc.ellipse(cx - headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
+      // eyes, nose, mouth — small, unsmiling
+      fc.fillStyle = 'rgba(20,14,10,0.85)';
+      fc.beginPath(); fc.ellipse(cx - headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
+      fc.fillStyle = 'rgba(255,246,230,0.50)';
+      fc.beginPath(); fc.arc(cx - headR * 0.33, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.arc(cx + headR * 0.27, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
+      fc.strokeStyle = 'rgba(30,20,14,0.45)'; fc.lineWidth = headR * 0.075;
+      fc.beginPath(); fc.moveTo(cx, headCY + headR * 0.10); fc.lineTo(cx + headR * 0.05, headCY + headR * 0.34); fc.stroke();
+      fc.strokeStyle = 'rgba(38,22,18,0.70)'; fc.lineWidth = headR * 0.070;
+      fc.beginPath(); fc.moveTo(cx - headR * 0.20, headCY + headR * 0.56); fc.lineTo(cx + headR * 0.20, headCY + headR * 0.56); fc.stroke();
+    } else {
+      // turned away: only the back of the head, a seam of hair, no face at all
+      fc.fillStyle = 'rgba(26,18,12,0.95)';
+      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.82, headR * 1.04, 0, 0, Math.PI * 2); fc.fill();
+      fc.strokeStyle = 'rgba(58,42,28,0.60)'; fc.lineWidth = headR * 0.05;
+      fc.beginPath(); fc.moveTo(cx, headCY - headR * 0.92); fc.lineTo(cx, headCY + headR * 0.86); fc.stroke();
     }
   }
-  fig(64,140,110,true); fig(128,140,120,true); fig(192,140,110,true); fig(160,150,70,false);
-  fc.strokeStyle='rgba(20,14,8,0.5)'; fc.lineWidth=0.6;
-  for(let c=0;c<46;c++){ fc.beginPath(); let cx=Math.random()*256, cy=Math.random()*344; fc.moveTo(cx,cy);
-    for(let sgm=0;sgm<4;sgm++){ cx+=(Math.random()-0.5)*30; cy+=(Math.random()-0.5)*30; fc.lineTo(cx,cy);} fc.stroke(); }
-  const vg = fc.createRadialGradient(128,172,80,128,172,230); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(8,5,2,0.55)');
-  fc.fillStyle=vg; fc.fillRect(0,0,256,344);
+
+  paintedFigure(74,  352, 250, true,  '#171310', '#241d16', '#c9a87f', '#a8875f');
+  paintedFigure(160, 352, 262, true,  '#141019', '#221a26', '#d2b189', '#b08e66');
+  paintedFigure(248, 352, 246, true,  '#1a1410', '#271e15', '#c6a37a', '#a4835c');
+  paintedFigure(158, 386, 150, false, '#151210', '#211a13', '#c9a87f', '#a8875f');
+
+  // oil: soft glaze, craquelure, and sixty years of varnish
+  for (let g = 0; g < 26; g++) {
+    fc.fillStyle = 'rgba(120,96,60,' + (0.012 + rnd() * 0.030) + ')';
+    fc.beginPath(); fc.ellipse(rnd() * W2, rnd() * H2, 24 + rnd() * 70, 16 + rnd() * 50, rnd() * 3, 0, Math.PI * 2); fc.fill();
+  }
+  fc.strokeStyle = 'rgba(18,12,7,0.30)'; fc.lineWidth = 0.7;
+  for (let c2 = 0; c2 < 70; c2++) {
+    let cxp = rnd() * W2, cyp = rnd() * H2;
+    fc.beginPath(); fc.moveTo(cxp, cyp);
+    for (let sg = 0; sg < 3; sg++) { cxp += (rnd() - 0.5) * 34; cyp += (rnd() - 0.5) * 34; fc.lineTo(cxp, cyp); }
+    fc.stroke();
+  }
+  const vg = fc.createRadialGradient(W2 * 0.5, H2 * 0.46, Math.min(W2, H2) * 0.26, W2 * 0.5, H2 * 0.46, Math.max(W2, H2) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,2,0.62)');
+  fc.fillStyle = vg; fc.fillRect(0, 0, W2, H2);
+  fc.fillStyle = 'rgba(120,92,40,0.10)'; fc.fillRect(0, 0, W2, H2);
   famTex.update();
   const portM = mat('portCanvasM'); portM.diffuseTexture = famTex; portM.emissiveTexture = famTex;
   portM.emissiveColor = new BABYLON.Color3(0.55, 0.48, 0.38); portM.backFaceCulling = false;
@@ -534,14 +615,12 @@ function buildEntranceHall(){
   sconce('sconceB2', new BABYLON.Vector3(4, 2.5, -D/2 + 0.1), 0);
 
   // ── SMALL WINDOW WITH MOONLIGHT (front wall, high up) ───────────────────────
-  const winM = mat('winM');
-  winM.diffuseColor = new BABYLON.Color3(0.04, 0.08, 0.16);
-  winM.emissiveColor = new BABYLON.Color3(0.06, 0.10, 0.18);
-  winM.alpha = 0.82;
+  const winM = glassMat('winM', 'winGlassTex', 320, 400, 11, 0.44);
   const winGlass = BABYLON.MeshBuilder.CreatePlane('winGlass', {width:1.6, height:2.0}, scene);
   winGlass.position.set(4.5, 2.8, D/2 - 0.08);
   winGlass.rotation.y = Math.PI;
   winGlass.material = winM;
+  makeGlazing('winBars', 4.5, 2.8, D/2 - 0.08, Math.PI, 1.6, 2.0, 2, 3);
   // Window frame
   const winFrameM = mat('winFrameM'); winFrameM.diffuseColor = new BABYLON.Color3(0.15, 0.10, 0.06);
   const winTop = BABYLON.MeshBuilder.CreateBox('winTop', {width:1.8, height:0.08, depth:0.1}, scene);

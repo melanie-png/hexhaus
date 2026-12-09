@@ -63,8 +63,9 @@ function buildPantry(){
   }
 
   // Leaded window
-  const winM=mat('p_winM'); winM.diffuseColor=new BABYLON.Color3(0.06,0.1,0.18); winM.emissiveColor=new BABYLON.Color3(0.06,0.12,0.2); winM.alpha=0.82;
+  const winM=glassMat('p_winM','p_winGlassTex',280,360,41,0.40);
   const win=BABYLON.MeshBuilder.CreatePlane('p_win',{width:1.5,height:2.0},scene); win.position.set(-W/2+0.08,2.0,0); win.rotation.y=Math.PI/2; win.material=winM;
+  makeGlazing('p_winBars', -W/2+0.08, 2.0, 0, Math.PI/2, 1.5, 2.0, 2, 3);
 
   // Storage chest with iron banding and a raised lid seam.
   const chest=BABYLON.MeshBuilder.CreateBox('p_chest',{width:2.5,height:1.0,depth:0.8},scene); chest.position.set(W/2-2,0.5,1); chest.material=woodM;
