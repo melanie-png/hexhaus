@@ -1,5 +1,6 @@
 // ─── ROOM REGISTRY ───────────────────────────────────────────────────────────
 const ROOMS = {
+  woods:    { name:'The Woods',              build:buildWoods,           camPos:[0,1.7,-34],   camYaw:0 },
   exterior: { name:'The Approach',           build:buildExterior,        camPos:[0,1.7,-9],    camYaw:0 },
   entrance: { name:'The Entrance Hall',    build:buildEntranceHall,    camPos:[0,1.7,0],     camYaw:Math.PI },
   living:   { name:'The Living Room',       build:buildLivingRoom,      camPos:[0,1.7,0],     camYaw:Math.PI },
