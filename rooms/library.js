@@ -373,6 +373,19 @@ function buildLibrary(){
     requestAnimationFrame(anim);
     return true;
   };
+
+  // ── the book of names, open on the desk ─────────────────────────────────────
+  const bnCoverM = mat('lib_bnCoverM'); bnCoverM.diffuseColor = new BABYLON.Color3(0.14,0.09,0.06);
+  const bnPageM  = mat('lib_bnPageM');  bnPageM.diffuseColor  = new BABYLON.Color3(0.66,0.61,0.49);
+  const bnCover = BABYLON.MeshBuilder.CreateBox('lib_namesCover', {width:0.46, height:0.05, depth:0.34}, scene);
+  bnCover.position.set(2.70, 0.795, -2.00); bnCover.rotation.y = -0.24; bnCover.material = bnCoverM;
+  for (const bsgn of [-1, 1]) {
+    const pg = BABYLON.MeshBuilder.CreateBox('lib_namesPage' + bsgn, {width:0.21, height:0.02, depth:0.32}, scene);
+    pg.position.set(2.70 + bsgn * 0.105, 0.822, -2.00); pg.rotation.y = -0.24; pg.rotation.z = bsgn * 0.10;
+    pg.material = bnPageM;
+    interactables.set('lib_namesPage' + bsgn, 'book_of_names');
+  }
+  interactables.set('lib_namesCover','book_of_names');
 }
 
 // ─── BATHROOM ──────────────────────────────────────────────────────────────────

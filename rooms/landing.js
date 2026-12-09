@@ -149,4 +149,27 @@ function buildLanding(){
   moon.diffuse = new BABYLON.Color3(0.58, 0.68, 0.88); moon.intensity = 0.95;
 
   if (window.SFX && SFX.creak) setTimeout(() => { if (state.currentRoom === 'landing') SFX.creak(0.5); }, 400);
+
+  // ── the letters she wrote and never sent, and Hans's bowl ───────────────────
+  const ulPaperM = mat('l_ulPaperM'); ulPaperM.diffuseColor = new BABYLON.Color3(0.50,0.45,0.35);
+  const ulStrM   = mat('l_ulStrM');   ulStrM.diffuseColor   = new BABYLON.Color3(0.30,0.24,0.16);
+  const ul = BABYLON.MeshBuilder.CreateBox('l_unsentBundle', {width:0.30, height:0.11, depth:0.20}, scene);
+  ul.position.set(1.40, 0.955, -4.18); ul.rotation.y = 0.12; ul.material = ulPaperM;
+  const ulStr = BABYLON.MeshBuilder.CreateTorus('l_unsentString', {diameter:0.16, tube:0.012, tessellation:12}, scene);
+  ulStr.position.set(1.40, 0.955, -4.18); ulStr.rotation.y = 0.12; ulStr.material = ulStrM;
+  interactables.set('l_unsentBundle','unsent_letters');
+  interactables.set('l_unsentString','unsent_letters');
+
+  const hbBowlM = mat('l_hbBowlM'); hbBowlM.diffuseColor = new BABYLON.Color3(0.26,0.24,0.21);
+  const hbWaterM = mat('l_hbWaterM'); hbWaterM.diffuseColor = new BABYLON.Color3(0.12,0.16,0.17);
+  const hbCushM = mat('l_hbCushM'); hbCushM.diffuseColor = new BABYLON.Color3(0.22,0.14,0.12);
+  const hbBowl = BABYLON.MeshBuilder.CreateCylinder('l_hansBowl', {diameterTop:0.24, diameterBottom:0.16, height:0.09, tessellation:16}, scene);
+  hbBowl.position.set(2.75, 0.045, -4.05); hbBowl.material = hbBowlM;
+  const hbWater = BABYLON.MeshBuilder.CreateDisc('l_hansWater', {radius:0.10, tessellation:16}, scene);
+  hbWater.rotation.x = Math.PI/2; hbWater.position.set(2.75, 0.082, -4.05); hbWater.material = hbWaterM;
+  const hbCush = BABYLON.MeshBuilder.CreateCylinder('l_hansCushion', {diameter:0.46, height:0.07, tessellation:18}, scene);
+  hbCush.position.set(3.35, 0.035, -4.05); hbCush.material = hbCushM;
+  interactables.set('l_hansBowl','hans_bowl');
+  interactables.set('l_hansWater','hans_bowl');
+  interactables.set('l_hansCushion','hans_bowl');
 }
