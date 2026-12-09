@@ -194,9 +194,7 @@ function buildKitchen(){
   }
 
   // Leaded window
-  const winM=glassMat('k_winM','k_winGlassTex',320,380,37,0.42);
-  const win=BABYLON.MeshBuilder.CreatePlane('k_win',{width:2.0,height:2.4},scene); win.position.set(-W/2+0.08,2.0,0); win.rotation.y=Math.PI/2; win.material=winM;
-  makeGlazing('k_winBars', -W/2+0.08, 2.0, 0, Math.PI/2, 2.0, 2.4, 2, 3);
+  makeWindow('k_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 2.0, 2.4, {seed:37, glow:0.54, cols:2, rows:3, tw:320, th:380});
   for(let h=0;h<3;h++){ const herb=BABYLON.MeshBuilder.CreateCylinder('k_winHerb'+h,{diameterTop:0.03,diameterBottom:0.06,height:0.25,tessellation:6},scene); herb.position.set(-W/2+0.15,0.85,-0.5+h*0.5); const hm=mat('k_whm'+h); hm.diffuseColor=new BABYLON.Color3(0.25,0.3,0.12); herb.material=hm; }
 
   // Butcher's block
