@@ -16,9 +16,7 @@ function buildBasement(){
   bsWall('bs_wF',W,H,new BABYLON.Vector3(0,H/2,D/2),Math.PI);
 
   // Domed leaded window
-  const winM=glassMat('bs_winM','bs_winGlassTex',320,400,53,0.34);
-  const win=BABYLON.MeshBuilder.CreatePlane('bs_win',{width:2.0,height:2.5},scene); win.position.set(0,2.5,-D/2+0.08); win.material=winM;
-  makeGlazing('bs_winBars', 0, 2.5, -D/2+0.08, 0, 2.0, 2.5, 2, 3);
+  makeWindow('bs_win', 0, 2.5, -D/2 + 0.02, 0, 2.0, 2.5, {seed:53, glow:0.46, cols:2, rows:3});
   const archM=mat('bs_archM'); archM.diffuseColor=new BABYLON.Color3(0.12,0.14,0.12);
   for(let a=0;a<7;a++){ const ang=(a/6)*Math.PI; const ax=Math.cos(ang)*0.9; const ay=3.75+Math.sin(ang)*0.4; const b=BABYLON.MeshBuilder.CreateBox('bs_arch'+a,{width:0.25,height:0.35,depth:0.3},scene); b.position.set(ax,ay,-D/2+0.1); b.material=archM; }
 

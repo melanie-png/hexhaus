@@ -615,25 +615,7 @@ function buildEntranceHall(){
   sconce('sconceB2', new BABYLON.Vector3(4, 2.5, -D/2 + 0.1), 0);
 
   // ── SMALL WINDOW WITH MOONLIGHT (front wall, high up) ───────────────────────
-  const winM = glassMat('winM', 'winGlassTex', 320, 400, 11, 0.44);
-  const winGlass = BABYLON.MeshBuilder.CreatePlane('winGlass', {width:1.6, height:2.0}, scene);
-  winGlass.position.set(4.5, 2.8, D/2 - 0.08);
-  winGlass.rotation.y = Math.PI;
-  winGlass.material = winM;
-  makeGlazing('winBars', 4.5, 2.8, D/2 - 0.08, Math.PI, 1.6, 2.0, 2, 3);
-  // Window frame
-  const winFrameM = mat('winFrameM'); winFrameM.diffuseColor = new BABYLON.Color3(0.15, 0.10, 0.06);
-  const winTop = BABYLON.MeshBuilder.CreateBox('winTop', {width:1.8, height:0.08, depth:0.1}, scene);
-  winTop.position.set(4.5, 3.8, D/2 - 0.05); winTop.material = winFrameM;
-  const winBot = BABYLON.MeshBuilder.CreateBox('winBot', {width:1.8, height:0.08, depth:0.1}, scene);
-  winBot.position.set(4.5, 1.8, D/2 - 0.05); winBot.material = winFrameM;
-  const winLeft = BABYLON.MeshBuilder.CreateBox('winLeft', {width:0.08, height:2.0, depth:0.1}, scene);
-  winLeft.position.set(3.7, 2.8, D/2 - 0.05); winLeft.material = winFrameM;
-  const winRight = BABYLON.MeshBuilder.CreateBox('winRight', {width:0.08, height:2.0, depth:0.1}, scene);
-  winRight.position.set(5.3, 2.8, D/2 - 0.05); winRight.material = winFrameM;
-  // Mullion
-  const mullion = BABYLON.MeshBuilder.CreateBox('mullion', {width:0.04, height:2.0, depth:0.06}, scene);
-  mullion.position.set(4.5, 2.8, D/2 - 0.06); mullion.material = winFrameM;
+  makeWindow('win', 4.5, 2.8, D/2 - 0.02, Math.PI, 1.6, 2.0, {seed:11, glow:0.58, cols:2, rows:3});
 
   // ── HERBALIST'S SHELF (to the left of the hearth, clear of the bathroom door) ──
   const specimenShelf = BABYLON.MeshBuilder.CreateBox('specimenShelf',

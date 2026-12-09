@@ -548,39 +548,72 @@ function glassTex(key, w, h, seed){
   const c = tex.getContext();
   let rs = seed || 7;
   const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+
+  // night sky, brighter at the top so the pane reads as open air
   const sky = c.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#0b1524'); sky.addColorStop(0.5, '#070d16'); sky.addColorStop(1, '#04070c');
+  sky.addColorStop(0, '#20334f'); sky.addColorStop(0.42, '#13203a'); sky.addColorStop(0.72, '#0b1220'); sky.addColorStop(1, '#070a12');
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
-  const moon = c.createRadialGradient(w * 0.76, h * 0.16, 0, w * 0.76, h * 0.16, w * 0.62);
-  moon.addColorStop(0, 'rgba(130,158,196,0.34)');
-  moon.addColorStop(0.35, 'rgba(96,120,156,0.13)');
-  moon.addColorStop(1, 'rgba(96,120,156,0)');
-  c.fillStyle = moon; c.fillRect(0, 0, w, h);
-  // bare branches outside
-  c.strokeStyle = 'rgba(3,5,8,0.90)';
-  for (let b = 0; b < 8; b++) {
-    let bx = rnd() * w, by = h;
-    c.lineWidth = 0.8 + rnd() * 2.6;
+
+  // the moon, with a halo wide enough to light the whole pane
+  const mx = w * 0.68, my = h * 0.22, mr = Math.min(w, h) * 0.105;
+  const halo = c.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * 0.92);
+  halo.addColorStop(0, 'rgba(210,226,248,0.72)');
+  halo.addColorStop(0.16, 'rgba(170,194,226,0.40)');
+  halo.addColorStop(0.42, 'rgba(130,158,198,0.20)');
+  halo.addColorStop(0.72, 'rgba(104,132,176,0.09)');
+  halo.addColorStop(1, 'rgba(104,132,176,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(240,246,255,0.95)';
+  c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(190,204,226,0.35)';
+  c.beginPath(); c.arc(mx - mr * 0.25, my - mr * 0.2, mr * 0.30, 0, Math.PI * 2); c.fill();
+
+  // cloud banding across the moon
+  for (let cl = 0; cl < 7; cl++) {
+    const cy = my + (rnd() - 0.3) * h * 0.26;
+    c.fillStyle = 'rgba(24,34,52,' + (0.18 + rnd() * 0.26) + ')';
+    c.beginPath(); c.ellipse(rnd() * w, cy, w * (0.16 + rnd() * 0.26), h * (0.02 + rnd() * 0.035), 0, 0, Math.PI * 2); c.fill();
+  }
+
+  // treeline and bare branches outside
+  c.fillStyle = 'rgba(3,5,9,0.94)';
+  c.beginPath(); c.moveTo(0, h);
+  let tx = 0;
+  while (tx < w) { tx += w * (0.04 + rnd() * 0.07); c.lineTo(tx, h * (0.80 + rnd() * 0.13)); }
+  c.lineTo(w, h); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(3,5,9,0.92)';
+  for (let b = 0; b < 9; b++) {
+    let bx = rnd() * w, by = h * (0.92 + rnd() * 0.08);
+    c.lineWidth = 1.0 + rnd() * 3.0;
     c.beginPath(); c.moveTo(bx, by);
-    for (let s2 = 0; s2 < 7; s2++) { bx += (rnd() - 0.5) * w * 0.18; by -= h * (0.05 + rnd() * 0.11); c.lineTo(bx, by); }
+    for (let s2 = 0; s2 < 7; s2++) { bx += (rnd() - 0.5) * w * 0.20; by -= h * (0.05 + rnd() * 0.10); c.lineTo(bx, by); }
     c.stroke();
   }
-  // rain running down the panes
-  for (let i = 0; i < 190; i++) {
-    const rx = rnd() * w, ry = rnd() * h, len = h * (0.015 + rnd() * 0.075);
-    c.strokeStyle = 'rgba(150,178,210,' + (0.025 + rnd() * 0.075) + ')';
-    c.lineWidth = 0.5 + rnd() * 1.1;
+
+  // rain on the glass
+  for (let i = 0; i < 210; i++) {
+    const rx = rnd() * w, ry = rnd() * h, len = h * (0.015 + rnd() * 0.085);
+    c.strokeStyle = 'rgba(196,218,244,' + (0.05 + rnd() * 0.13) + ')';
+    c.lineWidth = 0.5 + rnd() * 1.2;
     c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + (rnd() - 0.5) * 2.5, ry + len); c.stroke();
   }
-  // droplets
-  for (let i = 0; i < 80; i++) {
-    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.4;
-    c.fillStyle = 'rgba(178,204,232,' + (0.04 + rnd() * 0.13) + ')';
+  for (let i = 0; i < 90; i++) {
+    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.6;
+    c.fillStyle = 'rgba(198,220,244,' + (0.05 + rnd() * 0.16) + ')';
     c.beginPath(); c.ellipse(dx, dy, r, r * 1.6, 0, 0, Math.PI * 2); c.fill();
   }
-  // condensation creeping in from the edges
-  const eg = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.26, w/2, h/2, Math.max(w,h) * 0.66);
-  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(8,11,16,0.62)');
+
+  // the room reflected in the pane, so it reads as glass and not a hole
+  const sheen = c.createLinearGradient(0, h, w, 0);
+  sheen.addColorStop(0, 'rgba(150,150,150,0)');
+  sheen.addColorStop(0.46, 'rgba(150,160,175,0.05)');
+  sheen.addColorStop(0.52, 'rgba(160,172,190,0.12)');
+  sheen.addColorStop(0.58, 'rgba(150,160,175,0.04)');
+  sheen.addColorStop(1, 'rgba(150,150,150,0)');
+  c.fillStyle = sheen; c.fillRect(0, 0, w, h);
+
+  const eg = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.30, w/2, h/2, Math.max(w,h) * 0.68);
+  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(6,9,14,0.55)');
   c.fillStyle = eg; c.fillRect(0, 0, w, h);
   tex.update();
   return tex;
@@ -597,6 +630,64 @@ function glassMat(key, texKey, w, h, seed, glow){
   m.backFaceCulling = false;
   m.alpha = 1;
   return m;
+}
+
+function makeWindow(name, x, y, z, rotY, w, h, opts){
+  opts = opts || {};
+  const root = new BABYLON.TransformNode(name + '_root', scene);
+  root.position.set(x, y, z);
+  root.rotation.y = rotY || 0;
+
+  // the wall planes cannot be cut, so the opening is built out into the room:
+  // a dark reveal tunnel, an architrave around its face, and a projecting sill.
+  const DEEP = opts.deep || 0.13;
+  const jm = mat(name + '_jambM');
+  jm.diffuseColor = new BABYLON.Color3(0.115, 0.088, 0.058);
+  const tm = mat(name + '_trimM');
+  tm.diffuseColor = new BABYLON.Color3(0.205, 0.150, 0.095);
+  tm.specularColor = new BABYLON.Color3(0.05, 0.04, 0.03);
+  const barM = mat(name + '_barM');
+  barM.diffuseColor = new BABYLON.Color3(0.145, 0.100, 0.062);
+
+  const glass = BABYLON.MeshBuilder.CreatePlane(name + '_glass', {width:w, height:h}, scene);
+  glass.parent = root; glass.position.z = 0.012;
+  glass.material = glassMat(name + '_glassM', name + '_glassTex',
+    opts.tw || 320, opts.th || 400, opts.seed || 11,
+    opts.glow === undefined ? 0.52 : opts.glow);
+
+  const cols = opts.cols || 2, rows = opts.rows || 3;
+  const bt = 0.034;
+  for (let i = 1; i < cols; i++) {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_bv' + i, {width:bt, height:h, depth:0.038}, scene);
+    b.parent = root; b.position.set(-w/2 + (w/cols)*i, 0, 0.042); b.material = barM;
+  }
+  for (let j = 1; j < rows; j++) {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_bh' + j, {width:w, height:bt, depth:0.038}, scene);
+    b.parent = root; b.position.set(0, -h/2 + (h/rows)*j, 0.042); b.material = barM;
+  }
+
+  const t = 0.038;
+  const jamb = (nm, ww, hh, px, py) => {
+    const b = BABYLON.MeshBuilder.CreateBox(nm, {width:ww, height:hh, depth:DEEP}, scene);
+    b.parent = root; b.position.set(px, py, 0.012 + DEEP/2); b.material = jm; return b;
+  };
+  jamb(name+'_jambL', t, h + t*2, -w/2 - t/2, 0);
+  jamb(name+'_jambR', t, h + t*2,  w/2 + t/2, 0);
+  jamb(name+'_jambT', w + t*2, t, 0,  h/2 + t/2);
+  jamb(name+'_jambB', w + t*2, t, 0, -h/2 - t/2);
+
+  const A = 0.075, fz = 0.012 + DEEP + 0.025;
+  const arch = (nm, ww, hh, px, py) => {
+    const b = BABYLON.MeshBuilder.CreateBox(nm, {width:ww, height:hh, depth:0.05}, scene);
+    b.parent = root; b.position.set(px, py, fz); b.material = tm; return b;
+  };
+  arch(name+'_archL', A, h + t*2 + A*2, -w/2 - t - A/2, 0);
+  arch(name+'_archR', A, h + t*2 + A*2,  w/2 + t + A/2, 0);
+  arch(name+'_archT', w + t*2 + A*2, A, 0,  h/2 + t + A/2);
+
+  const sill = BABYLON.MeshBuilder.CreateBox(name + '_sill', {width:w + t*2 + A*2 + 0.12, height:0.055, depth:0.24}, scene);
+  sill.parent = root; sill.position.set(0, -h/2 - t - 0.022, fz + 0.09); sill.material = tm;
+  return root;
 }
 
 function makeGlazing(name, x, y, z, rotY, w, h, cols, rows, colour){
