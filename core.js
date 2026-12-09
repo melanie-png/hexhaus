@@ -42,7 +42,26 @@ const ITEMS = {
   helga_final:{ name:'Helga', icon:'🕯️', collectible:false, desc:'She is not screaming now. She is standing where the light does not reach, and she has been waiting long enough that she no longer looks impatient. The house was never the thing keeping her here.' },
 };
 
-const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{} };
+const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{}, roomsVisited:{}, atticOpen:false };
+
+// ─── THE ATTIC STAYS SHUT ────────────────────────────────────────────────────
+// Mel's storyline: you go through every room in the house, and only then does
+// the door at the top of the stairs open and let you up to meet Helga.
+const ATTIC_ROOMS = ['entrance','living','kitchen','pantry','landing','library','bathroom','basement'];
+function atticUnlocked(){
+  if(state.atticOpen) return true;
+  return ATTIC_ROOMS.every(r => state.roomsVisited[r]);
+}
+
+// Review bypass, so the house can be inspected without touring it first:
+//   ?unlock=1  opens the attic from the start and remembers it on this device
+//   ?unlock=0  puts the lock back
+try {
+  const q = new URLSearchParams(location.search);
+  if (q.get('unlock') === '1') localStorage.setItem('hex_atticOpen', '1');
+  if (q.get('unlock') === '0') localStorage.removeItem('hex_atticOpen');
+  if (localStorage.getItem('hex_atticOpen') === '1') state.atticOpen = true;
+} catch (e) {}
 const $ = id => document.getElementById(id);
 
 // ─── LOADING ──────────────────────────────────────────────────────────────────
@@ -509,6 +528,7 @@ function transitionToRoom(roomId){
       }
     });
     state.currentRoom = roomId;
+    state.roomsVisited[roomId] = true;
     // ── sound & animation pass: your step, the house's noises, one-shot drops ──
     if(window.SFX){
       SFX.creak(0.7);                                   // your first step onto the boards
@@ -624,6 +644,12 @@ function handleInteract(key){
   }
   if(key.startsWith('door_')){
     const target=key.slice(5);
+    if(target==='attic' && !atticUnlocked()){
+      const n = ATTIC_ROOMS.filter(r => state.roomsVisited[r]).length;
+      if(window.SFX && SFX.click) SFX.click();
+      showToast('🔒 The attic door will not move. ' + n + ' of ' + ATTIC_ROOMS.length + ' rooms seen.');
+      return;
+    }
     const d=DOORS[key];
     if(d && !d.open){ d.open=true; swingDoor(d, target); }
     else transitionToRoom(target);
