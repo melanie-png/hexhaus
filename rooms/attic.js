@@ -201,19 +201,19 @@ function buildAttic(){
   caNode.position.set(caX, 0, caZ);
 
   const caBelly = BABYLON.MeshBuilder.CreateSphere('a_cauldronBelly', {diameter: 1.95, segments: 22}, scene);
-  caBelly.parent = caNode; caBelly.position.y = 0.72; caBelly.scaling.set(1, 0.82, 1);
+  caBelly.parent = caNode; caBelly.position.y = 0.66; caBelly.scaling.set(1, 0.545, 1);
   caBelly.material = caIronM;
   interactables.set('a_cauldronBelly', 'greatcauldron');
 
   const caRim = BABYLON.MeshBuilder.CreateTorus('a_cauldronRim', {diameter: 1.68, thickness: 0.15, tessellation: 30}, scene);
-  caRim.parent = caNode; caRim.position.y = 1.24; caRim.material = caIronM;
+  caRim.parent = caNode; caRim.position.y = 1.13; caRim.material = caIronM;
 
   for (let l = 0; l < 3; l++) {
     const a = l / 3 * Math.PI * 2 + 0.4;
     const leg = BABYLON.MeshBuilder.CreateCylinder('a_cauldronLeg' + l,
       {diameterTop: 0.17, diameterBottom: 0.09, height: 0.44, tessellation: 9}, scene);
     leg.parent = caNode;
-    leg.position.set(Math.cos(a) * 0.66, 0.22, Math.sin(a) * 0.66);
+    leg.position.set(Math.cos(a) * 0.66, 0.20, Math.sin(a) * 0.66);
     leg.rotation.x = Math.sin(a) * 0.22; leg.rotation.z = -Math.cos(a) * 0.22;
     leg.material = caIronM;
   }
@@ -230,7 +230,7 @@ function buildAttic(){
   caBrewM.emissiveColor = new BABYLON.Color3(0.16, 1.00, 0.30);
   caBrewM.specularColor = new BABYLON.Color3(0.10, 0.30, 0.10);
   const caBrew = BABYLON.MeshBuilder.CreateDisc('a_cauldronBrew', {radius: 0.75, tessellation: 34}, scene);
-  caBrew.parent = caNode; caBrew.position.y = 1.20; caBrew.rotation.x = Math.PI / 2;
+  caBrew.parent = caNode; caBrew.position.y = 1.09; caBrew.rotation.x = Math.PI / 2;
   caBrew.material = caBrewM;
 
   // a soft skin over the surface, so the green blooms rather than sits flat
@@ -239,10 +239,10 @@ function buildAttic(){
   caHaloM.emissiveColor = new BABYLON.Color3(0.06, 0.55, 0.14);
   caHaloM.alpha = 0.52; caHaloM.backFaceCulling = false;
   const caHalo = BABYLON.MeshBuilder.CreateDisc('a_cauldronHalo', {radius: 0.98, tessellation: 34}, scene);
-  caHalo.parent = caNode; caHalo.position.y = 1.27; caHalo.rotation.x = Math.PI / 2;
+  caHalo.parent = caNode; caHalo.position.y = 1.16; caHalo.rotation.x = Math.PI / 2;
   caHalo.material = caHaloM;
 
-  const caLight = new BABYLON.PointLight('a_cauldronL', new BABYLON.Vector3(caX, 1.55, caZ), scene);
+  const caLight = new BABYLON.PointLight('a_cauldronL', new BABYLON.Vector3(caX, 1.45, caZ), scene);
   caLight.diffuse = new BABYLON.Color3(0.20, 0.95, 0.35);
   caLight.intensity = 3.4; caLight.range = 11;
 
@@ -267,7 +267,7 @@ function buildAttic(){
   caGlowM.alpha = 0.85;
 
   const caGlow = BABYLON.MeshBuilder.CreatePlane('a_cauldronGlow', {size: 2.6}, scene);
-  caGlow.position.set(caX, 1.45, caZ);
+  caGlow.position.set(caX, 1.31, caZ);
   caGlow.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
   caGlow.material = caGlowM;
   caGlow.isPickable = false;
@@ -275,7 +275,7 @@ function buildAttic(){
   // vapour off the top
   const caVapour = new BABYLON.ParticleSystem('a_cauldronVapour', 90, scene);
   caVapour.particleTexture = dotTex();
-  caVapour.emitter = new BABYLON.Vector3(caX, 1.24, caZ);
+  caVapour.emitter = new BABYLON.Vector3(caX, 1.09, caZ);
   caVapour.minEmitBox = new BABYLON.Vector3(-0.6, 0, -0.6);
   caVapour.maxEmitBox = new BABYLON.Vector3(0.6, 0, 0.6);
   caVapour.color1    = new BABYLON.Color4(0.35, 1.00, 0.45, 0.55);
@@ -304,28 +304,33 @@ function buildAttic(){
   // invertY must stay true: the fourth argument is invertY, and passing false
   // here flipped the texture vertically, so she stood on her head. The living
   // room sighting uses the default (true) and has always been the right way up.
-  const hpTex = new BABYLON.Texture('textures/helga_apparition.png?v=20260928a6', scene, false, true);
+  // ── HELGA, CORPOREAL ───────────────────────────────────────────────────────
+  // Not the ghost from downstairs. A different figure entirely: a solid woman
+  // standing on the floor in a dark dress, hands empty, no candle. The plane is
+  // sized so the figure inside it is 1.70m tall with her feet at y=0, rather
+  // than the 3.4m apparition that used to hang here with her head off screen.
+  const hpTex = new BABYLON.Texture('textures/helga_attic.png?v=20261209a4', scene, false, true);
   const hpMat = mat('a_helgaM');
   hpMat.diffuseTexture = hpTex;
   hpMat.diffuseTexture.hasAlpha = true;
   hpMat.useAlphaFromDiffuseTexture = true;
   hpMat.backFaceCulling = false;
-  hpMat.emissiveColor = new BABYLON.Color3(0.60,0.54,0.46);
-  hpMat.alpha = 0.9;
-  const hp = BABYLON.MeshBuilder.CreatePlane('a_helga',{width:2.2,height:3.4},scene);
+  hpMat.emissiveColor = new BABYLON.Color3(0.42, 0.39, 0.35);
+  hpMat.alpha = 1.0;
+  const hpW = 0.60, hpH = 1.87;            // texture 313 x 976; figure fills 91.8%, so 1.87m plane = 1.72m woman
+  const hp = BABYLON.MeshBuilder.CreatePlane('a_helga', {width: hpW, height: hpH}, scene);
   hp.material = hpMat;
-  hp.position.set(0,1.7,-2.9);
+  hp.position.set(0, 0.86, -2.9);          // feet at y=0, head at 1.72
   hp.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
-  interactables.set('a_helga','helga_final');
+  interactables.set('a_helga', 'helga_final');
 
-  const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(0,1.9,-2.3), scene);
-  hpLight.diffuse = new BABYLON.Color3(0.95,0.78,0.55); hpLight.intensity = 1.7; hpLight.range = 7;
+  const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(0, 1.50, -2.45), scene);
+  hpLight.diffuse = new BABYLON.Color3(0.95, 0.80, 0.60); hpLight.intensity = 1.5; hpLight.range = 7;
 
   let hft = 0;
-  scene.registerBeforeRender(()=>{
-    hft += engine.getDeltaTime()*0.001;
-    hp.position.y = 1.7 + Math.sin(hft*0.9)*0.045;
-    hpMat.alpha   = 0.82 + Math.sin(hft*1.7)*0.08;
-    hpLight.intensity = 1.7 + Math.sin(hft*2.1)*0.25;
+  scene.registerBeforeRender(() => {
+    hft += engine.getDeltaTime() * 0.001;
+    hp.position.y = 0.86 + Math.sin(hft * 0.9) * 0.008;   // breathing, not hovering
+    hpLight.intensity = 1.5 + Math.sin(hft * 2.1) * 0.18;
   });
 }
