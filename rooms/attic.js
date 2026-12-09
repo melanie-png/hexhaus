@@ -187,6 +187,119 @@ function buildAttic(){
   makeRoomSwitch('attic', 0.85, 1.35, D/2-0.06, Math.PI);
   interactables.set('door_landing','door_landing');
 
+  // ── her cauldron ───────────────────────────────────────────────────────────
+  // A great iron pot set between the stair head and Helga, so you come up into
+  // the green of it. Emissive brew plus one green light: the attic runs seven
+  // lights before this, so eight keeps it inside the eight-light cap.
+  const caX = 0, caZ = -1.80;
+  const caIronM = mat('a_caIronM');
+  caIronM.diffuseColor  = new BABYLON.Color3(0.045, 0.050, 0.055);
+  caIronM.specularColor = new BABYLON.Color3(0.17, 0.18, 0.20);
+  caIronM.specularPower = 52;
+
+  const caNode = new BABYLON.TransformNode('a_greatCauldron', scene);
+  caNode.position.set(caX, 0, caZ);
+
+  const caBelly = BABYLON.MeshBuilder.CreateSphere('a_cauldronBelly', {diameter: 1.95, segments: 22}, scene);
+  caBelly.parent = caNode; caBelly.position.y = 0.72; caBelly.scaling.set(1, 0.82, 1);
+  caBelly.material = caIronM;
+  interactables.set('a_cauldronBelly', 'greatcauldron');
+
+  const caRim = BABYLON.MeshBuilder.CreateTorus('a_cauldronRim', {diameter: 1.68, thickness: 0.15, tessellation: 30}, scene);
+  caRim.parent = caNode; caRim.position.y = 1.24; caRim.material = caIronM;
+
+  for (let l = 0; l < 3; l++) {
+    const a = l / 3 * Math.PI * 2 + 0.4;
+    const leg = BABYLON.MeshBuilder.CreateCylinder('a_cauldronLeg' + l,
+      {diameterTop: 0.17, diameterBottom: 0.09, height: 0.44, tessellation: 9}, scene);
+    leg.parent = caNode;
+    leg.position.set(Math.cos(a) * 0.66, 0.22, Math.sin(a) * 0.66);
+    leg.rotation.x = Math.sin(a) * 0.22; leg.rotation.z = -Math.cos(a) * 0.22;
+    leg.material = caIronM;
+  }
+  for (const sd of [-1, 1]) {
+    const h = BABYLON.MeshBuilder.CreateTorus('a_cauldronHandle' + sd,
+      {diameter: 0.27, thickness: 0.045, tessellation: 14}, scene);
+    h.parent = caNode; h.position.set(sd * 0.99, 1.15, 0); h.rotation.y = Math.PI / 2;
+    h.material = caIronM;
+  }
+
+  // the brew itself
+  const caBrewM = mat('a_caBrewM');
+  caBrewM.diffuseColor  = new BABYLON.Color3(0.02, 0.20, 0.05);
+  caBrewM.emissiveColor = new BABYLON.Color3(0.16, 1.00, 0.30);
+  caBrewM.specularColor = new BABYLON.Color3(0.10, 0.30, 0.10);
+  const caBrew = BABYLON.MeshBuilder.CreateDisc('a_cauldronBrew', {radius: 0.75, tessellation: 34}, scene);
+  caBrew.parent = caNode; caBrew.position.y = 1.20; caBrew.rotation.x = Math.PI / 2;
+  caBrew.material = caBrewM;
+
+  // a soft skin over the surface, so the green blooms rather than sits flat
+  const caHaloM = mat('a_caHaloM');
+  caHaloM.diffuseColor  = new BABYLON.Color3(0, 0, 0);
+  caHaloM.emissiveColor = new BABYLON.Color3(0.06, 0.55, 0.14);
+  caHaloM.alpha = 0.52; caHaloM.backFaceCulling = false;
+  const caHalo = BABYLON.MeshBuilder.CreateDisc('a_cauldronHalo', {radius: 0.98, tessellation: 34}, scene);
+  caHalo.parent = caNode; caHalo.position.y = 1.27; caHalo.rotation.x = Math.PI / 2;
+  caHalo.material = caHaloM;
+
+  const caLight = new BABYLON.PointLight('a_cauldronL', new BABYLON.Vector3(caX, 1.55, caZ), scene);
+  caLight.diffuse = new BABYLON.Color3(0.20, 0.95, 0.35);
+  caLight.intensity = 3.4; caLight.range = 11;
+
+  // The brew disc is nearly edge-on from the stair head, so a flat surface alone
+  // reads as a thin green line. This billboarded bloom always faces you.
+  const caGlowTex = new BABYLON.DynamicTexture('a_caGlowTex', {width: 128, height: 128}, scene, false);
+  const gc = caGlowTex.getContext();
+  const grad = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0.00, 'rgba(170,255,185,0.95)');
+  grad.addColorStop(0.30, 'rgba(70,225,120,0.60)');
+  grad.addColorStop(0.65, 'rgba(20,140,60,0.22)');
+  grad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  gc.fillStyle = grad; gc.fillRect(0, 0, 128, 128);
+  caGlowTex.update();
+  caGlowTex.hasAlpha = true;
+
+  const caGlowM = mat('a_caGlowM');
+  caGlowM.emissiveTexture = caGlowTex;
+  caGlowM.opacityTexture  = caGlowTex;
+  caGlowM.disableLighting = true;
+  caGlowM.backFaceCulling = false;
+  caGlowM.alpha = 0.85;
+
+  const caGlow = BABYLON.MeshBuilder.CreatePlane('a_cauldronGlow', {size: 2.6}, scene);
+  caGlow.position.set(caX, 1.45, caZ);
+  caGlow.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+  caGlow.material = caGlowM;
+  caGlow.isPickable = false;
+
+  // vapour off the top
+  const caVapour = new BABYLON.ParticleSystem('a_cauldronVapour', 90, scene);
+  caVapour.particleTexture = dotTex();
+  caVapour.emitter = new BABYLON.Vector3(caX, 1.24, caZ);
+  caVapour.minEmitBox = new BABYLON.Vector3(-0.6, 0, -0.6);
+  caVapour.maxEmitBox = new BABYLON.Vector3(0.6, 0, 0.6);
+  caVapour.color1    = new BABYLON.Color4(0.35, 1.00, 0.45, 0.55);
+  caVapour.color2    = new BABYLON.Color4(0.10, 0.75, 0.28, 0.40);
+  caVapour.colorDead = new BABYLON.Color4(0, 0, 0, 0);
+  caVapour.minSize = 0.05; caVapour.maxSize = 0.17;
+  caVapour.minLifeTime = 1.0; caVapour.maxLifeTime = 2.6;
+  caVapour.emitRate = 26;
+  caVapour.direction1 = new BABYLON.Vector3(-0.12, 0.35, -0.12);
+  caVapour.direction2 = new BABYLON.Vector3(0.12, 0.75, 0.12);
+  caVapour.gravity = new BABYLON.Vector3(0, 0.08, 0);
+  caVapour.start();
+
+  let caT = 0;
+  scene.registerBeforeRender(() => {
+    caT += engine.getDeltaTime() * 0.001;
+    const pulse = 0.5 + 0.5 * Math.sin(caT * 1.6);
+    caLight.intensity = 2.2 + pulse * 0.9;
+    caBrewM.emissiveColor.set(0.10 + pulse * 0.06, 0.78 + pulse * 0.14, 0.20 + pulse * 0.05);
+    caHaloM.alpha = 0.34 + pulse * 0.22;
+    caGlowM.alpha = 0.62 + pulse * 0.26;
+    caGlow.scaling.setAll(0.94 + pulse * 0.12);
+  });
+
   // ── THE CONFRONTATION — Helga is waiting at the far end of the attic ───────
   // invertY must stay true: the fourth argument is invertY, and passing false
   // here flipped the texture vertically, so she stood on her head. The living
