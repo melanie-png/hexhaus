@@ -290,7 +290,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,-rise*(i+1),run*(steps-i-0.5)+0.15); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,run*(steps-i-1)+0.15); r.material=stM;
+      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,run*(steps-i-1)+0.15); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.06,depth:0.3},scene);
     L.parent=node; L.position.set(0,0.03,run*steps+0.2); L.material=stM;   // threshold where the floor ends
@@ -310,7 +310,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,-rise*(i+1),-(run*(i+0.5))-0.06); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,-(run*(i+1))-0.045); r.material=stM;
+      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,-(run*(i+1))-0.045); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.06,depth:0.32},scene);
     L.parent=node; L.position.set(0,0.03,-0.16); L.material=stM;
@@ -334,7 +334,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,rise*(i+1),run*(steps-i-0.5)+0.35); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,rise*(i+1)-rise/2,run*(steps-i-1)+0.35); r.material=stM;
+      r.parent=node; r.position.set(0,rise*(i+1)-rise/2,run*(steps-i-1)+0.35); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.07,depth:0.4},scene);
     L.parent=node; L.position.set(0,rise*steps+0.035,0.15); L.material=stM;

@@ -70,6 +70,15 @@ function buildEntranceHall(){
   beyondM.diffuseColor  = new BABYLON.Color3(0.010, 0.008, 0.006);
   beyondM.emissiveColor = new BABYLON.Color3(0.055, 0.035, 0.018);
   beyondM.specularColor = new BABYLON.Color3(0, 0, 0);
+  // The opening at the head of the flight is what you aim at, but only the
+  // treads and the threshold were registered, so most of the hole did nothing.
+  // This spans the whole opening.
+  const stairPick = BABYLON.MeshBuilder.CreateBox('e_stairPick', {width: 1.9, height: 1.85, depth: 0.6}, scene);
+  stairPick.position.set(-5.2, 3.275, -5.85);
+  stairPick.visibility = 0;
+  stairPick.isPickable = true;
+  interactables.set('e_stairPick', 'door_landing');
+
   const beyond = BABYLON.MeshBuilder.CreatePlane('e_wB_beyond', {width:1.9, height:4.2-stSill}, scene);
   beyond.position.set(-5.2, (stSill+4.2)/2, -D/2-0.06);
   beyond.material = beyondM;

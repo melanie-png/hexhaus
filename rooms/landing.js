@@ -41,7 +41,9 @@ function buildLanding(){
     m.position.copyFrom(pos); m.rotation.y = rotY;
     const wm = wallM.clone(name+'_m'); wm.backFaceCulling = false; m.material = wm;
   }
-  wall('l_wFront', W, H, new BABYLON.Vector3(0, H/2,  D/2), Math.PI);
+  // The attic flight climbs to the front wall, so that wall carries a real
+  // opening rather than a solid plane the stairs run into.
+  doorwayWall('l_wFront', W, H, 0, D/2, Math.PI, wallM, [{dx: 0, dz: D/2, dw: 2.1, dh: H}]);
   wall('l_wBack',  W, H, new BABYLON.Vector3(0, H/2, -D/2), 0);
   doorwayWall('l_wL', D, H, -W/2, 0,  Math.PI/2, wallM, [{dx:-W/2, dz:0, dw:1.4, dh:2.4}]);
   doorwayWall('l_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:0, dw:1.2, dh:2.3}]);
@@ -59,6 +61,20 @@ function buildLanding(){
   interactables.set('l_stairMouth', 'door_entrance');
   // the way up, into the attic at the front
   makeStairs('door_attic', 0, D/2 - 0.35, Math.PI, {mode:'up', steps:8, rise:0.20, run:0.30, width:1.7});
+
+  // Close the wall below the stair head, so the opening reads as a doorway up
+  // rather than a missing panel.
+  const atticSill = 1.30;
+  const frontPlug = BABYLON.MeshBuilder.CreatePlane('l_wFrontPlug', {width: 2.1, height: atticSill}, scene);
+  frontPlug.position.set(0, atticSill/2, D/2);
+  frontPlug.material = cloneWallMat(wallM, 'l_wFrontPlug_m', 2.1/W, atticSill/H);
+
+  // And span the opening with a tap surface: only the treads answered before.
+  const atticPick = BABYLON.MeshBuilder.CreateBox('l_atticPick', {width: 2.1, height: H - atticSill, depth: 0.6}, scene);
+  atticPick.position.set(0, (atticSill + H)/2, D/2 - 0.2);
+  atticPick.visibility = 0;
+  atticPick.isPickable = true;
+  interactables.set('l_atticPick', 'door_attic');
 
   // the library on the left, the bathroom on the right
   buildDoor('door_library',   -W/2, 0,  Math.PI/2, 1.34, 2.36);
