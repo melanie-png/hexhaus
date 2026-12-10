@@ -42,8 +42,10 @@ function buildWoods(){
 
   for (let t = 0; t < 54; t++) {
     const side = t % 2 === 0 ? -1 : 1;
-    const x = side * (5.2 + rnd() * 11.5);
+    let x = side * (5.2 + rnd() * 11.5);
     const z = -44 + rnd() * 56;
+    // the trees pull back over the last stretch, so the house shows ahead
+    if (z > 0) x = side * (7.0 + rnd() * 10.5);
     const h = 5.5 + rnd() * 5.5;
     const r = 0.14 + rnd() * 0.16;
 
@@ -222,24 +224,122 @@ function buildWoods(){
   moon.diffuse = new BABYLON.Color3(0.46, 0.56, 0.82);
   moon.intensity = 0.55;
 
-  // the light at the end of the track: a window, far off, that you head for
-  const farGlow = new BABYLON.PointLight('wd_farL', new BABYLON.Vector3(0, 2.6, 13.5), scene);
-  farGlow.diffuse = new BABYLON.Color3(1.0, 0.78, 0.42);
-  farGlow.intensity = 0.9;
-  farGlow.range = 14;
+  // ── the house at the end of the track ──────────────────────────────────────
+  // This used to be a single glowing plane hanging in mid-air at the end of the
+  // path, which read as a shape rather than a destination: you walked at a
+  // rectangle and were moved into the yard. The track now ends at the house
+  // itself, seen through the last of the trees and the fog, so the walk has
+  // somewhere to arrive.
+  const wallM = mat('wd_houseWallM');
+  wallM.diffuseColor  = new BABYLON.Color3(0.052, 0.049, 0.045);
+  wallM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
+  const roofM = mat('wd_houseRoofM');
+  roofM.diffuseColor  = new BABYLON.Color3(0.026, 0.028, 0.032);
+  roofM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.055);
+  roofM.specularPower = 40;
+  const trimM2 = mat('wd_houseTrimM');
+  trimM2.diffuseColor  = new BABYLON.Color3(0.018, 0.018, 0.020);
+  trimM2.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
+  const stoneM = mat('wd_houseStoneM');
+  stoneM.diffuseColor  = new BABYLON.Color3(0.040, 0.040, 0.038);
+  stoneM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
 
-  const winM = mat('wd_winM');
-  winM.diffuseColor  = new BABYLON.Color3(0.06, 0.05, 0.03);
-  winM.emissiveColor = new BABYLON.Color3(0.55, 0.36, 0.14);
-  const winGlow = BABYLON.MeshBuilder.CreatePlane('wd_winGlow', {width: 1.1, height: 1.5}, scene);
-  winGlow.position.set(0, 2.7, 14.6);
-  winGlow.material = winM;
-  winGlow.isPickable = false;
+  // two rooms are lit, the rest are dark: a house with someone in it
+  const litM = mat('wd_houseLitM');
+  litM.diffuseColor  = new BABYLON.Color3(0.09, 0.06, 0.02);
+  litM.emissiveColor = new BABYLON.Color3(0.70, 0.46, 0.17);
+  const darkWinM = mat('wd_houseDarkWinM');
+  darkWinM.diffuseColor  = new BABYLON.Color3(0.012, 0.014, 0.018);
+  darkWinM.emissiveColor = new BABYLON.Color3(0.010, 0.012, 0.017);
+
+  const FRONT = 13.6;          // the face the player walks toward
+  const DEPTH = 6.0;
+  const CZ    = FRONT + DEPTH / 2;
+  const HX    = 4.0;           // half width
+  const EAVE  = 4.15;          // wall height
+  const RIDGE = 6.60;
+
+  const hb = (name, w, h, d, x, y, z, m) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name, {width: w, height: h, depth: d}, scene);
+    b.position.set(x, y, z); b.material = m; b.isPickable = false;
+    return b;
+  };
+
+  hb('wd_houseBody', HX * 2, EAVE, DEPTH, 0, EAVE / 2, CZ, wallM);
+
+  // gable roof: two slabs meeting at the ridge, ridge running front to back
+  const slopeL = Math.hypot(HX + 0.35, RIDGE - EAVE);
+  const slopeA = Math.atan2(RIDGE - EAVE, HX + 0.35);
+  const midX   = (HX + 0.35) / 2;
+  const midY   = (EAVE + RIDGE) / 2;
+  for (const sgn of [-1, 1]) {
+    const slab = hb('wd_houseRoof' + sgn, slopeL, 0.16, DEPTH + 0.5,
+      sgn * midX, midY, CZ, roofM);
+    slab.rotation.z = -sgn * slopeA;
+  }
+  hb('wd_houseRidge', 0.26, 0.15, DEPTH + 0.5, 0, RIDGE + 0.05, CZ, roofM);
+  // gable ends: an exact triangle closing the void under the two roof slabs
+  for (const [gz, tag] of [[FRONT - 0.02, 'F'], [FRONT + DEPTH + 0.02, 'B']]) {
+    const gable = new BABYLON.Mesh('wd_houseGable' + tag, scene);
+    const vd = new BABYLON.VertexData();
+    vd.positions = [-HX, EAVE, gz,  HX, EAVE, gz,  0, RIDGE, gz];
+    vd.indices   = [0, 1, 2];
+    vd.normals   = [];
+    BABYLON.VertexData.ComputeNormals(vd.positions, vd.indices, vd.normals);
+    vd.applyToMesh(gable);
+    gable.material = wallM;
+    gable.isPickable = false;
+  }
+
+  hb('wd_houseChimney', 0.72, 1.7, 0.72, -2.55, RIDGE - 0.35, CZ + 1.4, stoneM);
+  hb('wd_houseChimneyCap', 0.86, 0.12, 0.86, -2.55, RIDGE + 0.52, CZ + 1.4, stoneM);
+
+  // front face: door, steps, and four windows, two of them lit
+  const WZ = FRONT - 0.03;
+  hb('wd_houseStep', 2.0, 0.10, 1.1, -1.55, 0.05, FRONT - 0.55, stoneM);
+  hb('wd_houseDoor', 1.02, 2.10, 0.10, -1.55, 1.05, WZ, trimM2);
+  hb('wd_houseDoorHead', 1.30, 0.16, 0.14, -1.55, 2.18, WZ, stoneM);
+  hb('wd_houseLampArm', 0.10, 0.10, 0.36, -0.72, 2.62, WZ - 0.12, trimM2);
+
+  function houseWindow(name, cx, cy, w, h, m) {
+    hb(name, w, h, 0.06, cx, cy, WZ, m);
+    hb(name + 'FrameT', w + 0.16, 0.09, 0.10, cx, cy + h / 2 + 0.04, WZ, trimM2);
+    hb(name + 'FrameB', w + 0.16, 0.09, 0.10, cx, cy - h / 2 - 0.04, WZ, trimM2);
+    hb(name + 'FrameL', 0.09, h, 0.10, cx - w / 2 - 0.04, cy, WZ, trimM2);
+    hb(name + 'FrameR', 0.09, h, 0.10, cx + w / 2 + 0.04, cy, WZ, trimM2);
+    hb(name + 'MullV', 0.05, h, 0.08, cx, cy, WZ - 0.02, trimM2);
+    hb(name + 'MullH', w, 0.05, 0.08, cx, cy, WZ - 0.02, trimM2);
+  }
+
+  houseWindow('wd_houseWinLo', 1.85, 1.45, 1.05, 1.30, litM);      // the room you can see into
+  houseWindow('wd_houseWinUpA', -1.55, 3.15, 0.95, 1.15, darkWinM);
+  houseWindow('wd_houseWinUpB', 1.85, 3.15, 0.95, 1.15, darkWinM);
+
+  // the porch lamp over the door, and the light it throws down the path
+  const porchM = mat('wd_houseLampM');
+  porchM.diffuseColor  = new BABYLON.Color3(0.10, 0.07, 0.03);
+  porchM.emissiveColor = new BABYLON.Color3(0.95, 0.66, 0.28);
+  hb('wd_houseLamp', 0.24, 0.30, 0.24, -0.62, 2.44, WZ - 0.22, porchM);
+
+  const houseGlow = new BABYLON.PointLight('wd_houseGlow',
+    new BABYLON.Vector3(0, 2.5, FRONT - 1.1), scene);
+  houseGlow.diffuse = new BABYLON.Color3(1.0, 0.78, 0.42);
+  houseGlow.intensity = 1.05;
+  houseGlow.range = 17;
+
+  // gateposts where the track meets the yard, so the track ends at an entrance
+  for (const sgn of [-1, 1]) {
+    hb('wd_housePost' + sgn, 0.46, 1.85, 0.46, sgn * 2.85, 0.92, 10.4, stoneM);
+    hb('wd_housePostCap' + sgn, 0.60, 0.14, 0.60, sgn * 2.85, 1.92, 10.4, stoneM);
+  }
 
   let flick = 0;
   scene.registerBeforeRender(() => {
     flick += engine.getDeltaTime() * 0.001;
-    farGlow.intensity = 0.9 + Math.sin(flick * 1.7) * 0.18 + Math.sin(flick * 5.1) * 0.06;
+    const f = 1 + Math.sin(flick * 1.7) * 0.10 + Math.sin(flick * 5.1) * 0.035;
+    houseGlow.intensity = 1.05 * f;
+    litM.emissiveColor.set(0.70 * f, 0.46 * f, 0.17 * f);
+    porchM.emissiveColor.set(0.95 * f, 0.66 * f, 0.28 * f);
   });
 
   // ── rain ───────────────────────────────────────────────────────────────────
@@ -366,17 +466,19 @@ function buildWoods(){
       let nx = camera.position.x + (fx * mz + rx * mx) * WALK * dt;
       let nz = camera.position.z + (fz * mz + rz * mx) * WALK * dt;
       nx = Math.max(-5.0, Math.min(5.0, nx));
-      nz = Math.max(-38.0, Math.min(5.2, nz));
+      nz = Math.max(-38.0, Math.min(1.8, nz));
       camera.position.x = nx;
       camera.position.z = nz;
       applyRot();
     }
 
-    // out of the trees and into the yard.
+    // out of the trees and into the yard: the handover happens at the treeline,
+    // with the house ahead, so the cut lands where the woods end rather than at
+    // an invisible wall.
     // This must NOT call transitionToRoom from inside the render loop: doing so
     // disposes the scene Babylon is currently rendering and throws internally,
     // which left the yard black. Hand it to the next tick instead.
-    if (!leaving && camera.position.z > 4.6) {
+    if (!leaving && camera.position.z > 1.2) {
       leaving = true;
       setTimeout(() => transitionToRoom('exterior'), 60);
     }
