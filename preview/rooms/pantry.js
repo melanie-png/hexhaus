@@ -13,7 +13,6 @@ function buildPantry(){
   pWall('p_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); pWall('p_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
   doorwayWall('p_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.3,dh:2.3}]);
   pWall('p_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0);
-  makeWindow('win_pL1', -W/2, 2.6, 1.5, Math.PI/2, 0.8, 1.1);
 
   // ── house elements ──
   makeWeb('el_pan_web1',-4.65,3.4,-3.55,0,0.85);

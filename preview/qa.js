@@ -172,7 +172,7 @@ if (new URLSearchParams(location.search).has('qa')) {
             check(ok, roomId+' element '+mn+' ray hit '+(pick.hit&&pick.pickedMesh?pick.pickedMesh.name.slice(0,28):'NOTHING'));
           }
         });
-        const WINS={entrance:['win_eF1','win_eF2','win_eL1','win_eR1'],living:['win_lB1','win_lF1','win_lF2'],kitchen:['win_kB1','win_kB2'],library:['win_libR1','win_libB1'],bathroom:['win_bB1'],pantry:['win_pL1'],attic:['win_aB1']};
+        const WINS={entrance:['win_eF1','win_eF2','win_eL1','win_eR1'],living:['win_lB1','win_lF1','win_lF2'],kitchen:['win_kB1','win_kB2'],library:['win_libR1','win_libB1'],bathroom:['win_bB1'],pantry:['p_win'],attic:['win_aB1']};
         (WINS[roomId]||[]).forEach(wn=>check(!!scene.getMeshByName(wn+'_glass'),roomId+' window '+wn+' glass is in the wall'));
         // Test one door through the same ray-picking function used by clicks.
         const door=doors.find(([meshName,key])=>{
