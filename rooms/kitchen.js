@@ -221,6 +221,35 @@ function buildKitchen(){
     for(let j=0;j<6;j++){ const jar=BABYLON.MeshBuilder.CreateCylinder('k_sjar'+s+'_'+j,{diameterTop:0.04,diameterBottom:0.05,height:0.15,tessellation:8},scene); jar.position.set(W/2-3.2+j*0.4,1.1+s*0.5,-D/2+0.2); const jm=mat('k_sjm'+s+j); jm.diffuseColor=new BABYLON.Color3(0.3+Math.random()*0.3,0.15+Math.random()*0.15,0.05+Math.random()*0.1); jar.material=jm; }
   }
 
+  // Herbalist's shelf on the right wall, between the panel frames: the three
+  // specimen jars that used to sit in the entrance hall, same glass tints.
+  const specShelf=BABYLON.MeshBuilder.CreateBox('specimenShelf',{width:0.36,height:0.09,depth:1.42},scene);
+  specShelf.position.set(6.79,1.45,-4.0); specShelf.material=woodM;
+  [[0.34,0.25,0.11],[0.13,0.26,0.16],[0.26,0.15,0.23]].forEach(([r,g,b],i)=>{
+    const jz=-4.41+i*0.41;
+    const jm=mat('specimenJarM'+i);
+    jm.diffuseColor=new BABYLON.Color3(r,g,b);
+    jm.emissiveColor=new BABYLON.Color3(r*0.12,g*0.12,b*0.12);
+    const jar=BABYLON.MeshBuilder.CreateCylinder('specimenJar'+i,{diameter:0.15,height:0.29,tessellation:12},scene);
+    jar.position.set(6.75,1.64,jz); jar.material=jm;
+    const lid=BABYLON.MeshBuilder.CreateCylinder('specimenLid'+i,{diameter:0.16,height:0.055,tessellation:12},scene);
+    lid.position.set(6.75,1.81,jz); lid.material=woodM;
+    interactables.set(jar.name,'jars'); interactables.set(lid.name,'jars');
+  });
+
+  // A wall candle above the shelf, so the jars are read rather than guessed at
+  // in that corner, and it keeps the arrangement she had in the entrance hall.
+  const specBracket=BABYLON.MeshBuilder.CreateBox('specBracket',{width:0.14,height:0.22,depth:0.10},scene);
+  specBracket.position.set(6.92,2.32,-4.0); specBracket.material=woodM; specBracket.isPickable=false;
+  const specCandle=BABYLON.MeshBuilder.CreateCylinder('specCandle',{diameter:0.05,height:0.18,tessellation:8},scene);
+  specCandle.position.set(6.90,2.44,-4.0); specCandle.material=mat('specCandleM'); specCandle.material.diffuseColor=new BABYLON.Color3(0.52,0.46,0.31); specCandle.isPickable=false;
+  const specFlame=BABYLON.MeshBuilder.CreateSphere('specFlame',{diameter:0.032,segments:6},scene);
+  specFlame.position.set(6.90,2.57,-4.0); specFlame.scaling.y=2.0;
+  specFlame.material=mat('specFlameM'); specFlame.material.emissiveColor=new BABYLON.Color3(1.0,0.62,0.16); specFlame.material.diffuseColor=new BABYLON.Color3(0,0,0);
+  const specLight=new BABYLON.PointLight('k_specL',new BABYLON.Vector3(6.45,2.45,-4.0),scene);
+  specLight.diffuse=new BABYLON.Color3(0.95,0.66,0.34); specLight.intensity=0.55; specLight.range=5;
+  scene.registerBeforeRender(()=>{ const st=performance.now()*0.001; specLight.intensity=0.50+0.055*Math.sin(st*3.1)+0.035*Math.sin(st*7.7); });
+
   // Red rug
   const rugM=mat('k_rugM'); rugM.diffuseColor=new BABYLON.Color3(0.35,0.08,0.06);
   const rug=BABYLON.MeshBuilder.CreateGround('k_rug',{width:3.0,height:4.0,subdivisions:2},scene); rug.position.set(0,0.01,2); rug.material=rugM;

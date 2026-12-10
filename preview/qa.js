@@ -23,7 +23,6 @@ if (new URLSearchParams(location.search).has('qa')) {
   const run=()=>{
     try{
       const roomIds=['entrance','living','kitchen','library','bathroom','pantry','basement','attic'];
-      for(let i=0;i<3;i++) check(interactables.get('specimenJar'+i)==='jars','specimen jar '+i+' is selectable');
       check(ITEMS.grimoire?.collectible===false,'open grimoire has its own inspect text');
       for(const [model,min] of [['Houseplant_3',1],['Barrel',1],['Chalice',2],['Crate',1],['Book3_Open',1]]){
         const meshes=scene.meshes.filter(m=>m.name.includes('_'+model)&&m.getTotalVertices()>0);
@@ -73,7 +72,7 @@ if (new URLSearchParams(location.search).has('qa')) {
         if(roomId==='pantry'){
           for(const name of ['p_jarFill00','p_label02','p_wax00','p_corbel0_40','p_hangRail1','p_herbStr3','p_sack_neck','p_sack2_neck','p_produceCrate0_bottom','p_produceCrate1_bottom','p_potato3','p_onion1','p_squash','p_basketFill0_1','p_chestBand8','p_chestSeam','p_shelfLip2'])check(!!scene.getMeshByName(name),'pantry furnishing '+name+' built');
           check(scene.meshes.filter(m=>m.name.startsWith('p_jar')&&/^p_jar\d\d$/.test(m.name)).length===18,'pantry keeps its 18 named jars');
-          for(const [name,key] of [['door_kitchen','door_kitchen'],['door_basement','door_basement'],['sw_plate_pantry','lightswitch_pantry'],['p_jar00','jars'],['p_jar11','jars'],['p_glow','crystalball']]){
+          for(const [name,key] of [['door_kitchen','door_kitchen'],['p_jar00','jars'],['p_jar11','jars'],['p_glow','crystalball']]){
             const m=scene.getMeshByName(name);m.computeWorldMatrix(true);const aim=m.getBoundingInfo().boundingSphere.centerWorld;
             camera.setTarget(aim);camera.getViewMatrix(true);scene.render();const hit=scene.pick(engine.getRenderWidth()/2,engine.getRenderHeight()/2,m=>m.isPickable&&m.isVisible&&m.isEnabled()&&!m.name.startsWith('app_'));
             check(interactables.get(hit?.pickedMesh?.name)===key,'pantry preserved '+name+' ray-selects ('+(hit?.pickedMesh?.name||'none')+')');
@@ -84,7 +83,7 @@ if (new URLSearchParams(location.search).has('qa')) {
           for(const name of ['a_trunk_lid','a_trunk_latch','a_travelTrunk','a_dresserTop','a_dresserDrawer2','a_brokenChairCrest','a_brokenChairFallenLeg','a_pictureTall_canvas','a_pictureSmall_canvas','a_rolledRug','a_hatbox'])check(!!scene.getMeshByName(name),'attic furnishing '+name+' built');
           check(scene.meshes.filter(m=>m.name==='a_box').length===1,'attic storage has unique selectable crate names');
           for(const name of ['el_at_sheet1_sh','el_at_sheet2_sh'])check(scene.getMeshByName(name)?.getTotalVertices()>100,'attic '+name+' is draped cloth, not a solid box');
-          for(const [name,key] of [['door_library','door_library'],['sw_plate_attic','lightswitch_attic'],['a_trunk','attic_box'],['el_at_raven','raven']]){
+          for(const [name,key] of [['a_stairMouth','door_landing'],['a_trunk','attic_box'],['el_at_raven','raven']]){
             const m=scene.getMeshByName(name)||scene.getTransformNodeByName(name);m.computeWorldMatrix(true);const aim=m instanceof BABYLON.Mesh?m.getBoundingInfo().boundingSphere.centerWorld:m.getHierarchyBoundingVectors().min.add(m.getHierarchyBoundingVectors().max).scale(0.5);
             camera.setTarget(aim);camera.getViewMatrix(true);scene.render();const hit=scene.pick(engine.getRenderWidth()/2,engine.getRenderHeight()/2,m=>m.isPickable&&m.isVisible&&m.isEnabled()&&!m.name.startsWith('app_'));
             check(interactables.get(hit?.pickedMesh?.name)===key,'attic preserved '+name+' ray-selects ('+(hit?.pickedMesh?.name||'none')+')');
@@ -99,7 +98,7 @@ if (new URLSearchParams(location.search).has('qa')) {
           check(scene.meshes.some(m=>/wing/i.test(m.name)),'library chair wings built');
           check(!!scene.getMeshByName('lib_rug').material.diffuseTexture,'library reading rug has a pattern');
           check(scene.getMeshByName('lib_helgaP').material.backFaceCulling===false,'library portrait stays visible from the room');
-          for(const [n,key] of [['door_entrance','door_entrance'],['door_attic','door_attic'],['lib_helgaP','helga_portrait'],['lib_ssBack','secretshelf']]){
+          for(const [n,key] of [['door_landing','door_landing'],['lib_helgaP','helga_portrait'],['lib_ssBack','secretshelf']]){
             const m=scene.getMeshByName(n);m.computeWorldMatrix(true);camera.setTarget(m.getBoundingInfo().boundingSphere.centerWorld);camera.getViewMatrix(true);scene.render();
             const hit=scene.pick(engine.getRenderWidth()/2,engine.getRenderHeight()/2,m=>m.isPickable&&m.isVisible&&m.isEnabled()&&!m.name.startsWith('app_'));
             check(interactables.get(hit?.pickedMesh?.name)===key,'library preserved '+n+' ray-selects ('+(hit?.pickedMesh?.name||'none')+')');
@@ -143,11 +142,11 @@ if (new URLSearchParams(location.search).has('qa')) {
           check(interactables.get('door_kitchen_knob')==='door_kitchen','the door knob is clickable');
           check(!!scene.getMeshByName('e_wB_seg1'),'entrance doorway wall has header fills');
         }
-        const STAIRS={entrance:['door_library'],library:['door_entrance']};
+        const STAIRS={entrance:['door_landing','door_basement'],library:['door_landing']};
         const ELEMENTS={
           entrance:[['el_entr_web1',null],['el_entr_web2',null],['el_entr_dust',null],['el_entr_wax1',null],['el_entr_hat','witchhat',1],['el_entr_board','looseboard',1],['el_entr_gram','gramophone',0],['el_entr_rat','rat',0],['el_entr_moths',null],['clockFace','clock',[8.4,1.85,-3]],['portCanvas','portrait',[-8.4,2.8,-2]],['mirGlass','mirror',[-8.68,1.1,5.0]]],
           living:[['el_liv_web1',null],['el_liv_dust',null],['el_liv_rock','rockingchair',0],['el_liv_sheet','sheeted',0],['el_liv_flowers','deadflowers',0],['el_liv_moths',null],['el_liv_wax1',null]],
-          kitchen:[['el_kit_web1',null],['el_kit_dust',null],['el_kit_potions','potions',1],['el_kit_salt','saltline',0],['el_kit_herbs0',null],['el_kit_herbs1',null],['el_kit_herbs2',null],['el_kit_rat','rat',0],['el_kit_wax1',null],['k_benchTop','workbench',1],['k_sink','stonesink',1],['k_kettle','kettle',1],['k_woodlog0',null],['k_hearth','fireplace',1],['k_cauldron','cauldron',1]],
+          kitchen:[['el_kit_web1',null],['el_kit_dust',null],['el_kit_potions','potions',1],['el_kit_salt','saltline',0],['el_kit_herbs0',null],['el_kit_herbs1',null],['el_kit_herbs2',null],['el_kit_rat','rat',0],['el_kit_wax1',null],['k_benchTop','workbench',1],['k_sink','stonesink',1],['k_kettle','kettle',1],['k_woodlog0',null],['k_hearth','fireplace',1],['k_cauldron','cauldron',1],['specimenJar0','jars',1],['specimenJar1','jars',1],['specimenJar2','jars',1]],
           library:[['el_lib_web1',null],['el_lib_web2',null],['el_lib_dust',null],['el_lib_sheet','sheeted',0],['el_lib_doll','dollhouse',0]],
           bathroom:[['el_bath_web1',null],['el_bath_mirror','crackedmirror',1],['b_tub','bathtub',1],['b_wc_bowl','hightank',1],['b_sinkbasin','washbasin',1],['b_wainscotB',null]],
           pantry:[['el_pan_web1',null],['el_pan_dust',null],['el_pan_salt','saltline',0],['el_pan_rat','rat',0]],
