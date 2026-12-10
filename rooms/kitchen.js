@@ -21,8 +21,6 @@ function buildKitchen(){
   kWall('k_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); kWall('k_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
   doorwayWall('k_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.5,dh:2.5}]);
   doorwayWall('k_wB',W,H,0,-D/2,0,wallM,[{dx:-W/2+3,dz:-D/2,dw:1.3,dh:2.5}]);
-  makeWindow('win_kB1',  3.2, 2.6, -D/2, 0);
-  makeWindow('win_kB2', -4.0, 2.6, -D/2, 0);
 
   // ── Lower Wood Wainscot Paneling (~1.05m tall) ──
   // Left Wall Paneling (x = -W/2 = -7)
