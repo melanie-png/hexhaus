@@ -194,8 +194,7 @@ function buildKitchen(){
   }
 
   // Leaded window
-  const winM=mat('k_winM'); winM.diffuseColor=new BABYLON.Color3(0.06,0.10,0.18); winM.emissiveColor=new BABYLON.Color3(0.06,0.12,0.2); winM.alpha=0.82;
-  const win=BABYLON.MeshBuilder.CreatePlane('k_win',{width:2.0,height:2.4},scene); win.position.set(-W/2+0.08,2.0,0); win.rotation.y=Math.PI/2; win.material=winM;
+  makeWindow('k_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 2.0, 2.4, {seed:37, glow:0.54, cols:2, rows:3, tw:320, th:380});
   for(let h=0;h<3;h++){ const herb=BABYLON.MeshBuilder.CreateCylinder('k_winHerb'+h,{diameterTop:0.03,diameterBottom:0.06,height:0.25,tessellation:6},scene); herb.position.set(-W/2+0.15,0.85,-0.5+h*0.5); const hm=mat('k_whm'+h); hm.diffuseColor=new BABYLON.Color3(0.25,0.3,0.12); herb.material=hm; }
 
   // Butcher's block
@@ -214,11 +213,79 @@ function buildKitchen(){
   const rugM=mat('k_rugM'); rugM.diffuseColor=new BABYLON.Color3(0.35,0.08,0.06);
   const rug=BABYLON.MeshBuilder.CreateGround('k_rug',{width:3.0,height:4.0,subdivisions:2},scene); rug.position.set(0,0.01,2); rug.material=rugM;
 
-  // Hanging garlic
-  [[-4,-3],[-4,3],[2,-3],[2,3]].forEach(([gx,gz],gi)=>{
-    const str=BABYLON.MeshBuilder.CreateCylinder('k_gstr'+gi,{diameter:0.008,height:0.35,tessellation:4},scene); str.position.set(gx,H-0.45,gz); str.material=rackM;
-    const g=BABYLON.MeshBuilder.CreateCylinder('k_garlic'+gi,{diameterTop:0.04,diameterBottom:0.15,height:0.4,tessellation:8},scene); g.position.set(gx,H-0.62,gz); const gm=mat('k_gm'+gi); gm.diffuseColor=new BABYLON.Color3(0.28,0.24,0.16); g.material=gm;
-  });
+  // Hanging things from the beams. A garlic cone never read as garlic; what
+  // reads is a braid: bulbs with pointed dried bases stacked on a straw plait.
+  // Rosemary and mixed dried bundles hang beside them, tied and turning.
+  const garlicSkinM=mat('k_garlicSkinM'); garlicSkinM.diffuseColor=new BABYLON.Color3(0.86,0.82,0.70); garlicSkinM.specularColor=new BABYLON.Color3(0.14,0.14,0.11);
+  const garlicPurpleM=mat('k_garlicPurpleM'); garlicPurpleM.diffuseColor=new BABYLON.Color3(0.60,0.48,0.55); garlicPurpleM.specularColor=new BABYLON.Color3(0.14,0.12,0.14);
+  const strawM=mat('k_strawM'); strawM.diffuseColor=new BABYLON.Color3(0.54,0.46,0.26);
+  const rosM=mat('k_rosM'); rosM.diffuseColor=new BABYLON.Color3(0.40,0.47,0.34);
+  const rosTipM=mat('k_rosTipM'); rosTipM.diffuseColor=new BABYLON.Color3(0.56,0.61,0.49);
+  const herbOliveM=mat('k_herbOliveM'); herbOliveM.diffuseColor=new BABYLON.Color3(0.56,0.55,0.34);
+  const herbBrownM=mat('k_herbBrownM'); herbBrownM.diffuseColor=new BABYLON.Color3(0.60,0.47,0.28);
+  const hangSpin=[];
+  const hangRoot=(name,x,z)=>{ const n=new BABYLON.TransformNode(name,scene); n.position.set(x,H-0.26,z); return n; };
+
+  function garlicBraid(name,x,z,seed){
+    const root=hangRoot(name,x,z);
+    const plait=BABYLON.MeshBuilder.CreateCylinder(name+'_plait',{diameter:0.016,height:0.66,tessellation:6},scene);
+    plait.parent=root; plait.position.y=-0.33; plait.material=strawM; plait.isPickable=false;
+    const loop=BABYLON.MeshBuilder.CreateTorus(name+'_loop',{diameter:0.05,thickness:0.008,tessellation:8},scene);
+    loop.parent=root; loop.position.y=-0.02; loop.rotation.x=Math.PI/2; loop.material=strawM; loop.isPickable=false;
+    for(let i=0;i<4;i++){
+      const a=i*1.571+seed;
+      const st=BABYLON.MeshBuilder.CreateCylinder(name+'_tuft'+i,{diameter:0.007,height:0.14,tessellation:4},scene);
+      st.parent=root; st.position.set(Math.cos(a)*0.028,-0.10,Math.sin(a)*0.028);
+      st.rotation.set(Math.sin(a)*0.3,0,Math.cos(a)*0.3); st.material=strawM; st.isPickable=false;
+    }
+    for(let i=0;i<5;i++){
+      const t=i/4, by=-0.17-t*0.42, side=(i%2?1:-1), r=0.075*(1-t*0.26);
+      const bx=side*0.030*(1-t*0.3), bz=side*0.014;
+      const bm=(i%3===1)?garlicPurpleM:garlicSkinM;
+      const bulb=BABYLON.MeshBuilder.CreateSphere(name+'_bulb'+i,{diameter:r*2,segments:8},scene);
+      bulb.parent=root; bulb.position.set(bx,by,bz); bulb.scaling.set(1,1.16,1); bulb.material=bm; bulb.isPickable=false;
+      const tip=BABYLON.MeshBuilder.CreateCylinder(name+'_tip'+i,{diameterTop:r*0.9,diameterBottom:0.014,height:r*0.9,tessellation:8},scene);
+      tip.parent=root; tip.position.set(bx,by-r*0.95,bz); tip.material=bm; tip.isPickable=false;
+      const stalk=BABYLON.MeshBuilder.CreateCylinder(name+'_stalk'+i,{diameter:0.011,height:0.10,tessellation:4},scene);
+      stalk.parent=root; stalk.position.set(bx,by+r*1.05,bz); stalk.material=strawM; stalk.isPickable=false;
+    }
+    return root;
+  }
+
+  function herbHang(name,x,z,rot,kind,leafM){
+    const root=hangRoot(name,x,z); hangSpin.push(root);
+    const cord=BABYLON.MeshBuilder.CreateCylinder(name+'_cord',{diameter:0.008,height:0.09,tessellation:4},scene);
+    cord.parent=root; cord.position.y=-0.045; cord.material=strawM; cord.isPickable=false;
+    const tie=BABYLON.MeshBuilder.CreateCylinder(name+'_tie',{diameter:0.042,height:0.055,tessellation:8},scene);
+    tie.parent=root; tie.position.y=-0.10; tie.material=strawM; tie.isPickable=false;
+    const n=(kind==='rosemary')?11:9, L=(kind==='rosemary')?0.40:0.34, th=(kind==='rosemary')?0.19:0.22;
+    for(let i=0;i<n;i++){
+      const a=i*(Math.PI*2/n)+rot;
+      const st=BABYLON.MeshBuilder.CreateCylinder(name+'_sp'+i,{diameterTop:0.014,diameterBottom:0.009,height:L,tessellation:4},scene);
+      st.parent=root;
+      st.position.set(Math.sin(th)*Math.cos(a)*L/2,-0.10-Math.cos(th)*L/2,Math.sin(th)*Math.sin(a)*L/2);
+      st.rotation.x=-th*Math.sin(a); st.rotation.z=th*Math.cos(a);
+      st.material=(kind==='rosemary')?((i%3===0)?rosTipM:rosM):strawM;
+      st.isPickable=(i===0);
+      if(kind!=='rosemary'){
+        const lf=BABYLON.MeshBuilder.CreateSphere(name+'_lf'+i,{diameter:0.070,segments:6},scene);
+        lf.parent=root;
+        lf.position.set(Math.sin(th)*Math.cos(a)*L*0.78,-0.10-Math.cos(th)*L*0.78,Math.sin(th)*Math.sin(a)*L*0.78);
+        lf.scaling.set(1,1.5,1); lf.rotation.y=a; lf.material=leafM; lf.isPickable=false;
+      }
+    }
+    return root;
+  }
+
+  garlicBraid('k_garlicBraid0',-4,-3,0.4);
+  garlicBraid('k_garlicBraid1',-4,3,1.1);
+  garlicBraid('k_garlicBraid2',2,-3,2.0);
+  garlicBraid('k_garlicBraid3',2,3,2.7);
+  herbHang('k_rosemary0',-4,-1.0,0.3,'rosemary',null);
+  herbHang('k_rosemary1',2,1.0,1.7,'rosemary',null);
+  herbHang('k_herbBunch0',-1,-3.4,0.2,'mixed',herbOliveM);
+  herbHang('k_herbBunch1',-1,3.4,1.4,'mixed',herbBrownM);
+  herbHang('k_herbBunch2',2,-1.0,2.4,'mixed',herbOliveM);
 
   // Flour workbench along the left wall
   const benchTop=BABYLON.MeshBuilder.CreateBox('k_benchTop',{width:1.0,height:0.07,depth:4.6},scene); benchTop.position.set(-6.3,0.92,-0.75); benchTop.material=woodM;
@@ -288,6 +355,10 @@ function buildKitchen(){
   winLight.diffuse=new BABYLON.Color3(0.2,0.3,0.5); winLight.intensity=1.0; winLight.range=12;
   const warmL=new BABYLON.PointLight('k_warmL',new BABYLON.Vector3(0,1.2,-4.6),scene);
   warmL.diffuse=new BABYLON.Color3(0.35,0.5,0.3); warmL.intensity=0.7; warmL.range=7;
+  // A low warm bounce along the ceiling, so what hangs from the beams has form
+  // instead of sitting in the dark.
+  const ceilL=new BABYLON.PointLight('k_ceilL',new BABYLON.Vector3(-0.5,3.42,0),scene);
+  ceilL.diffuse=new BABYLON.Color3(0.56,0.45,0.30); ceilL.intensity=0.9; ceilL.range=14;
   const ambient=new BABYLON.HemisphericLight('k_amb',new BABYLON.Vector3(0,1,0),scene);
   ambient.intensity=0.68; ambient.diffuse=new BABYLON.Color3(0.68,0.59,0.46); ambient.groundColor=new BABYLON.Color3(0.16,0.11,0.07);
 
@@ -298,12 +369,14 @@ function buildKitchen(){
     hearthLight.intensity=flk(1.5,0.3,2.5,0.5);
     if(brew) brew.material.emissiveColor=new BABYLON.Color3(0.03,flk(0.4,0.1,1.8,2),0.12);
     if(smoke) { smoke.rotation.y=ft*0.3; smoke.position.y=1.3+Math.sin(ft*0.5)*0.1; }
+    hangSpin.forEach((n,i)=>{ n.rotation.y=ft*(0.055+i*0.004); });
     flames.forEach((fl,i)=>{ fl.scaling.x=0.8+0.25*Math.sin(ft*7+i*2.1); fl.scaling.z=0.8+0.25*Math.cos(ft*6.3+i*1.7); fl.rotation.y=ft*(0.8+i*0.3); });
   });
 
   interactables.set('k_cauldron','cauldron'); interactables.set('k_brew','cauldron'); interactables.set('k_cchain','cauldron');
   interactables.set('k_hearth','fireplace'); interactables.set('k_hmantel','fireplace'); interactables.set('k_hlintel','fireplace');
-  interactables.set('k_garlic0','herbs_dried'); interactables.set('k_garlic1','herbs_dried');
+  interactables.set('k_rosemary0_sp0','herbs'); interactables.set('k_rosemary1_sp0','herbs');
+  interactables.set('k_herbBunch0_sp0','herbs'); interactables.set('k_herbBunch1_sp0','herbs'); interactables.set('k_herbBunch2_sp0','herbs');
   interactables.set('k_benchTop','workbench'); interactables.set('k_bowl','workbench');
   interactables.set('k_sink','stonesink'); interactables.set('k_kettle','kettle');
 
@@ -311,4 +384,14 @@ function buildKitchen(){
   interactables.set('door_entrance','door_entrance');
   buildDoor('door_pantry', -W/2+3, -D/2, 0, 1.14, 2.38);
   interactables.set('door_pantry','door_pantry');
+
+  // ── the ledger of what she made and who never paid ──────────────────────────
+  const rlCoverM = mat('k_rlCoverM'); rlCoverM.diffuseColor = new BABYLON.Color3(0.16,0.10,0.07);
+  const rlPageM  = mat('k_rlPageM');  rlPageM.diffuseColor  = new BABYLON.Color3(0.62,0.57,0.46);
+  const rlCover = BABYLON.MeshBuilder.CreateBox('k_ledgerCover', {width:0.34, height:0.03, depth:0.26}, scene);
+  rlCover.position.set(-6.30, 0.968, -0.75); rlCover.rotation.y = 0.18; rlCover.material = rlCoverM;
+  const rlPage = BABYLON.MeshBuilder.CreateBox('k_ledgerPage', {width:0.32, height:0.02, depth:0.24}, scene);
+  rlPage.position.set(-6.30, 0.988, -0.75); rlPage.rotation.y = 0.18; rlPage.material = rlPageM;
+  interactables.set('k_ledgerCover','remedy_ledger');
+  interactables.set('k_ledgerPage','remedy_ledger');
 }
