@@ -29,12 +29,9 @@ function buildEntranceHall(){
   // Floor
   // Floor with a stairwell opening cut at the right wall (x 7..9, z 2.05..3.95) —
   // the flight to the library descends through it.
-  const fA = BABYLON.MeshBuilder.CreateGround('floor',{width:W-2,height:D,subdivisions:4},scene);
-  fA.position.x = -1; fA.material = floorM; fA.receiveShadows = true;
-  const fB = BABYLON.MeshBuilder.CreateGround('floorB',{width:2,height:2.05+D/2,subdivisions:2},scene);   // z -6 .. 2.05
-  fB.position.set(8, 0, (2.05-D/2)/2); fB.material = floorM; fB.receiveShadows = true;
-  const fC = BABYLON.MeshBuilder.CreateGround('floorC',{width:2,height:(D/2)-3.95,subdivisions:2},scene);
-  fC.position.set(8, 0, 3.95+(D/2-3.95)/2); fC.material = floorM; fC.receiveShadows = true;
+  floorPiece('floor',  W-2, D,            -1, 0,                        floorM, 5/16, 4/12);
+  floorPiece('floorB', 2,   2.05+D/2,      8, (2.05-D/2)/2,             floorM, 5/16, 4/12);   // z -6 .. 2.05
+  floorPiece('floorC', 2,   (D/2)-3.95,    8, 3.95+(D/2-3.95)/2,        floorM, 5/16, 4/12);
 
   // Ceiling
   const ceil = BABYLON.MeshBuilder.CreatePlane('ceil',{width:W,height:D},scene);
@@ -51,12 +48,77 @@ function buildEntranceHall(){
   wall('wFront', W, H, new BABYLON.Vector3(0, H/2,  D/2), Math.PI);
   // Walls with real doorways — the doors open and close like doors.
   doorwayWall('e_wB', W, H, 0, -D/2, 0, wallM, [
-    {dx:-W/2+2.5, dz:-D/2, dw:1.3, dh:2.5},
-    {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5}
+    {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5},
+    {dx:-5.2,    dz:-D/2, dw:1.9, dh:4.2}   // the opening the landing flight climbs through
   ]);
   doorwayWall('e_wL', D, H, -W/2, 0, Math.PI/2, wallM, [{dx:-W/2, dz:3, dw:1.5, dh:2.5}]);
-  doorwayWall('e_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:3, dw:2.0, dh:2.8}]);
-  makeStairs('door_library', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the library, through the floor opening
+  // Solid: the basement flight goes down through the floor, so this wall had a
+  // 2m hole cut in it for no reason.
+  wall('e_wR', D, H, new BABYLON.Vector3(W/2, H/2, 0), -Math.PI/2);
+  makeStairs('door_basement', W/2, 3, -Math.PI/2, {mode:'downIn', steps:6, rise:0.17, run:0.30, width:1.9});   // down to the basement, through the floor opening
+
+  // That flight is below floor level with no light reaching it, so it read as a
+  // black hole. A little self-illumination on the treads plus a soft glow at the
+  // foot of the stairs makes it read, without spending a ninth light.
+  const bsTreadM = scene.getMaterialByName('door_basement_stM');
+  if (bsTreadM) bsTreadM.emissiveColor = new BABYLON.Color3(0.115, 0.082, 0.048);
+  const bsRailM = scene.getMaterialByName('door_basement_railM');
+  if (bsRailM) bsRailM.emissiveColor = new BABYLON.Color3(0.075, 0.052, 0.030);
+
+  const bsGlowTex = new BABYLON.DynamicTexture('bs_glowTex', {width: 128, height: 128}, scene, false);
+  const bgc = bsGlowTex.getContext();
+  const bgrad = bgc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  bgrad.addColorStop(0.00, 'rgba(255,206,150,0.85)');
+  bgrad.addColorStop(0.45, 'rgba(196,140,80,0.40)');
+  bgrad.addColorStop(1.00, 'rgba(0,0,0,0)');
+  bgc.fillStyle = bgrad; bgc.fillRect(0, 0, 128, 128);
+  bsGlowTex.update(); bsGlowTex.hasAlpha = true;
+  const bsGlowM = mat('bs_glowM');
+  bsGlowM.emissiveTexture = bsGlowTex;
+  bsGlowM.opacityTexture  = bsGlowTex;
+  bsGlowM.disableLighting = true;
+  bsGlowM.backFaceCulling = false;
+  const bsGlowPlane = BABYLON.MeshBuilder.CreatePlane('bs_glowPlane', {size: 1.9}, scene);
+  bsGlowPlane.position.set(W/2 - 0.10, -0.62, 3.0);
+  bsGlowPlane.rotation.y = -Math.PI/2;
+  bsGlowPlane.material = bsGlowM;
+  bsGlowPlane.isPickable = false;
+
+  // The stairwell is an open hole in the floor, so a tap on the dark gap hit
+  // nothing at all. This invisible surface spans the whole opening.
+  const bsPick = BABYLON.MeshBuilder.CreateBox('e_bsPick', {width: 2.0, height: 0.02, depth: 1.9}, scene);
+  bsPick.position.set(8.0, 0.012, 3.0);
+  bsPick.visibility = 0;
+  bsPick.isPickable = true;
+  interactables.set('e_bsPick', 'door_basement');
+  makeStairs('door_landing', -5.2, -D/2-0.15, 0, {mode:'up', steps:10, rise:0.26, run:0.28, width:1.7});          // up to the landing, head at the wall
+
+  // The wall above is cut floor-to-4.2 at the stair head, which would leave a
+  // hole all the way down. Plug everything below the ninth tread so the opening
+  // reads as a first-floor doorway and not a missing panel of wall.
+  const stSill = 2.35;
+  const stairPlug = BABYLON.MeshBuilder.CreatePlane('e_wB_stairPlug', {width:1.9, height:stSill}, scene);
+  stairPlug.position.set(-5.2, stSill/2, -D/2);
+  stairPlug.material = cloneWallMat(wallM, 'e_wB_stairPlug_m', 1.9/W, stSill/H);
+
+  // The dark beyond, so the opening reads as a passage. Emissive, not a light:
+  // this room is already at its eight-light budget.
+  const beyondM = mat('e_wB_beyondM');
+  beyondM.diffuseColor  = new BABYLON.Color3(0.010, 0.008, 0.006);
+  beyondM.emissiveColor = new BABYLON.Color3(0.055, 0.035, 0.018);
+  beyondM.specularColor = new BABYLON.Color3(0, 0, 0);
+  // The opening at the head of the flight is what you aim at, but only the
+  // treads and the threshold were registered, so most of the hole did nothing.
+  // This spans the whole opening.
+  const stairPick = BABYLON.MeshBuilder.CreateBox('e_stairPick', {width: 1.9, height: 1.85, depth: 0.6}, scene);
+  stairPick.position.set(-5.2, 3.275, -5.85);
+  stairPick.visibility = 0;
+  stairPick.isPickable = true;
+  interactables.set('e_stairPick', 'door_landing');
+
+  const beyond = BABYLON.MeshBuilder.CreatePlane('e_wB_beyond', {width:1.9, height:4.2-stSill}, scene);
+  beyond.position.set(-5.2, (stSill+4.2)/2, -D/2-0.06);
+  beyond.material = beyondM;
   // Moonlit windows
   makeWindow('win_eF1', -4.5, 3.0, D/2, Math.PI);
   makeWindow('win_eF2',  4.5, 3.0, D/2, Math.PI);
@@ -94,89 +156,341 @@ function buildEntranceHall(){
   skirt('sL', D, new BABYLON.Vector3(-W/2+0.04, 0.09, 0), Math.PI/2);
   skirt('sR', D, new BABYLON.Vector3( W/2-0.04, 0.09, 0), -Math.PI/2);
 
-  // ── FIREPLACE (back wall, stone with fire) ─────────────────────────────────
-  const fpX = 0, fpZ = -D/2 + 0.4;
-  const hearth = BABYLON.MeshBuilder.CreateBox('hearth', {width:3.2, height:2.6, depth:0.12}, scene);
-  hearth.position.set(fpX, 1.3, fpZ - 0.22); hearth.material = stoneM;
-  [-1.35,1.35].forEach((x,i)=>{
-    const pillar=BABYLON.MeshBuilder.CreateBox('hearthPillar'+i,{width:0.5,height:2.6,depth:0.7},scene);
-    pillar.position.set(x,1.3,fpZ+0.12); pillar.material=stoneM;
-    interactables.set(pillar.name,'fireplace');
-  });
+  // ── FIREPLACE (back wall, dressed-stone surround, inglenook fire) ──────────
+  // Vertical scheme, measured from the floor:
+  //   0.00 hearth slab         2.05 arch springing / impost line
+  //   0.07 chamber floor       2.30 arch crown (segmental, 0.25 rise over 1.60)
+  //   2.70 mantel underside    2.90 mantel top; the chimney breast rises from there
+  const fpX = 0;
+  const fpBackZ = -D/2 + 0.06;    // -5.94  back of the fire chamber
+  const fpFaceZ = -5.30;          // front plane of jambs and arch
+  const fpHalf  = 0.80;           // half-width of the opening
+  const fpSpring = 2.05, fpRise = 0.25, fpMantelY = 2.70;
+  const fpArchR  = (fpHalf*fpHalf + fpRise*fpRise) / (2*fpRise);   // 1.405
+  const fpArchCy = fpSpring + fpRise - fpArchR;                    // 0.895
+  const fpArchA  = Math.asin(fpHalf / fpArchR);                    // 0.607 rad
 
-  // Arch over fireplace opening
-  for (let a = 0; a < 7; a++) {
-    const ang = (a/6) * Math.PI;
-    const ax = Math.cos(ang) * 1.0;
-    const ay = 2.3 + Math.sin(ang) * 0.4;
-    const b = BABYLON.MeshBuilder.CreateBox('fpArch'+a, {width:0.22, height:0.32, depth:0.35}, scene);
-    b.position.set(ax, ay, fpZ); b.material = stoneM;
+  const fpBox=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+  const fpCyl=(n,dia,h,x,y,z,m,t=10)=>{const b=BABYLON.MeshBuilder.CreateCylinder(n,{diameter:dia,height:h,tessellation:t},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+
+  const fpStoneM  = pbr('fpStoneM',  TEX.rock_d,  TEX.rock_n, 1.2, 1.2, new BABYLON.Color3(0.40, 0.34, 0.29));
+  const fpStone2M = pbr('fpStone2M', TEX.rock_d,  TEX.rock_n, 1.6, 1.6, new BABYLON.Color3(0.33, 0.28, 0.25));
+  const fpArchM   = pbr('fpArchM',   TEX.mstone_d,TEX.mstone_n,0.7, 0.7, new BABYLON.Color3(0.50, 0.42, 0.35));
+  const fpKeyM    = pbr('fpKeyM',    TEX.mstone_d,TEX.mstone_n,0.7, 0.7, new BABYLON.Color3(0.58, 0.49, 0.40));
+  const fpBackM   = pbr('fpBackM',   TEX.rock_d,  TEX.rock_n, 1.5, 1.5, new BABYLON.Color3(0.19, 0.16, 0.14));
+  const fpSlabM   = pbr('fpSlabM',   TEX.stone_d, TEX.stone_n, 2, 1,  new BABYLON.Color3(0.36, 0.32, 0.28));
+  const fpMantelM = pbr('fpMantelM', TEX.beam_d,  TEX.beam_n, 2, 1,  new BABYLON.Color3(0.33, 0.23, 0.14));
+  const fpMouldM  = pbr('fpMouldM',  TEX.beam_d,  TEX.beam_n, 2, 1,  new BABYLON.Color3(0.44, 0.32, 0.20));
+  fpMantelM.specularColor = new BABYLON.Color3(0.10, 0.08, 0.05); fpMantelM.specularPower = 26;
+  const fpIronM = mat('fpIronM'); fpIronM.diffuseColor=new BABYLON.Color3(0.11,0.10,0.09);
+  fpIronM.specularColor=new BABYLON.Color3(0.22,0.20,0.17); fpIronM.specularPower=40;
+
+  // Fire chamber: a real recess with a back wall, a floor and a throat, so the
+  // opening reads as depth instead of a dark panel painted on the stone.
+  const fpChamberBack = fpBox('fpChamberBack', 2.4, 2.4, 0.10, fpX, 1.20, fpBackZ, fpBackM);
+  fpChamberBack.isPickable = true;
+  fpBox('fpChamberFloor', 1.90, 0.10, 0.72, fpX, 0.05, -5.60, fpBackM);
+
+  // Jambs: six courses of hand-cut ashlar, alternate courses split into two
+  // blocks and alternate blocks set 4cm back, so the joints read in raking light.
+  for(const s of [-1,1]){
+    const jx = s*1.05, ch = fpSpring/6;
+    for(let i=0;i<6;i++){
+      const cy = ch*(i+0.5), dep = (i%2===0)?0.64:0.60, cz = fpBackZ + dep/2;
+      if(i%2===1){
+        for(const o of [-1,1]){
+          const b = fpBox('fpJamb'+s+'_'+i+(o>0?'b':'a'), 0.245, ch-0.012, dep, jx+o*0.1275, cy, cz, fpStoneM);
+          b.isPickable = true;
+        }
+      } else {
+        const b = fpBox('fpJamb'+s+'_'+i, 0.50, ch-0.012, dep, jx, cy, cz, fpStoneM);
+        b.isPickable = true;
+      }
+    }
   }
 
-  // Firebox (dark interior)
-  const fbM = mat('fbM');
-  fbM.diffuseColor = new BABYLON.Color3(0.03, 0.02, 0.01);
-  fbM.emissiveColor = new BABYLON.Color3(0.015, 0.008, 0.002);
-  const firebox = BABYLON.MeshBuilder.CreateBox('firebox', {width:1.6, height:1.4, depth:0.4}, scene);
-  firebox.position.set(fpX, 0.8, fpZ + 0.38); firebox.material = fbM;
-
-  // Glowing embers
-  const emberM = mat('emberM');
-  emberM.emissiveColor = new BABYLON.Color3(0.7, 0.22, 0.04);
-  const embers = BABYLON.MeshBuilder.CreateBox('embers', {width:1.2, height:0.04, depth:0.35}, scene);
-  embers.position.set(fpX, 0.12, fpZ + 0.53); embers.material = emberM;
-
-  // Small flame cones
-  for (let f = 0; f < 3; f++) {
-    const flame = BABYLON.MeshBuilder.CreateCylinder('flame'+f, {diameterTop:0.02, diameterBottom:0.15, height:0.35+f*0.08, tessellation:6}, scene);
-    flame.position.set(fpX - 0.3 + f*0.3, 0.3, fpZ + 0.55);
-    flame.material = emitM('flameM'+f, 0.9, 0.45, 0.1, 0.8);
+  // Pilasters framing the whole surround, with plinth blocks and an impost band
+  // on the arch springing line.
+  for(const s of [-1,1]){
+    const px = s*1.45;
+    fpBox('fpPilaster'+s, 0.30, fpMantelY, 0.66, px, fpMantelY/2, -5.61, fpStone2M);
+    fpBox('fpPlinth'+s, 0.38, 0.40, 0.68, px, 0.20, -5.60, fpStone2M);
+    fpBox('fpImpost'+s, 0.36, 0.10, 0.68, px, fpSpring, -5.60, fpStoneM);
   }
 
-  // Wooden mantel
-  const mantel = BABYLON.MeshBuilder.CreateBox('mantel', {width:2.0, height:0.08, depth:0.5}, scene);
-  mantel.position.set(fpX, 1.75, fpZ + 0.05); mantel.material = woodM;
+  // Spandrels: the flat stone between the arch and the jambs, set 10cm behind
+  // the arch ring so the arch stands proud of it.
+  fpBox('fpSpandrelL', 0.50, fpMantelY-fpSpring, 0.54, -1.05, (fpSpring+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
+  fpBox('fpSpandrelR', 0.50, fpMantelY-fpSpring, 0.54,  1.05, (fpSpring+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
+  fpBox('fpSpandrelT', 1.60, fpMantelY-(fpSpring+fpRise), 0.54, fpX, (fpSpring+fpRise+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
 
-  // Candle on mantel
+  // A true radial arch: eleven tapered voussoirs on the segmental curve, each
+  // turned so its long axis follows the radius, with a proud keystone.
+  const fpArchN = 11, fpArchW = 0.30, fpArchD = 0.34;
+  for(let i=0;i<fpArchN;i++){
+    const th = -fpArchA + (i/(fpArchN-1))*2*fpArchA;
+    const mid = (i===5);
+    const r = fpArchR + fpArchW/2 + (i%2?0.004:-0.004);
+    const w = mid ? 0.24 : 0.20;
+    const dep = mid ? 0.40 : fpArchD;
+    const b = fpBox(mid?'fpKeyStone':'fpArch'+i, w, mid?0.34:fpArchW, dep,
+                    Math.sin(th)*r, fpArchCy + Math.cos(th)*r, fpFaceZ - dep/2 + (mid?0.03:0),
+                    mid ? fpKeyM : fpArchM);
+    b.rotation.z = -th;
+    b.isPickable = mid;
+  }
+
+  // Mantel: a chunky timber beam on two stepped corbels, with a moulded front
+  // edge. It spans the full surround and the chimney breast sits on it.
+  const fpBeam = fpBox('fpMantelBeam', 3.34, 0.20, 0.86, fpX, fpMantelY+0.10, -5.47, fpMantelM);
+  fpBeam.isPickable = true;
+  fpBox('fpMantelMould', 3.42, 0.060, 0.14, fpX, fpMantelY-0.032, -5.00, fpMouldM);
+  fpBox('fpMantelMould2', 3.36, 0.050, 0.09, fpX, fpMantelY-0.088, -5.045, fpMouldM);
+  for(const s of [-1,1]){
+    const cx = s*1.42;
+    fpBox('fpCorbel'+s+'a', 0.24, 0.09, 0.80, cx, fpMantelY-0.065, -5.50, fpMantelM);
+    fpBox('fpCorbel'+s+'b', 0.21, 0.09, 0.66, cx, fpMantelY-0.155, -5.57, fpMantelM);
+    fpBox('fpCorbel'+s+'c', 0.18, 0.09, 0.52, cx, fpMantelY-0.245, -5.64, fpMantelM);
+  }
+
+
+  // The candle that stood on the old plank now sits on the beam.
   const candleBase = BABYLON.MeshBuilder.CreateCylinder('candleBase', {diameter:0.08, height:0.25, tessellation:8}, scene);
-  candleBase.position.set(fpX + 0.6, 1.92, fpZ + 0.05);
+  candleBase.position.set(fpX + 0.62, fpMantelY + 0.325, -5.18);
   candleBase.material = mat('candleMat'); candleBase.material.diffuseColor = new BABYLON.Color3(0.5, 0.45, 0.3);
+  const candleDish = BABYLON.MeshBuilder.CreateCylinder('candleDish', {diameter:0.16, height:0.02, tessellation:12}, scene);
+  candleDish.position.set(fpX + 0.62, fpMantelY + 0.21, -5.18); candleDish.material = fpIronM;
   const candleFlame = BABYLON.MeshBuilder.CreateSphere('candleFlame', {diameter:0.04, segments:6}, scene);
-  candleFlame.position.set(fpX + 0.6, 2.1, fpZ + 0.05);
+  candleFlame.position.set(fpX + 0.62, fpMantelY + 0.46, -5.18);
   candleFlame.scaling.y = 2.0;
   candleFlame.material = emitM('candleFlameM', 1.0, 0.65, 0.15, 1.0);
 
-  // ── Hearth depth: lintel, chimney breast, hearth slab, logs ──────────────
-  const fpLintel = BABYLON.MeshBuilder.CreateBox('fpLintel', {width:3.3, height:0.32, depth:0.72}, scene);
-  fpLintel.position.set(fpX, 2.72, fpZ+0.12); fpLintel.material = stoneM;
-  const fpBreast = BABYLON.MeshBuilder.CreateBox('fpBreast', {width:2.6, height:H-2.88, depth:0.62}, scene);
-  fpBreast.position.set(fpX, 2.88+(H-2.88)/2, -D/2+0.31); fpBreast.material = stoneM;
-  fpBreast.isPickable = false;
-  const fpSlab = BABYLON.MeshBuilder.CreateBox('fpSlab', {width:3.4, height:0.07, depth:0.9}, scene);
-  fpSlab.position.set(fpX, 0.035, fpZ+0.85); fpSlab.material = stoneM; fpSlab.isPickable = false;
-  // Soot blackening around the opening
-  const sootM = mat('fpSootM');
-  sootM.diffuseColor=new BABYLON.Color3(0.05,0.04,0.035); sootM.emissiveColor=new BABYLON.Color3(0.01,0.008,0.006);
-  [[-0.95],[0.95]].forEach(([sx])=>{
-    const sm=BABYLON.MeshBuilder.CreatePlane('fpSoot'+(sx<0?'L':'R'),{width:0.5,height:1.8},scene);
-    sm.position.set(fpX+sx,0.95,fpZ+0.403); sm.material=sootM; sm.isPickable=false;
-  });
-  const sootTop=BABYLON.MeshBuilder.CreatePlane('fpSootT',{width:2.2,height:0.8},scene);
-  sootTop.position.set(fpX,1.9,fpZ+0.403); sootTop.material=sootM; sootTop.isPickable=false;
-  // Andirons + log pile (the wood that isn't burning)
-  const fpIronM = mat('fpIronM'); fpIronM.diffuseColor=new BABYLON.Color3(0.12,0.11,0.10); fpIronM.specularColor=new BABYLON.Color3(0.2,0.18,0.16); fpIronM.specularPower=32;
-  [[-0.38],[0.38]].forEach(([ax])=>{
-    const bar=BABYLON.MeshBuilder.CreateCylinder('fpAndiron'+(ax<0?'L':'R'),{diameter:0.028,height:0.72,tessellation:6},scene);
-    bar.rotation.x=Math.PI/2; bar.position.set(fpX+ax,0.09,fpZ+0.62); bar.material=fpIronM; bar.isPickable=false;
-  });
+  // Chimney breast above the mantel, with a soot plume drawn up its face.
+  const fpBreast = fpBox('fpBreast', 2.70, H-(fpMantelY+0.20), 0.68, fpX, (fpMantelY+0.20+(H-(fpMantelY+0.20))/2), -D/2+0.34, stoneM);
+  const sootTex=(function(){
+    const w=128,h=256;
+    const tex=new BABYLON.DynamicTexture('fpSootTex',{width:w,height:h},scene,false);
+    const c=tex.getContext();
+    c.clearRect(0,0,w,h);
+    const g=c.createLinearGradient(0,h,0,0);
+    g.addColorStop(0,'rgba(10,8,6,0.55)'); g.addColorStop(0.40,'rgba(10,8,6,0.24)'); g.addColorStop(1,'rgba(10,8,6,0)');
+    c.fillStyle=g; c.fillRect(0,0,w,h);
+    const side=c.createLinearGradient(0,0,w,0);
+    side.addColorStop(0,'rgba(0,0,0,1)'); side.addColorStop(0.20,'rgba(0,0,0,0)');
+    side.addColorStop(0.80,'rgba(0,0,0,0)'); side.addColorStop(1,'rgba(0,0,0,1)');
+    c.globalCompositeOperation='destination-out'; c.fillStyle=side; c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='source-over';
+    tex.update(false); tex.hasAlpha=true; return tex;
+  })();
+  const fpSootM=mat('fpSootM'); fpSootM.diffuseColor=new BABYLON.Color3(0,0,0); fpSootM.emissiveColor=new BABYLON.Color3(0,0,0);
+  fpSootM.disableLighting=true; fpSootM.opacityTexture=sootTex; fpSootM.backFaceCulling=false;
+  const fpSootPlume=BABYLON.MeshBuilder.CreatePlane('fpSootPlume',{width:2.35,height:1.80},scene);
+  fpSootPlume.position.set(fpX, fpMantelY+0.20+0.90, -5.315); fpSootPlume.material=fpSootM; fpSootPlume.isPickable=false;
+
+  // Hearth slab, extended to meet the new surround face.
+  const fpSlab = fpBox('fpSlab', 3.40, 0.07, 1.00, fpX, 0.035, -4.80, fpSlabM);
+
+  // ── The fire ───────────────────────────────────────────────────────────────
+  const emberM = mat('emberM'); emberM.emissiveColor = new BABYLON.Color3(0.7,0.22,0.04);
+  const embers = fpBox('embers', 1.20, 0.05, 0.42, fpX, 0.11, -5.62, emberM);
+  embers.isPickable = true;
+  const emberHotM = mat('fpEmberHotM'); emberHotM.emissiveColor = new BABYLON.Color3(1.0,0.42,0.09);
+  fpBox('fpEmberCore', 0.66, 0.03, 0.26, fpX, 0.145, -5.60, emberHotM);
+
+  // The wood itself never chars: the card says so, and it still doesn't.
   const fpLogM = pbr('fpLogM', TEX.wood_d, TEX.wood_n, 1, 1, new BABYLON.Color3(0.30, 0.20, 0.12));
-  [[0.0,0.17,-5.3],[-0.15,0.17,-5.12],[0.14,0.29,-5.22],[-0.05,0.41,-5.18]].forEach(([lx,ly,lz],li)=>{
-    const lg=BABYLON.MeshBuilder.CreateCylinder('fpLog'+li,{diameterTop:0.11,diameterBottom:0.13,height:0.75,tessellation:8},scene);
-    lg.rotation.x=Math.PI/2; lg.rotation.y=li*0.7; lg.position.set(fpX+lx,ly,lz); lg.material=fpLogM; lg.isPickable=false;
+  [[0.00,0.19,-5.68],[-0.16,0.19,-5.52],[0.15,0.31,-5.60],[-0.04,0.43,-5.56]].forEach(([lx,ly,lz],li)=>{
+    const lg=BABYLON.MeshBuilder.CreateCylinder('fpLog'+li,{diameterTop:0.11,diameterBottom:0.13,height:0.52,tessellation:8},scene);
+    lg.rotation.x=Math.PI/2; lg.rotation.y=(li-1.5)*0.16; lg.position.set(fpX+lx,ly,lz); lg.material=fpLogM; lg.isPickable=false;
   });
   const fpAshM = mat('fpAshM'); fpAshM.diffuseColor=new BABYLON.Color3(0.22,0.20,0.18);
   const fpAsh = BABYLON.MeshBuilder.CreateSphere('fpAsh',{diameter:0.55,segments:8},scene);
-  fpAsh.scaling.y=0.22; fpAsh.position.set(fpX+0.32,0.03,fpZ+0.52); fpAsh.material=fpAshM; fpAsh.isPickable=false;
+  fpAsh.scaling.y=0.22; fpAsh.position.set(fpX+0.34,0.09,-5.66); fpAsh.material=fpAshM; fpAsh.isPickable=false;
+
+  // Firedogs, not two bare iron bars: feet, uprights, a log bar and a turned knop.
+  for(const s of [-1,1]){
+    const x = s*0.46;
+    fpBox('fpFiredogFoot'+s,  0.16, 0.028, 0.12, x, 0.085, -5.40, fpIronM);
+    fpBox('fpFiredogFoot2'+s, 0.16, 0.028, 0.12, x, 0.085, -5.86, fpIronM);
+    fpCyl('fpFiredogPost'+s,  0.028, 0.34, x, 0.26, -5.40, fpIronM, 8);
+    fpCyl('fpFiredogPost2'+s, 0.024, 0.18, x, 0.18, -5.86, fpIronM, 8);
+    const bar=fpCyl('fpFiredogBar'+s, 0.026, 0.48, x, 0.185, -5.63, fpIronM, 8);
+    bar.rotation.x=Math.PI/2;
+    const fin=fpBox('fpFiredogKnop'+s, 0.058, 0.058, 0.058, x, 0.452, -5.40, fpIronM);
+    fin.rotation.y=Math.PI/4;
+  }
+
+  // Flame tongues: additive billboards on a procedural teardrop, three depths so
+  // the fire has a body, a middle and a hot core. All of it moves.
+  const fpFlameTex=(function(){
+    const w=96,h=192;
+    const tex=new BABYLON.DynamicTexture('fpFlameTex',{width:w,height:h},scene,false);
+    const c=tex.getContext(); const img=c.createImageData(w,h);
+    for(let y=0;y<h;y++){
+      const v=1-y/h, hw=0.80*Math.pow(Math.max(0,1-v),0.40)+0.015;
+      for(let x=0;x<w;x++){
+        const u=(x/(w-1)-0.5)*2, d=Math.abs(u)/hw;
+        let a = d<1 ? Math.pow(1-d*d,1.1) : 0;
+        if(v<0.10) a*=v/0.10;
+        const i=(y*w+x)*4;
+        img.data[i]=255; img.data[i+1]=246; img.data[i+2]=228;
+        img.data[i+3]=Math.round(255*Math.min(1,a*1.05));
+      }
+    }
+    c.putImageData(img,0,0); tex.update(false); tex.hasAlpha=true;
+    tex.wrapU=tex.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
+    return tex;
+  })();
+  function fpFlameMat(name,r,g,b){
+    const m=new BABYLON.StandardMaterial(name,scene);
+    m.diffuseTexture=fpFlameTex; m.opacityTexture=fpFlameTex; m.emissiveTexture=fpFlameTex;
+    m.diffuseColor=new BABYLON.Color3(0,0,0); m.emissiveColor=new BABYLON.Color3(r,g,b);
+    m.specularColor=new BABYLON.Color3(0,0,0);
+    m.disableLighting=true; m.backFaceCulling=false; m.alphaMode=BABYLON.Engine.ALPHA_ADD;
+    m.fogEnabled=false;
+    return m;
+  }
+  const fpFlames=[];
+  [
+    {m:fpFlameMat('fpFlameBack',0.55,0.16,0.03), n:5, w:0.36, h:0.88, z:-5.78, spread:0.46, sp:2.5},
+    {m:fpFlameMat('fpFlameMid', 0.78,0.34,0.07), n:6, w:0.28, h:0.66, z:-5.64, spread:0.40, sp:3.2},
+    {m:fpFlameMat('fpFlameHot', 0.92,0.62,0.26), n:5, w:0.19, h:0.44, z:-5.52, spread:0.30, sp:4.1},
+  ].forEach((L,li)=>{
+    for(let i=0;i<L.n;i++){
+      const f=BABYLON.MeshBuilder.CreatePlane('fpFlame'+li+'_'+i,{width:L.w,height:L.h},scene);
+      f.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; f.material=L.m; f.isPickable=false;
+      const bx=(i/(L.n-1)-0.5)*2*L.spread*(0.62+0.38*Math.sin(i*2.1+li*1.7));
+      f.position.set(bx, 0.13+L.h*0.5, L.z+(i%3-1)*0.02);
+      fpFlames.push({m:f, x:bx, z:L.z+(i%3-1)*0.02, y0:0.13, h:L.h, ph:i*1.7+li*2.3, sp:L.sp*(0.85+0.12*(i%4))});
+    }
+  });
+
+  // Sparks rising off the embers, and a warm haze drifting up the throat.
+  const fpSparkM=new BABYLON.StandardMaterial('fpSparkM',scene);
+  fpSparkM.diffuseTexture=dotTex(); fpSparkM.opacityTexture=dotTex(); fpSparkM.emissiveTexture=dotTex();
+  fpSparkM.diffuseColor=new BABYLON.Color3(0,0,0); fpSparkM.emissiveColor=new BABYLON.Color3(1.0,0.55,0.16);
+  fpSparkM.disableLighting=true; fpSparkM.backFaceCulling=false; fpSparkM.alphaMode=BABYLON.Engine.ALPHA_ADD; fpSparkM.fogEnabled=false;
+  const fpSparks=[];
+  for(let i=0;i<12;i++){
+    const s=BABYLON.MeshBuilder.CreatePlane('fpSpark'+i,{width:0.055,height:0.055},scene);
+    s.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; s.material=fpSparkM; s.isPickable=false;
+    const sp={m:s, x:(Math.random()-0.5)*0.78, z:-5.72+Math.random()*0.32, y:0.2+Math.random()*1.3,
+              vy:0.26+Math.random()*0.34, ph:Math.random()*6.28, amp:0.03+Math.random()*0.05};
+    s.position.set(sp.x, sp.y, sp.z);
+    fpSparks.push(sp);
+  }
+  const fpSmokeM=new BABYLON.StandardMaterial('fpSmokeM',scene);
+  fpSmokeM.diffuseTexture=dotTex(); fpSmokeM.opacityTexture=dotTex(); fpSmokeM.emissiveTexture=dotTex();
+  fpSmokeM.diffuseColor=new BABYLON.Color3(0,0,0); fpSmokeM.emissiveColor=new BABYLON.Color3(0.20,0.155,0.12);
+  fpSmokeM.disableLighting=true; fpSmokeM.backFaceCulling=false; fpSmokeM.alphaMode=BABYLON.Engine.ALPHA_ADD; fpSmokeM.fogEnabled=false;
+  const fpSmoke=[];
+  for(let i=0;i<5;i++){
+    const s=BABYLON.MeshBuilder.CreatePlane('fpSmoke'+i,{width:0.6,height:0.6},scene);
+    s.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; s.material=fpSmokeM; s.isPickable=false;
+    const sp={m:s, x:(Math.random()-0.5)*0.4, z:-5.66+Math.random()*0.14, y:0.95+Math.random()*0.9,
+              vy:0.14+Math.random()*0.08, ph:Math.random()*6.28};
+    s.position.set(sp.x, sp.y, sp.z);
+    fpSmoke.push(sp);
+  }
+  elAnim(fpFlames[0].m, (dt,t)=>{
+    for(const f of fpFlames){
+      const s=1+0.20*Math.sin(t*f.sp+f.ph)+0.09*Math.sin(t*f.sp*2.3+f.ph*1.7);
+      f.m.scaling.set(1+0.10*Math.sin(t*f.sp*1.5+f.ph*1.3), s, 1);
+      f.m.position.set(f.x+0.035*Math.sin(t*1.6+f.ph), f.y0+f.h*s*0.5, f.z);
+      f.m.visibility=0.70+0.18*Math.sin(t*f.sp*1.9+f.ph*0.8);
+    }
+    for(const s of fpSparks){
+      s.y+=s.vy*dt;
+      if(s.y>1.95){ s.y=0.18+Math.random()*0.22; s.x=(Math.random()-0.5)*0.72; s.z=-5.72+Math.random()*0.30; }
+      const k=Math.min(1,Math.max(0,(1.95-s.y)/1.5));
+      s.m.position.set(s.x+s.amp*Math.sin(t*2.6+s.ph), s.y, s.z);
+      s.m.visibility=k*(0.55+0.45*Math.sin(t*7+s.ph));
+      s.m.scaling.set(0.5+0.6*k,0.5+0.6*k,1);
+    }
+    for(const s of fpSmoke){
+      s.y+=s.vy*dt;
+      if(s.y>2.15){ s.y=0.92; s.x=(Math.random()-0.5)*0.36; }
+      const k=Math.min(1,Math.max(0,(2.15-s.y)/1.23));
+      s.m.position.set(s.x+0.09*Math.sin(t*0.7+s.ph), s.y, s.z);
+      s.m.scaling.set(0.55+0.85*(1-k),0.55+0.85*(1-k),1);
+      s.m.visibility=0.30*Math.sin(Math.PI*Math.min(1,Math.max(0,k)));
+    }
+  });
+
+  // ── Fire furniture: tools, bellows, fender, log basket ────────────────────
+  const fpHandleM = pbr('fpHandleM', TEX.darkwood_d, TEX.darkwood_n, 1, 1, new BABYLON.Color3(0.30,0.20,0.11));
+
+  // Tool stand to the right of the hearth: poker, tongs and shovel on a ring.
+  const fpStandX = 2.02, fpStandZ = -4.62;
+  fpCyl('fpStandBase', 0.24, 0.035, fpStandX, 0.018, fpStandZ, fpIronM, 14);
+  const fpStandPost = fpCyl('fpTools', 0.032, 0.92, fpStandX, 0.48, fpStandZ, fpIronM, 8);
+  fpStandPost.isPickable = true;
+  const ring=BABYLON.MeshBuilder.CreateTorus('fpStandRing',{diameter:0.17,thickness:0.022,tessellation:12},scene);
+  ring.position.set(fpStandX,0.955,fpStandZ); ring.rotation.x=Math.PI/2; ring.material=fpIronM; ring.isPickable=false;
+  const poker=fpCyl('fpPoker', 0.018, 0.74, fpStandX-0.055, 0.56, fpStandZ+0.03, fpIronM, 8);
+  poker.rotation.z=0.05;
+  const pokerHook=fpCyl('fpPokerHook', 0.018, 0.09, fpStandX-0.083, 0.945, fpStandZ+0.03, fpIronM, 8);
+  pokerHook.rotation.z=Math.PI/2;
+  const pokerHandle=fpCyl('fpPokerHandle', 0.030, 0.16, fpStandX-0.035, 0.86, fpStandZ+0.03, fpHandleM, 8);
+  pokerHandle.rotation.z=0.05;
+  for(const o of [-1,1]){
+    const arm=fpCyl('fpTongs'+o, 0.014, 0.64, fpStandX+0.02+o*0.028, 0.58, fpStandZ-0.02, fpIronM, 6);
+    arm.rotation.x=o*0.05;
+  }
+  const tongsPivot=BABYLON.MeshBuilder.CreateTorus('fpTongsPivot',{diameter:0.055,thickness:0.014,tessellation:10},scene);
+  tongsPivot.position.set(fpStandX+0.02,0.86,fpStandZ-0.02); tongsPivot.rotation.x=Math.PI/2; tongsPivot.material=fpIronM; tongsPivot.isPickable=false;
+  const shovel=fpCyl('fpShovel', 0.016, 0.70, fpStandX+0.10, 0.57, fpStandZ+0.05, fpIronM, 6);
+  shovel.rotation.z=-0.05;
+  const scoop=fpBox('fpShovelScoop', 0.10, 0.11, 0.022, fpStandX+0.117, 0.235, fpStandZ+0.05, fpIronM);
+  scoop.rotation.z=-0.05;
+
+  // Bellows leaning on the right jamb.
+  const fpBellowsRoot=new BABYLON.TransformNode('fpBellowsRoot',scene);
+  fpBellowsRoot.position.set(1.28,0.31,-5.15); fpBellowsRoot.rotation.x=-0.58; fpBellowsRoot.rotation.z=0.06;
+  const fpLeatherM=mat('fpLeatherM'); fpLeatherM.diffuseColor=new BABYLON.Color3(0.26,0.15,0.08);
+  [1,-1].forEach(s=>{
+    const b=fpBox('fpBellowsBoard'+s, 0.19, 0.46, 0.035, 0, s*0.045, 0, fpHandleM);
+    b.parent=fpBellowsRoot;
+  });
+  const bel=fpBox('fpBellows', 0.175, 0.44, 0.075, 0, 0, 0, fpLeatherM);
+  bel.parent=fpBellowsRoot; bel.isPickable=true;
+  const nozzle=fpCyl('fpBellowsNozzle', 0.034, 0.14, 0, -0.26, -0.03, fpIronM, 8);
+  nozzle.parent=fpBellowsRoot; nozzle.rotation.x=Math.PI/2;
+  const belHandle=fpCyl('fpBellowsHandle', 0.020, 0.12, 0, 0.24, 0, fpIronM, 6);
+  belHandle.parent=fpBellowsRoot; belHandle.rotation.z=Math.PI/2;
+
+  // Fender rail across the front of the slab.
+  const fender=fpCyl('fpFenderRail', 0.030, 3.00, fpX, 0.30, -4.36, fpIronM, 8);
+  fender.rotation.z=Math.PI/2; fender.isPickable=true;
+  for(const s of [-1,1]){
+    fpCyl('fpFenderPost'+s, 0.028, 0.30, s*1.46, 0.15, -4.36, fpIronM, 8);
+    fpBox('fpFenderFoot'+s, 0.11, 0.022, 0.13, s*1.46, 0.011, -4.36, fpIronM);
+  }
+  for(let i=0;i<5;i++){
+    fpCyl('fpFenderSpindle'+i, 0.014, 0.26, -1.10+i*0.55, 0.15, -4.36, fpIronM, 6);
+  }
+
+  // Split logs and kindling in a wicker basket to the left of the hearth.
+  const fpWeaveTex=new BABYLON.DynamicTexture('fpWeaveTex',{width:128,height:128},scene,false), fwc=fpWeaveTex.getContext();
+  fwc.fillStyle='#6f5730'; fwc.fillRect(0,0,128,128);
+  fwc.strokeStyle='rgba(38,28,13,0.6)'; fwc.lineWidth=2;
+  for(let k=0;k<128;k+=8){ fwc.beginPath(); fwc.moveTo(0,k); fwc.lineTo(128,k+6); fwc.stroke();
+    fwc.beginPath(); fwc.moveTo(k,0); fwc.lineTo(k+6,128); fwc.stroke(); }
+  fpWeaveTex.update();
+  const fpWeaveM=mat('fpWeaveM'); fpWeaveM.diffuseTexture=fpWeaveTex;
+  const basketX=-2.10, basketZ=-4.62;
+  const bk=BABYLON.MeshBuilder.CreateCylinder('fpLogBasket',{diameterTop:0.46,diameterBottom:0.34,height:0.34,tessellation:14},scene);
+  bk.position.set(basketX,0.17,basketZ); bk.material=fpWeaveM; bk.isPickable=true;
+  const bkRim=BABYLON.MeshBuilder.CreateTorus('fpLogBasketRim',{diameter:0.46,thickness:0.024,tessellation:14},scene);
+  bkRim.position.set(basketX,0.34,basketZ); bkRim.material=fpWeaveM; bkRim.isPickable=false;
+  [[-0.10,0.44,0.06,0.55],[0.06,0.46,-0.04,-0.35],[0.00,0.50,0.10,0.15]].forEach(([ox,oy,oz,ry],i)=>{
+    const lg=BABYLON.MeshBuilder.CreateCylinder('fpBasketLog'+i,{diameterTop:0.075,diameterBottom:0.09,height:0.42,tessellation:7},scene);
+    lg.position.set(basketX+ox,oy,basketZ+oz); lg.rotation.set(1.25,ry,0.12); lg.material=fpLogM; lg.isPickable=false;
+  });
+  for(let i=0;i<3;i++){
+    const st=BABYLON.MeshBuilder.CreateCylinder('fpKindling'+i,{diameterTop:0.022,diameterBottom:0.026,height:0.30,tessellation:5},scene);
+    st.position.set(basketX-0.06+i*0.07, 0.40, basketZ+0.10); st.rotation.set(1.35+i*0.12,0.4*i,0.2); st.material=fpHandleM; st.isPickable=false;
+  }
 
   // ── GRANDFATHER CLOCK (right wall, stopped at 3:17) ─────────────────────────
   const clockX = W/2 - 0.22;
@@ -248,28 +562,109 @@ function buildEntranceHall(){
   const portCanvas = BABYLON.MeshBuilder.CreatePlane('portCanvas', {width:0.85, height:1.15}, scene);
   portCanvas.position.set(-W/2 + 0.09, 2.8, -2);
   portCanvas.rotation.y = Math.PI/2;
-  // Painted family group — three face outward, the smallest faces the wall
-  const famTex = new BABYLON.DynamicTexture('entr_familyTex', {width:256, height:344}, scene, false);
+  // ── PAINTED FAMILY GROUP ────────────────────────────────────────────────────
+  // Three of them look out at you. The smallest one is turned to the wall.
+  const famTex = new BABYLON.DynamicTexture('entr_familyTex', {width:320, height:430}, scene, false);
   const fc = famTex.getContext();
-  fc.fillStyle='#1c130a'; fc.fillRect(0,0,256,344);
-  fc.fillStyle='#241a10'; fc.fillRect(0,60,256,220);
-  fc.fillStyle='#0e0906'; fc.fillRect(0,280,256,64);
-  for(let b=0;b<40;b++){ fc.fillStyle='rgba(90,60,30,'+(0.03+Math.random()*0.06)+')'; fc.beginPath(); fc.arc(Math.random()*256,Math.random()*344,10+Math.random()*26,0,Math.PI*2); fc.fill(); }
-  function fig(fx, fy, fh, facing){
-    fc.fillStyle='#0a0705';
-    fc.beginPath(); fc.moveTo(fx-fh*0.22,fy); fc.quadraticCurveTo(fx,fy+fh*0.08,fx+fh*0.22,fy); fc.lineTo(fx+fh*0.30,fy+fh*0.85); fc.lineTo(fx-fh*0.30,fy+fh*0.85); fc.closePath(); fc.fill();
-    fc.beginPath(); fc.arc(fx,fy-fh*0.30,fh*0.16,0,Math.PI*2); fc.fill();
-    if(facing){
-      fc.fillStyle='#9a8568'; fc.beginPath(); fc.arc(fx,fy-fh*0.28,fh*0.11,0,Math.PI*2); fc.fill();
-      fc.fillStyle='#3d2e1a'; fc.beginPath(); fc.arc(fx,fy-fh*0.40,fh*0.12,Math.PI,0); fc.fill();
+  const W2 = 320, H2 = 430;
+  let rs = 20261209;
+  const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+
+  // the room behind them: warm wall, a dark dado, a smudge of light
+  const bgGrad = fc.createLinearGradient(0, 0, 0, H2);
+  bgGrad.addColorStop(0, '#3a2a19'); bgGrad.addColorStop(0.45, '#2c1f13'); bgGrad.addColorStop(0.72, '#1e150d'); bgGrad.addColorStop(1, '#140e08');
+  fc.fillStyle = bgGrad; fc.fillRect(0, 0, W2, H2);
+  for (let b = 0; b < 70; b++) {
+    fc.fillStyle = 'rgba(120,88,48,' + (0.02 + rnd() * 0.05) + ')';
+    fc.beginPath(); fc.ellipse(rnd() * W2, rnd() * H2 * 0.8, 18 + rnd() * 60, 12 + rnd() * 40, rnd() * 3, 0, Math.PI * 2); fc.fill();
+  }
+  // dado rail and skirting behind the sitters
+  fc.fillStyle = 'rgba(18,12,7,0.55)'; fc.fillRect(0, H2 * 0.66, W2, H2 * 0.34);
+  fc.fillStyle = 'rgba(96,70,38,0.30)'; fc.fillRect(0, H2 * 0.655, W2, 3);
+
+  function paintedFigure(cx, baseY, h, facing, clothA, clothB, skinA, skinB) {
+    const headR = h * 0.108;
+    const headCY = baseY - h * 0.795;
+    const torsoTop = headCY + headR * 1.15;
+    // torso
+    const grd = fc.createLinearGradient(cx - h * 0.22, torsoTop, cx + h * 0.22, baseY);
+    grd.addColorStop(0, clothB); grd.addColorStop(0.42, clothA); grd.addColorStop(1, clothB);
+    fc.fillStyle = grd;
+    fc.beginPath();
+    fc.moveTo(cx - h * 0.070, torsoTop);
+    fc.quadraticCurveTo(cx - h * 0.175, torsoTop + h * 0.055, cx - h * 0.205, baseY);
+    fc.lineTo(cx + h * 0.205, baseY);
+    fc.quadraticCurveTo(cx + h * 0.175, torsoTop + h * 0.055, cx + h * 0.070, torsoTop);
+    fc.closePath(); fc.fill();
+    // collar
+    fc.fillStyle = 'rgba(210,200,180,0.55)';
+    fc.beginPath();
+    fc.moveTo(cx - h * 0.070, torsoTop + h * 0.005);
+    fc.lineTo(cx, torsoTop + h * 0.075);
+    fc.lineTo(cx + h * 0.070, torsoTop + h * 0.005);
+    fc.lineTo(cx + h * 0.030, torsoTop - h * 0.012);
+    fc.lineTo(cx - h * 0.030, torsoTop - h * 0.012);
+    fc.closePath(); fc.fill();
+    // neck
+    fc.fillStyle = facing ? skinB : clothB;
+    fc.fillRect(cx - headR * 0.32, headCY + headR * 0.52, headR * 0.64, headR * 0.80);
+    // head
+    fc.fillStyle = facing ? skinA : clothB;
+    fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
+    if (facing) {
+      // painterly shading down one side of the face
+      const fg = fc.createLinearGradient(cx - headR * 0.8, headCY - headR, cx + headR * 0.8, headCY + headR);
+      fg.addColorStop(0, 'rgba(0,0,0,0.10)'); fg.addColorStop(0.45, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0.34)');
+      fc.fillStyle = fg;
+      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
+      // hair
+      fc.fillStyle = 'rgba(28,20,14,0.92)';
+      fc.beginPath();
+      fc.ellipse(cx, headCY - headR * 0.34, headR * 0.84, headR * 0.66, 0, Math.PI, Math.PI * 2);
+      fc.fill();
+      fc.beginPath(); fc.ellipse(cx - headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
+      // eyes, nose, mouth — small, unsmiling
+      fc.fillStyle = 'rgba(20,14,10,0.85)';
+      fc.beginPath(); fc.ellipse(cx - headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
+      fc.fillStyle = 'rgba(255,246,230,0.50)';
+      fc.beginPath(); fc.arc(cx - headR * 0.33, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
+      fc.beginPath(); fc.arc(cx + headR * 0.27, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
+      fc.strokeStyle = 'rgba(30,20,14,0.45)'; fc.lineWidth = headR * 0.075;
+      fc.beginPath(); fc.moveTo(cx, headCY + headR * 0.10); fc.lineTo(cx + headR * 0.05, headCY + headR * 0.34); fc.stroke();
+      fc.strokeStyle = 'rgba(38,22,18,0.70)'; fc.lineWidth = headR * 0.070;
+      fc.beginPath(); fc.moveTo(cx - headR * 0.20, headCY + headR * 0.56); fc.lineTo(cx + headR * 0.20, headCY + headR * 0.56); fc.stroke();
+    } else {
+      // turned away: only the back of the head, a seam of hair, no face at all
+      fc.fillStyle = 'rgba(26,18,12,0.95)';
+      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.82, headR * 1.04, 0, 0, Math.PI * 2); fc.fill();
+      fc.strokeStyle = 'rgba(58,42,28,0.60)'; fc.lineWidth = headR * 0.05;
+      fc.beginPath(); fc.moveTo(cx, headCY - headR * 0.92); fc.lineTo(cx, headCY + headR * 0.86); fc.stroke();
     }
   }
-  fig(64,140,110,true); fig(128,140,120,true); fig(192,140,110,true); fig(160,150,70,false);
-  fc.strokeStyle='rgba(20,14,8,0.5)'; fc.lineWidth=0.6;
-  for(let c=0;c<46;c++){ fc.beginPath(); let cx=Math.random()*256, cy=Math.random()*344; fc.moveTo(cx,cy);
-    for(let sgm=0;sgm<4;sgm++){ cx+=(Math.random()-0.5)*30; cy+=(Math.random()-0.5)*30; fc.lineTo(cx,cy);} fc.stroke(); }
-  const vg = fc.createRadialGradient(128,172,80,128,172,230); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(8,5,2,0.55)');
-  fc.fillStyle=vg; fc.fillRect(0,0,256,344);
+
+  paintedFigure(74,  352, 250, true,  '#171310', '#241d16', '#c9a87f', '#a8875f');
+  paintedFigure(160, 352, 262, true,  '#141019', '#221a26', '#d2b189', '#b08e66');
+  paintedFigure(248, 352, 246, true,  '#1a1410', '#271e15', '#c6a37a', '#a4835c');
+  paintedFigure(158, 386, 150, false, '#151210', '#211a13', '#c9a87f', '#a8875f');
+
+  // oil: soft glaze, craquelure, and sixty years of varnish
+  for (let g = 0; g < 26; g++) {
+    fc.fillStyle = 'rgba(120,96,60,' + (0.012 + rnd() * 0.030) + ')';
+    fc.beginPath(); fc.ellipse(rnd() * W2, rnd() * H2, 24 + rnd() * 70, 16 + rnd() * 50, rnd() * 3, 0, Math.PI * 2); fc.fill();
+  }
+  fc.strokeStyle = 'rgba(18,12,7,0.30)'; fc.lineWidth = 0.7;
+  for (let c2 = 0; c2 < 70; c2++) {
+    let cxp = rnd() * W2, cyp = rnd() * H2;
+    fc.beginPath(); fc.moveTo(cxp, cyp);
+    for (let sg = 0; sg < 3; sg++) { cxp += (rnd() - 0.5) * 34; cyp += (rnd() - 0.5) * 34; fc.lineTo(cxp, cyp); }
+    fc.stroke();
+  }
+  const vg = fc.createRadialGradient(W2 * 0.5, H2 * 0.46, Math.min(W2, H2) * 0.26, W2 * 0.5, H2 * 0.46, Math.max(W2, H2) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,2,0.62)');
+  fc.fillStyle = vg; fc.fillRect(0, 0, W2, H2);
+  fc.fillStyle = 'rgba(120,92,40,0.10)'; fc.fillRect(0, 0, W2, H2);
   famTex.update();
   const portM = mat('portCanvasM'); portM.diffuseTexture = famTex; portM.emissiveTexture = famTex;
   portM.emissiveColor = new BABYLON.Color3(0.55, 0.48, 0.38); portM.backFaceCulling = false;
@@ -472,27 +867,7 @@ function buildEntranceHall(){
   sconce('sconceB2', new BABYLON.Vector3(4, 2.5, -D/2 + 0.1), 0);
 
   // ── SMALL WINDOW WITH MOONLIGHT (front wall, high up) ───────────────────────
-  const winM = mat('winM');
-  winM.diffuseColor = new BABYLON.Color3(0.04, 0.08, 0.16);
-  winM.emissiveColor = new BABYLON.Color3(0.06, 0.10, 0.18);
-  winM.alpha = 0.82;
-  const winGlass = BABYLON.MeshBuilder.CreatePlane('winGlass', {width:1.6, height:2.0}, scene);
-  winGlass.position.set(4.5, 2.8, D/2 - 0.08);
-  winGlass.rotation.y = Math.PI;
-  winGlass.material = winM;
-  // Window frame
-  const winFrameM = mat('winFrameM'); winFrameM.diffuseColor = new BABYLON.Color3(0.15, 0.10, 0.06);
-  const winTop = BABYLON.MeshBuilder.CreateBox('winTop', {width:1.8, height:0.08, depth:0.1}, scene);
-  winTop.position.set(4.5, 3.8, D/2 - 0.05); winTop.material = winFrameM;
-  const winBot = BABYLON.MeshBuilder.CreateBox('winBot', {width:1.8, height:0.08, depth:0.1}, scene);
-  winBot.position.set(4.5, 1.8, D/2 - 0.05); winBot.material = winFrameM;
-  const winLeft = BABYLON.MeshBuilder.CreateBox('winLeft', {width:0.08, height:2.0, depth:0.1}, scene);
-  winLeft.position.set(3.7, 2.8, D/2 - 0.05); winLeft.material = winFrameM;
-  const winRight = BABYLON.MeshBuilder.CreateBox('winRight', {width:0.08, height:2.0, depth:0.1}, scene);
-  winRight.position.set(5.3, 2.8, D/2 - 0.05); winRight.material = winFrameM;
-  // Mullion
-  const mullion = BABYLON.MeshBuilder.CreateBox('mullion', {width:0.04, height:2.0, depth:0.06}, scene);
-  mullion.position.set(4.5, 2.8, D/2 - 0.06); mullion.material = winFrameM;
+  makeWindow('win', 4.5, 2.8, D/2 - 0.02, Math.PI, 1.6, 2.0, {seed:11, glow:0.58, cols:2, rows:3});
 
   // ── HERBALIST'S SHELF (to the left of the hearth, clear of the bathroom door) ──
   const specimenShelf = BABYLON.MeshBuilder.CreateBox('specimenShelf',
@@ -549,7 +924,7 @@ function buildEntranceHall(){
 
   // ── LIGHTS ──────────────────────────────────────────────────────────────────
   // Fireplace glow (warm amber)
-  const fireLight = new BABYLON.PointLight('fireLight', new BABYLON.Vector3(fpX, 0.8, fpZ + 0.2), scene);
+  const fireLight = new BABYLON.PointLight('fireLight', new BABYLON.Vector3(fpX, 1.05, -5.46), scene);
   fireLight.diffuse = new BABYLON.Color3(1.0, 0.5, 0.15);
   fireLight.intensity = 1.8; fireLight.range = 10;
 
@@ -574,7 +949,7 @@ function buildEntranceHall(){
   });
 
   // Candle light (mantel)
-  const candleLight = new BABYLON.PointLight('candleLight', new BABYLON.Vector3(fpX + 0.6, 2.1, fpZ), scene);
+  const candleLight = new BABYLON.PointLight('candleLight', new BABYLON.Vector3(fpX + 0.62, fpMantelY + 0.46, -5.18), scene);
   candleLight.diffuse = new BABYLON.Color3(0.8, 0.55, 0.2);
   candleLight.intensity = 1.0; candleLight.range = 6;
 
@@ -617,9 +992,14 @@ function buildEntranceHall(){
   interactables.set('portCanvas', 'portrait');
   interactables.set('mirGlass', 'mirror');
   interactables.set('mirFrame', 'mirror');
-  interactables.set('firebox', 'fireplace');
+  interactables.set('fpChamberBack', 'fireplace');
   interactables.set('embers', 'fireplace');
-  interactables.set('hearth', 'fireplace');
+  interactables.set('fpMantelBeam', 'fireplace');
+  interactables.set('fpKeyStone', 'fireplace');
+  interactables.set('fpTools', 'fireplace');
+  interactables.set('fpBellows', 'fireplace');
+  interactables.set('fpFenderRail', 'fireplace');
+  interactables.set('fpLogBasket', 'fireplace');
   interactables.set('herb0', 'herbwall');
   interactables.set('herb1', 'herbwall');
   interactables.set('herb2', 'herbwall');
@@ -675,5 +1055,24 @@ function buildEntranceHall(){
   // the library is a floor down — the stairs carry the name
 
   buildDoor('door_kitchen',  W/2-2.5, -D/2, 0, 1.14, 2.38);
-  buildDoor('door_bathroom', -W/2+2.5, -D/2, 0, 1.14, 2.38);
+
+  // ── light budget ───────────────────────────────────────────────────────────
+  // The material cap is 8 lights per surface. The four window glows and the two
+  // stairwell glows push this room to 14, which blacks it out, and even nine
+  // drops the ambient and blacks it out again. So all six go, and the basement
+  // stairwell is lit by emissive instead (see below): it sits below floor level
+  // with nothing else reaching it, which is why it read as a black hole.
+  scene.lights.slice().forEach(l => {
+    if (/^(win_.*_L|door_.*_L)$/.test(l.name)) l.dispose();
+  });
+
+  // ── the letter they sent back ────────────────────────────────────────────────
+  const vlPaperM = mat('e_vlPaperM'); vlPaperM.diffuseColor = new BABYLON.Color3(0.52,0.47,0.38);
+  const vlSealM  = mat('e_vlSealM');  vlSealM.diffuseColor  = new BABYLON.Color3(0.30,0.07,0.07);
+  const vl = BABYLON.MeshBuilder.CreateBox('e_returnedLetter', {width:0.22, height:0.012, depth:0.11}, scene);
+  vl.position.set(-2.50, 0.872, 5.75); vl.rotation.y = 0.22; vl.material = vlPaperM;
+  const vlSeal = BABYLON.MeshBuilder.CreateCylinder('e_returnedSeal', {diameter:0.035, height:0.007, tessellation:10}, scene);
+  vlSeal.position.set(-2.44, 0.878, 5.76); vlSeal.material = vlSealM;
+  interactables.set('e_returnedLetter','village_letter');
+  interactables.set('e_returnedSeal','village_letter');
 }

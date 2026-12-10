@@ -156,89 +156,341 @@ function buildEntranceHall(){
   skirt('sL', D, new BABYLON.Vector3(-W/2+0.04, 0.09, 0), Math.PI/2);
   skirt('sR', D, new BABYLON.Vector3( W/2-0.04, 0.09, 0), -Math.PI/2);
 
-  // ── FIREPLACE (back wall, stone with fire) ─────────────────────────────────
-  const fpX = 0, fpZ = -D/2 + 0.4;
-  const hearth = BABYLON.MeshBuilder.CreateBox('hearth', {width:3.2, height:2.6, depth:0.12}, scene);
-  hearth.position.set(fpX, 1.3, fpZ - 0.22); hearth.material = stoneM;
-  [-1.35,1.35].forEach((x,i)=>{
-    const pillar=BABYLON.MeshBuilder.CreateBox('hearthPillar'+i,{width:0.5,height:2.6,depth:0.7},scene);
-    pillar.position.set(x,1.3,fpZ+0.12); pillar.material=stoneM;
-    interactables.set(pillar.name,'fireplace');
-  });
+  // ── FIREPLACE (back wall, dressed-stone surround, inglenook fire) ──────────
+  // Vertical scheme, measured from the floor:
+  //   0.00 hearth slab         2.05 arch springing / impost line
+  //   0.07 chamber floor       2.30 arch crown (segmental, 0.25 rise over 1.60)
+  //   2.70 mantel underside    2.90 mantel top; the chimney breast rises from there
+  const fpX = 0;
+  const fpBackZ = -D/2 + 0.06;    // -5.94  back of the fire chamber
+  const fpFaceZ = -5.30;          // front plane of jambs and arch
+  const fpHalf  = 0.80;           // half-width of the opening
+  const fpSpring = 2.05, fpRise = 0.25, fpMantelY = 2.70;
+  const fpArchR  = (fpHalf*fpHalf + fpRise*fpRise) / (2*fpRise);   // 1.405
+  const fpArchCy = fpSpring + fpRise - fpArchR;                    // 0.895
+  const fpArchA  = Math.asin(fpHalf / fpArchR);                    // 0.607 rad
 
-  // Arch over fireplace opening
-  for (let a = 0; a < 7; a++) {
-    const ang = (a/6) * Math.PI;
-    const ax = Math.cos(ang) * 1.0;
-    const ay = 2.3 + Math.sin(ang) * 0.4;
-    const b = BABYLON.MeshBuilder.CreateBox('fpArch'+a, {width:0.22, height:0.32, depth:0.35}, scene);
-    b.position.set(ax, ay, fpZ); b.material = stoneM;
+  const fpBox=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+  const fpCyl=(n,dia,h,x,y,z,m,t=10)=>{const b=BABYLON.MeshBuilder.CreateCylinder(n,{diameter:dia,height:h,tessellation:t},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+
+  const fpStoneM  = pbr('fpStoneM',  TEX.rock_d,  TEX.rock_n, 1.2, 1.2, new BABYLON.Color3(0.40, 0.34, 0.29));
+  const fpStone2M = pbr('fpStone2M', TEX.rock_d,  TEX.rock_n, 1.6, 1.6, new BABYLON.Color3(0.33, 0.28, 0.25));
+  const fpArchM   = pbr('fpArchM',   TEX.mstone_d,TEX.mstone_n,0.7, 0.7, new BABYLON.Color3(0.50, 0.42, 0.35));
+  const fpKeyM    = pbr('fpKeyM',    TEX.mstone_d,TEX.mstone_n,0.7, 0.7, new BABYLON.Color3(0.58, 0.49, 0.40));
+  const fpBackM   = pbr('fpBackM',   TEX.rock_d,  TEX.rock_n, 1.5, 1.5, new BABYLON.Color3(0.19, 0.16, 0.14));
+  const fpSlabM   = pbr('fpSlabM',   TEX.stone_d, TEX.stone_n, 2, 1,  new BABYLON.Color3(0.36, 0.32, 0.28));
+  const fpMantelM = pbr('fpMantelM', TEX.beam_d,  TEX.beam_n, 2, 1,  new BABYLON.Color3(0.33, 0.23, 0.14));
+  const fpMouldM  = pbr('fpMouldM',  TEX.beam_d,  TEX.beam_n, 2, 1,  new BABYLON.Color3(0.44, 0.32, 0.20));
+  fpMantelM.specularColor = new BABYLON.Color3(0.10, 0.08, 0.05); fpMantelM.specularPower = 26;
+  const fpIronM = mat('fpIronM'); fpIronM.diffuseColor=new BABYLON.Color3(0.11,0.10,0.09);
+  fpIronM.specularColor=new BABYLON.Color3(0.22,0.20,0.17); fpIronM.specularPower=40;
+
+  // Fire chamber: a real recess with a back wall, a floor and a throat, so the
+  // opening reads as depth instead of a dark panel painted on the stone.
+  const fpChamberBack = fpBox('fpChamberBack', 2.4, 2.4, 0.10, fpX, 1.20, fpBackZ, fpBackM);
+  fpChamberBack.isPickable = true;
+  fpBox('fpChamberFloor', 1.90, 0.10, 0.72, fpX, 0.05, -5.60, fpBackM);
+
+  // Jambs: six courses of hand-cut ashlar, alternate courses split into two
+  // blocks and alternate blocks set 4cm back, so the joints read in raking light.
+  for(const s of [-1,1]){
+    const jx = s*1.05, ch = fpSpring/6;
+    for(let i=0;i<6;i++){
+      const cy = ch*(i+0.5), dep = (i%2===0)?0.64:0.60, cz = fpBackZ + dep/2;
+      if(i%2===1){
+        for(const o of [-1,1]){
+          const b = fpBox('fpJamb'+s+'_'+i+(o>0?'b':'a'), 0.245, ch-0.012, dep, jx+o*0.1275, cy, cz, fpStoneM);
+          b.isPickable = true;
+        }
+      } else {
+        const b = fpBox('fpJamb'+s+'_'+i, 0.50, ch-0.012, dep, jx, cy, cz, fpStoneM);
+        b.isPickable = true;
+      }
+    }
   }
 
-  // Firebox (dark interior)
-  const fbM = mat('fbM');
-  fbM.diffuseColor = new BABYLON.Color3(0.03, 0.02, 0.01);
-  fbM.emissiveColor = new BABYLON.Color3(0.015, 0.008, 0.002);
-  const firebox = BABYLON.MeshBuilder.CreateBox('firebox', {width:1.6, height:1.4, depth:0.4}, scene);
-  firebox.position.set(fpX, 0.8, fpZ + 0.38); firebox.material = fbM;
-
-  // Glowing embers
-  const emberM = mat('emberM');
-  emberM.emissiveColor = new BABYLON.Color3(0.7, 0.22, 0.04);
-  const embers = BABYLON.MeshBuilder.CreateBox('embers', {width:1.2, height:0.04, depth:0.35}, scene);
-  embers.position.set(fpX, 0.12, fpZ + 0.53); embers.material = emberM;
-
-  // Small flame cones
-  for (let f = 0; f < 3; f++) {
-    const flame = BABYLON.MeshBuilder.CreateCylinder('flame'+f, {diameterTop:0.02, diameterBottom:0.15, height:0.35+f*0.08, tessellation:6}, scene);
-    flame.position.set(fpX - 0.3 + f*0.3, 0.3, fpZ + 0.55);
-    flame.material = emitM('flameM'+f, 0.9, 0.45, 0.1, 0.8);
+  // Pilasters framing the whole surround, with plinth blocks and an impost band
+  // on the arch springing line.
+  for(const s of [-1,1]){
+    const px = s*1.45;
+    fpBox('fpPilaster'+s, 0.30, fpMantelY, 0.66, px, fpMantelY/2, -5.61, fpStone2M);
+    fpBox('fpPlinth'+s, 0.38, 0.40, 0.68, px, 0.20, -5.60, fpStone2M);
+    fpBox('fpImpost'+s, 0.36, 0.10, 0.68, px, fpSpring, -5.60, fpStoneM);
   }
 
-  // Wooden mantel
-  const mantel = BABYLON.MeshBuilder.CreateBox('mantel', {width:2.0, height:0.08, depth:0.5}, scene);
-  mantel.position.set(fpX, 1.75, fpZ + 0.05); mantel.material = woodM;
+  // Spandrels: the flat stone between the arch and the jambs, set 10cm behind
+  // the arch ring so the arch stands proud of it.
+  fpBox('fpSpandrelL', 0.50, fpMantelY-fpSpring, 0.54, -1.05, (fpSpring+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
+  fpBox('fpSpandrelR', 0.50, fpMantelY-fpSpring, 0.54,  1.05, (fpSpring+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
+  fpBox('fpSpandrelT', 1.60, fpMantelY-(fpSpring+fpRise), 0.54, fpX, (fpSpring+fpRise+fpMantelY)/2, fpBackZ+0.27, fpStoneM);
 
-  // Candle on mantel
+  // A true radial arch: eleven tapered voussoirs on the segmental curve, each
+  // turned so its long axis follows the radius, with a proud keystone.
+  const fpArchN = 11, fpArchW = 0.30, fpArchD = 0.34;
+  for(let i=0;i<fpArchN;i++){
+    const th = -fpArchA + (i/(fpArchN-1))*2*fpArchA;
+    const mid = (i===5);
+    const r = fpArchR + fpArchW/2 + (i%2?0.004:-0.004);
+    const w = mid ? 0.24 : 0.20;
+    const dep = mid ? 0.40 : fpArchD;
+    const b = fpBox(mid?'fpKeyStone':'fpArch'+i, w, mid?0.34:fpArchW, dep,
+                    Math.sin(th)*r, fpArchCy + Math.cos(th)*r, fpFaceZ - dep/2 + (mid?0.03:0),
+                    mid ? fpKeyM : fpArchM);
+    b.rotation.z = -th;
+    b.isPickable = mid;
+  }
+
+  // Mantel: a chunky timber beam on two stepped corbels, with a moulded front
+  // edge. It spans the full surround and the chimney breast sits on it.
+  const fpBeam = fpBox('fpMantelBeam', 3.34, 0.20, 0.86, fpX, fpMantelY+0.10, -5.47, fpMantelM);
+  fpBeam.isPickable = true;
+  fpBox('fpMantelMould', 3.42, 0.060, 0.14, fpX, fpMantelY-0.032, -5.00, fpMouldM);
+  fpBox('fpMantelMould2', 3.36, 0.050, 0.09, fpX, fpMantelY-0.088, -5.045, fpMouldM);
+  for(const s of [-1,1]){
+    const cx = s*1.42;
+    fpBox('fpCorbel'+s+'a', 0.24, 0.09, 0.80, cx, fpMantelY-0.065, -5.50, fpMantelM);
+    fpBox('fpCorbel'+s+'b', 0.21, 0.09, 0.66, cx, fpMantelY-0.155, -5.57, fpMantelM);
+    fpBox('fpCorbel'+s+'c', 0.18, 0.09, 0.52, cx, fpMantelY-0.245, -5.64, fpMantelM);
+  }
+
+
+  // The candle that stood on the old plank now sits on the beam.
   const candleBase = BABYLON.MeshBuilder.CreateCylinder('candleBase', {diameter:0.08, height:0.25, tessellation:8}, scene);
-  candleBase.position.set(fpX + 0.6, 1.92, fpZ + 0.05);
+  candleBase.position.set(fpX + 0.62, fpMantelY + 0.325, -5.18);
   candleBase.material = mat('candleMat'); candleBase.material.diffuseColor = new BABYLON.Color3(0.5, 0.45, 0.3);
+  const candleDish = BABYLON.MeshBuilder.CreateCylinder('candleDish', {diameter:0.16, height:0.02, tessellation:12}, scene);
+  candleDish.position.set(fpX + 0.62, fpMantelY + 0.21, -5.18); candleDish.material = fpIronM;
   const candleFlame = BABYLON.MeshBuilder.CreateSphere('candleFlame', {diameter:0.04, segments:6}, scene);
-  candleFlame.position.set(fpX + 0.6, 2.1, fpZ + 0.05);
+  candleFlame.position.set(fpX + 0.62, fpMantelY + 0.46, -5.18);
   candleFlame.scaling.y = 2.0;
   candleFlame.material = emitM('candleFlameM', 1.0, 0.65, 0.15, 1.0);
 
-  // ── Hearth depth: lintel, chimney breast, hearth slab, logs ──────────────
-  const fpLintel = BABYLON.MeshBuilder.CreateBox('fpLintel', {width:3.3, height:0.32, depth:0.72}, scene);
-  fpLintel.position.set(fpX, 2.72, fpZ+0.12); fpLintel.material = stoneM;
-  const fpBreast = BABYLON.MeshBuilder.CreateBox('fpBreast', {width:2.6, height:H-2.88, depth:0.62}, scene);
-  fpBreast.position.set(fpX, 2.88+(H-2.88)/2, -D/2+0.31); fpBreast.material = stoneM;
-  fpBreast.isPickable = false;
-  const fpSlab = BABYLON.MeshBuilder.CreateBox('fpSlab', {width:3.4, height:0.07, depth:0.9}, scene);
-  fpSlab.position.set(fpX, 0.035, fpZ+0.85); fpSlab.material = stoneM; fpSlab.isPickable = false;
-  // Soot blackening around the opening
-  const sootM = mat('fpSootM');
-  sootM.diffuseColor=new BABYLON.Color3(0.05,0.04,0.035); sootM.emissiveColor=new BABYLON.Color3(0.01,0.008,0.006);
-  [[-0.95],[0.95]].forEach(([sx])=>{
-    const sm=BABYLON.MeshBuilder.CreatePlane('fpSoot'+(sx<0?'L':'R'),{width:0.5,height:1.8},scene);
-    sm.position.set(fpX+sx,0.95,fpZ+0.403); sm.material=sootM; sm.isPickable=false;
-  });
-  const sootTop=BABYLON.MeshBuilder.CreatePlane('fpSootT',{width:2.2,height:0.8},scene);
-  sootTop.position.set(fpX,1.9,fpZ+0.403); sootTop.material=sootM; sootTop.isPickable=false;
-  // Andirons + log pile (the wood that isn't burning)
-  const fpIronM = mat('fpIronM'); fpIronM.diffuseColor=new BABYLON.Color3(0.12,0.11,0.10); fpIronM.specularColor=new BABYLON.Color3(0.2,0.18,0.16); fpIronM.specularPower=32;
-  [[-0.38],[0.38]].forEach(([ax])=>{
-    const bar=BABYLON.MeshBuilder.CreateCylinder('fpAndiron'+(ax<0?'L':'R'),{diameter:0.028,height:0.72,tessellation:6},scene);
-    bar.rotation.x=Math.PI/2; bar.position.set(fpX+ax,0.09,fpZ+0.62); bar.material=fpIronM; bar.isPickable=false;
-  });
+  // Chimney breast above the mantel, with a soot plume drawn up its face.
+  const fpBreast = fpBox('fpBreast', 2.70, H-(fpMantelY+0.20), 0.68, fpX, (fpMantelY+0.20+(H-(fpMantelY+0.20))/2), -D/2+0.34, stoneM);
+  const sootTex=(function(){
+    const w=128,h=256;
+    const tex=new BABYLON.DynamicTexture('fpSootTex',{width:w,height:h},scene,false);
+    const c=tex.getContext();
+    c.clearRect(0,0,w,h);
+    const g=c.createLinearGradient(0,h,0,0);
+    g.addColorStop(0,'rgba(10,8,6,0.55)'); g.addColorStop(0.40,'rgba(10,8,6,0.24)'); g.addColorStop(1,'rgba(10,8,6,0)');
+    c.fillStyle=g; c.fillRect(0,0,w,h);
+    const side=c.createLinearGradient(0,0,w,0);
+    side.addColorStop(0,'rgba(0,0,0,1)'); side.addColorStop(0.20,'rgba(0,0,0,0)');
+    side.addColorStop(0.80,'rgba(0,0,0,0)'); side.addColorStop(1,'rgba(0,0,0,1)');
+    c.globalCompositeOperation='destination-out'; c.fillStyle=side; c.fillRect(0,0,w,h);
+    c.globalCompositeOperation='source-over';
+    tex.update(false); tex.hasAlpha=true; return tex;
+  })();
+  const fpSootM=mat('fpSootM'); fpSootM.diffuseColor=new BABYLON.Color3(0,0,0); fpSootM.emissiveColor=new BABYLON.Color3(0,0,0);
+  fpSootM.disableLighting=true; fpSootM.opacityTexture=sootTex; fpSootM.backFaceCulling=false;
+  const fpSootPlume=BABYLON.MeshBuilder.CreatePlane('fpSootPlume',{width:2.35,height:1.80},scene);
+  fpSootPlume.position.set(fpX, fpMantelY+0.20+0.90, -5.315); fpSootPlume.material=fpSootM; fpSootPlume.isPickable=false;
+
+  // Hearth slab, extended to meet the new surround face.
+  const fpSlab = fpBox('fpSlab', 3.40, 0.07, 1.00, fpX, 0.035, -4.80, fpSlabM);
+
+  // ── The fire ───────────────────────────────────────────────────────────────
+  const emberM = mat('emberM'); emberM.emissiveColor = new BABYLON.Color3(0.7,0.22,0.04);
+  const embers = fpBox('embers', 1.20, 0.05, 0.42, fpX, 0.11, -5.62, emberM);
+  embers.isPickable = true;
+  const emberHotM = mat('fpEmberHotM'); emberHotM.emissiveColor = new BABYLON.Color3(1.0,0.42,0.09);
+  fpBox('fpEmberCore', 0.66, 0.03, 0.26, fpX, 0.145, -5.60, emberHotM);
+
+  // The wood itself never chars: the card says so, and it still doesn't.
   const fpLogM = pbr('fpLogM', TEX.wood_d, TEX.wood_n, 1, 1, new BABYLON.Color3(0.30, 0.20, 0.12));
-  [[0.0,0.17,-5.3],[-0.15,0.17,-5.12],[0.14,0.29,-5.22],[-0.05,0.41,-5.18]].forEach(([lx,ly,lz],li)=>{
-    const lg=BABYLON.MeshBuilder.CreateCylinder('fpLog'+li,{diameterTop:0.11,diameterBottom:0.13,height:0.75,tessellation:8},scene);
-    lg.rotation.x=Math.PI/2; lg.rotation.y=li*0.7; lg.position.set(fpX+lx,ly,lz); lg.material=fpLogM; lg.isPickable=false;
+  [[0.00,0.19,-5.68],[-0.16,0.19,-5.52],[0.15,0.31,-5.60],[-0.04,0.43,-5.56]].forEach(([lx,ly,lz],li)=>{
+    const lg=BABYLON.MeshBuilder.CreateCylinder('fpLog'+li,{diameterTop:0.11,diameterBottom:0.13,height:0.52,tessellation:8},scene);
+    lg.rotation.x=Math.PI/2; lg.rotation.y=(li-1.5)*0.16; lg.position.set(fpX+lx,ly,lz); lg.material=fpLogM; lg.isPickable=false;
   });
   const fpAshM = mat('fpAshM'); fpAshM.diffuseColor=new BABYLON.Color3(0.22,0.20,0.18);
   const fpAsh = BABYLON.MeshBuilder.CreateSphere('fpAsh',{diameter:0.55,segments:8},scene);
-  fpAsh.scaling.y=0.22; fpAsh.position.set(fpX+0.32,0.03,fpZ+0.52); fpAsh.material=fpAshM; fpAsh.isPickable=false;
+  fpAsh.scaling.y=0.22; fpAsh.position.set(fpX+0.34,0.09,-5.66); fpAsh.material=fpAshM; fpAsh.isPickable=false;
+
+  // Firedogs, not two bare iron bars: feet, uprights, a log bar and a turned knop.
+  for(const s of [-1,1]){
+    const x = s*0.46;
+    fpBox('fpFiredogFoot'+s,  0.16, 0.028, 0.12, x, 0.085, -5.40, fpIronM);
+    fpBox('fpFiredogFoot2'+s, 0.16, 0.028, 0.12, x, 0.085, -5.86, fpIronM);
+    fpCyl('fpFiredogPost'+s,  0.028, 0.34, x, 0.26, -5.40, fpIronM, 8);
+    fpCyl('fpFiredogPost2'+s, 0.024, 0.18, x, 0.18, -5.86, fpIronM, 8);
+    const bar=fpCyl('fpFiredogBar'+s, 0.026, 0.48, x, 0.185, -5.63, fpIronM, 8);
+    bar.rotation.x=Math.PI/2;
+    const fin=fpBox('fpFiredogKnop'+s, 0.058, 0.058, 0.058, x, 0.452, -5.40, fpIronM);
+    fin.rotation.y=Math.PI/4;
+  }
+
+  // Flame tongues: additive billboards on a procedural teardrop, three depths so
+  // the fire has a body, a middle and a hot core. All of it moves.
+  const fpFlameTex=(function(){
+    const w=96,h=192;
+    const tex=new BABYLON.DynamicTexture('fpFlameTex',{width:w,height:h},scene,false);
+    const c=tex.getContext(); const img=c.createImageData(w,h);
+    for(let y=0;y<h;y++){
+      const v=1-y/h, hw=0.80*Math.pow(Math.max(0,1-v),0.40)+0.015;
+      for(let x=0;x<w;x++){
+        const u=(x/(w-1)-0.5)*2, d=Math.abs(u)/hw;
+        let a = d<1 ? Math.pow(1-d*d,1.1) : 0;
+        if(v<0.10) a*=v/0.10;
+        const i=(y*w+x)*4;
+        img.data[i]=255; img.data[i+1]=246; img.data[i+2]=228;
+        img.data[i+3]=Math.round(255*Math.min(1,a*1.05));
+      }
+    }
+    c.putImageData(img,0,0); tex.update(false); tex.hasAlpha=true;
+    tex.wrapU=tex.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
+    return tex;
+  })();
+  function fpFlameMat(name,r,g,b){
+    const m=new BABYLON.StandardMaterial(name,scene);
+    m.diffuseTexture=fpFlameTex; m.opacityTexture=fpFlameTex; m.emissiveTexture=fpFlameTex;
+    m.diffuseColor=new BABYLON.Color3(0,0,0); m.emissiveColor=new BABYLON.Color3(r,g,b);
+    m.specularColor=new BABYLON.Color3(0,0,0);
+    m.disableLighting=true; m.backFaceCulling=false; m.alphaMode=BABYLON.Engine.ALPHA_ADD;
+    m.fogEnabled=false;
+    return m;
+  }
+  const fpFlames=[];
+  [
+    {m:fpFlameMat('fpFlameBack',0.55,0.16,0.03), n:5, w:0.36, h:0.88, z:-5.78, spread:0.46, sp:2.5},
+    {m:fpFlameMat('fpFlameMid', 0.78,0.34,0.07), n:6, w:0.28, h:0.66, z:-5.64, spread:0.40, sp:3.2},
+    {m:fpFlameMat('fpFlameHot', 0.92,0.62,0.26), n:5, w:0.19, h:0.44, z:-5.52, spread:0.30, sp:4.1},
+  ].forEach((L,li)=>{
+    for(let i=0;i<L.n;i++){
+      const f=BABYLON.MeshBuilder.CreatePlane('fpFlame'+li+'_'+i,{width:L.w,height:L.h},scene);
+      f.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; f.material=L.m; f.isPickable=false;
+      const bx=(i/(L.n-1)-0.5)*2*L.spread*(0.62+0.38*Math.sin(i*2.1+li*1.7));
+      f.position.set(bx, 0.13+L.h*0.5, L.z+(i%3-1)*0.02);
+      fpFlames.push({m:f, x:bx, z:L.z+(i%3-1)*0.02, y0:0.13, h:L.h, ph:i*1.7+li*2.3, sp:L.sp*(0.85+0.12*(i%4))});
+    }
+  });
+
+  // Sparks rising off the embers, and a warm haze drifting up the throat.
+  const fpSparkM=new BABYLON.StandardMaterial('fpSparkM',scene);
+  fpSparkM.diffuseTexture=dotTex(); fpSparkM.opacityTexture=dotTex(); fpSparkM.emissiveTexture=dotTex();
+  fpSparkM.diffuseColor=new BABYLON.Color3(0,0,0); fpSparkM.emissiveColor=new BABYLON.Color3(1.0,0.55,0.16);
+  fpSparkM.disableLighting=true; fpSparkM.backFaceCulling=false; fpSparkM.alphaMode=BABYLON.Engine.ALPHA_ADD; fpSparkM.fogEnabled=false;
+  const fpSparks=[];
+  for(let i=0;i<12;i++){
+    const s=BABYLON.MeshBuilder.CreatePlane('fpSpark'+i,{width:0.055,height:0.055},scene);
+    s.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; s.material=fpSparkM; s.isPickable=false;
+    const sp={m:s, x:(Math.random()-0.5)*0.78, z:-5.72+Math.random()*0.32, y:0.2+Math.random()*1.3,
+              vy:0.26+Math.random()*0.34, ph:Math.random()*6.28, amp:0.03+Math.random()*0.05};
+    s.position.set(sp.x, sp.y, sp.z);
+    fpSparks.push(sp);
+  }
+  const fpSmokeM=new BABYLON.StandardMaterial('fpSmokeM',scene);
+  fpSmokeM.diffuseTexture=dotTex(); fpSmokeM.opacityTexture=dotTex(); fpSmokeM.emissiveTexture=dotTex();
+  fpSmokeM.diffuseColor=new BABYLON.Color3(0,0,0); fpSmokeM.emissiveColor=new BABYLON.Color3(0.20,0.155,0.12);
+  fpSmokeM.disableLighting=true; fpSmokeM.backFaceCulling=false; fpSmokeM.alphaMode=BABYLON.Engine.ALPHA_ADD; fpSmokeM.fogEnabled=false;
+  const fpSmoke=[];
+  for(let i=0;i<5;i++){
+    const s=BABYLON.MeshBuilder.CreatePlane('fpSmoke'+i,{width:0.6,height:0.6},scene);
+    s.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL; s.material=fpSmokeM; s.isPickable=false;
+    const sp={m:s, x:(Math.random()-0.5)*0.4, z:-5.66+Math.random()*0.14, y:0.95+Math.random()*0.9,
+              vy:0.14+Math.random()*0.08, ph:Math.random()*6.28};
+    s.position.set(sp.x, sp.y, sp.z);
+    fpSmoke.push(sp);
+  }
+  elAnim(fpFlames[0].m, (dt,t)=>{
+    for(const f of fpFlames){
+      const s=1+0.20*Math.sin(t*f.sp+f.ph)+0.09*Math.sin(t*f.sp*2.3+f.ph*1.7);
+      f.m.scaling.set(1+0.10*Math.sin(t*f.sp*1.5+f.ph*1.3), s, 1);
+      f.m.position.set(f.x+0.035*Math.sin(t*1.6+f.ph), f.y0+f.h*s*0.5, f.z);
+      f.m.visibility=0.70+0.18*Math.sin(t*f.sp*1.9+f.ph*0.8);
+    }
+    for(const s of fpSparks){
+      s.y+=s.vy*dt;
+      if(s.y>1.95){ s.y=0.18+Math.random()*0.22; s.x=(Math.random()-0.5)*0.72; s.z=-5.72+Math.random()*0.30; }
+      const k=Math.min(1,Math.max(0,(1.95-s.y)/1.5));
+      s.m.position.set(s.x+s.amp*Math.sin(t*2.6+s.ph), s.y, s.z);
+      s.m.visibility=k*(0.55+0.45*Math.sin(t*7+s.ph));
+      s.m.scaling.set(0.5+0.6*k,0.5+0.6*k,1);
+    }
+    for(const s of fpSmoke){
+      s.y+=s.vy*dt;
+      if(s.y>2.15){ s.y=0.92; s.x=(Math.random()-0.5)*0.36; }
+      const k=Math.min(1,Math.max(0,(2.15-s.y)/1.23));
+      s.m.position.set(s.x+0.09*Math.sin(t*0.7+s.ph), s.y, s.z);
+      s.m.scaling.set(0.55+0.85*(1-k),0.55+0.85*(1-k),1);
+      s.m.visibility=0.30*Math.sin(Math.PI*Math.min(1,Math.max(0,k)));
+    }
+  });
+
+  // ── Fire furniture: tools, bellows, fender, log basket ────────────────────
+  const fpHandleM = pbr('fpHandleM', TEX.darkwood_d, TEX.darkwood_n, 1, 1, new BABYLON.Color3(0.30,0.20,0.11));
+
+  // Tool stand to the right of the hearth: poker, tongs and shovel on a ring.
+  const fpStandX = 2.02, fpStandZ = -4.62;
+  fpCyl('fpStandBase', 0.24, 0.035, fpStandX, 0.018, fpStandZ, fpIronM, 14);
+  const fpStandPost = fpCyl('fpTools', 0.032, 0.92, fpStandX, 0.48, fpStandZ, fpIronM, 8);
+  fpStandPost.isPickable = true;
+  const ring=BABYLON.MeshBuilder.CreateTorus('fpStandRing',{diameter:0.17,thickness:0.022,tessellation:12},scene);
+  ring.position.set(fpStandX,0.955,fpStandZ); ring.rotation.x=Math.PI/2; ring.material=fpIronM; ring.isPickable=false;
+  const poker=fpCyl('fpPoker', 0.018, 0.74, fpStandX-0.055, 0.56, fpStandZ+0.03, fpIronM, 8);
+  poker.rotation.z=0.05;
+  const pokerHook=fpCyl('fpPokerHook', 0.018, 0.09, fpStandX-0.083, 0.945, fpStandZ+0.03, fpIronM, 8);
+  pokerHook.rotation.z=Math.PI/2;
+  const pokerHandle=fpCyl('fpPokerHandle', 0.030, 0.16, fpStandX-0.035, 0.86, fpStandZ+0.03, fpHandleM, 8);
+  pokerHandle.rotation.z=0.05;
+  for(const o of [-1,1]){
+    const arm=fpCyl('fpTongs'+o, 0.014, 0.64, fpStandX+0.02+o*0.028, 0.58, fpStandZ-0.02, fpIronM, 6);
+    arm.rotation.x=o*0.05;
+  }
+  const tongsPivot=BABYLON.MeshBuilder.CreateTorus('fpTongsPivot',{diameter:0.055,thickness:0.014,tessellation:10},scene);
+  tongsPivot.position.set(fpStandX+0.02,0.86,fpStandZ-0.02); tongsPivot.rotation.x=Math.PI/2; tongsPivot.material=fpIronM; tongsPivot.isPickable=false;
+  const shovel=fpCyl('fpShovel', 0.016, 0.70, fpStandX+0.10, 0.57, fpStandZ+0.05, fpIronM, 6);
+  shovel.rotation.z=-0.05;
+  const scoop=fpBox('fpShovelScoop', 0.10, 0.11, 0.022, fpStandX+0.117, 0.235, fpStandZ+0.05, fpIronM);
+  scoop.rotation.z=-0.05;
+
+  // Bellows leaning on the right jamb.
+  const fpBellowsRoot=new BABYLON.TransformNode('fpBellowsRoot',scene);
+  fpBellowsRoot.position.set(1.28,0.31,-5.15); fpBellowsRoot.rotation.x=-0.58; fpBellowsRoot.rotation.z=0.06;
+  const fpLeatherM=mat('fpLeatherM'); fpLeatherM.diffuseColor=new BABYLON.Color3(0.26,0.15,0.08);
+  [1,-1].forEach(s=>{
+    const b=fpBox('fpBellowsBoard'+s, 0.19, 0.46, 0.035, 0, s*0.045, 0, fpHandleM);
+    b.parent=fpBellowsRoot;
+  });
+  const bel=fpBox('fpBellows', 0.175, 0.44, 0.075, 0, 0, 0, fpLeatherM);
+  bel.parent=fpBellowsRoot; bel.isPickable=true;
+  const nozzle=fpCyl('fpBellowsNozzle', 0.034, 0.14, 0, -0.26, -0.03, fpIronM, 8);
+  nozzle.parent=fpBellowsRoot; nozzle.rotation.x=Math.PI/2;
+  const belHandle=fpCyl('fpBellowsHandle', 0.020, 0.12, 0, 0.24, 0, fpIronM, 6);
+  belHandle.parent=fpBellowsRoot; belHandle.rotation.z=Math.PI/2;
+
+  // Fender rail across the front of the slab.
+  const fender=fpCyl('fpFenderRail', 0.030, 3.00, fpX, 0.30, -4.36, fpIronM, 8);
+  fender.rotation.z=Math.PI/2; fender.isPickable=true;
+  for(const s of [-1,1]){
+    fpCyl('fpFenderPost'+s, 0.028, 0.30, s*1.46, 0.15, -4.36, fpIronM, 8);
+    fpBox('fpFenderFoot'+s, 0.11, 0.022, 0.13, s*1.46, 0.011, -4.36, fpIronM);
+  }
+  for(let i=0;i<5;i++){
+    fpCyl('fpFenderSpindle'+i, 0.014, 0.26, -1.10+i*0.55, 0.15, -4.36, fpIronM, 6);
+  }
+
+  // Split logs and kindling in a wicker basket to the left of the hearth.
+  const fpWeaveTex=new BABYLON.DynamicTexture('fpWeaveTex',{width:128,height:128},scene,false), fwc=fpWeaveTex.getContext();
+  fwc.fillStyle='#6f5730'; fwc.fillRect(0,0,128,128);
+  fwc.strokeStyle='rgba(38,28,13,0.6)'; fwc.lineWidth=2;
+  for(let k=0;k<128;k+=8){ fwc.beginPath(); fwc.moveTo(0,k); fwc.lineTo(128,k+6); fwc.stroke();
+    fwc.beginPath(); fwc.moveTo(k,0); fwc.lineTo(k+6,128); fwc.stroke(); }
+  fpWeaveTex.update();
+  const fpWeaveM=mat('fpWeaveM'); fpWeaveM.diffuseTexture=fpWeaveTex;
+  const basketX=-2.10, basketZ=-4.62;
+  const bk=BABYLON.MeshBuilder.CreateCylinder('fpLogBasket',{diameterTop:0.46,diameterBottom:0.34,height:0.34,tessellation:14},scene);
+  bk.position.set(basketX,0.17,basketZ); bk.material=fpWeaveM; bk.isPickable=true;
+  const bkRim=BABYLON.MeshBuilder.CreateTorus('fpLogBasketRim',{diameter:0.46,thickness:0.024,tessellation:14},scene);
+  bkRim.position.set(basketX,0.34,basketZ); bkRim.material=fpWeaveM; bkRim.isPickable=false;
+  [[-0.10,0.44,0.06,0.55],[0.06,0.46,-0.04,-0.35],[0.00,0.50,0.10,0.15]].forEach(([ox,oy,oz,ry],i)=>{
+    const lg=BABYLON.MeshBuilder.CreateCylinder('fpBasketLog'+i,{diameterTop:0.075,diameterBottom:0.09,height:0.42,tessellation:7},scene);
+    lg.position.set(basketX+ox,oy,basketZ+oz); lg.rotation.set(1.25,ry,0.12); lg.material=fpLogM; lg.isPickable=false;
+  });
+  for(let i=0;i<3;i++){
+    const st=BABYLON.MeshBuilder.CreateCylinder('fpKindling'+i,{diameterTop:0.022,diameterBottom:0.026,height:0.30,tessellation:5},scene);
+    st.position.set(basketX-0.06+i*0.07, 0.40, basketZ+0.10); st.rotation.set(1.35+i*0.12,0.4*i,0.2); st.material=fpHandleM; st.isPickable=false;
+  }
 
   // ── GRANDFATHER CLOCK (right wall, stopped at 3:17) ─────────────────────────
   const clockX = W/2 - 0.22;
@@ -672,7 +924,7 @@ function buildEntranceHall(){
 
   // ── LIGHTS ──────────────────────────────────────────────────────────────────
   // Fireplace glow (warm amber)
-  const fireLight = new BABYLON.PointLight('fireLight', new BABYLON.Vector3(fpX, 0.8, fpZ + 0.2), scene);
+  const fireLight = new BABYLON.PointLight('fireLight', new BABYLON.Vector3(fpX, 1.05, -5.46), scene);
   fireLight.diffuse = new BABYLON.Color3(1.0, 0.5, 0.15);
   fireLight.intensity = 1.8; fireLight.range = 10;
 
@@ -697,7 +949,7 @@ function buildEntranceHall(){
   });
 
   // Candle light (mantel)
-  const candleLight = new BABYLON.PointLight('candleLight', new BABYLON.Vector3(fpX + 0.6, 2.1, fpZ), scene);
+  const candleLight = new BABYLON.PointLight('candleLight', new BABYLON.Vector3(fpX + 0.62, fpMantelY + 0.46, -5.18), scene);
   candleLight.diffuse = new BABYLON.Color3(0.8, 0.55, 0.2);
   candleLight.intensity = 1.0; candleLight.range = 6;
 
@@ -740,9 +992,14 @@ function buildEntranceHall(){
   interactables.set('portCanvas', 'portrait');
   interactables.set('mirGlass', 'mirror');
   interactables.set('mirFrame', 'mirror');
-  interactables.set('firebox', 'fireplace');
+  interactables.set('fpChamberBack', 'fireplace');
   interactables.set('embers', 'fireplace');
-  interactables.set('hearth', 'fireplace');
+  interactables.set('fpMantelBeam', 'fireplace');
+  interactables.set('fpKeyStone', 'fireplace');
+  interactables.set('fpTools', 'fireplace');
+  interactables.set('fpBellows', 'fireplace');
+  interactables.set('fpFenderRail', 'fireplace');
+  interactables.set('fpLogBasket', 'fireplace');
   interactables.set('herb0', 'herbwall');
   interactables.set('herb1', 'herbwall');
   interactables.set('herb2', 'herbwall');
