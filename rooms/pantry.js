@@ -100,21 +100,70 @@ function buildPantry(){
     if(filled)for(let k=0;k<4;k++){ const item=BABYLON.MeshBuilder.CreateSphere('p_basketFill'+bi+'_'+k,{diameter:0.085,segments:6},scene); item.scaling.set(1,0.8,1); item.position.set(bx+(k%2)*0.09-0.05,0.30+((k===1||k===2)?0.02:0),bz+(k>1?0.08:-0.04)); item.material=(bi===0)?rootM:podM; item.isPickable=false; }
   });
 
-  // Produce crates under the west window: potatoes, onions and a winter squash.
-  const crateM=pbr('p_crateM',TEX.darkwood_d,TEX.darkwood_n,2,2,new BABYLON.Color3(0.36,0.25,0.12));
+  // Produce crates under the west window. Board crates, long side to the wall,
+  // with the word painted on the front and the produce heaped above the rim so
+  // it reads from across the room instead of looking like two dark boxes.
+  const crateM=pbr('p_crateM',TEX.wood_d,TEX.wood_n,2.4,2.4,new BABYLON.Color3(0.52,0.40,0.25));
+  function crateBoard(name,x,y,z,w,h,d){ const b=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene); b.position.set(x,y,z); b.material=crateM; b.isPickable=false; return b; }
   function produceCrate(name,x,z,w,h,d){
-    const bottom=BABYLON.MeshBuilder.CreateBox(name+'_bottom',{width:w,height:0.04,depth:d},scene); bottom.position.set(x,0.02,z); bottom.material=crateM; bottom.isPickable=false;
-    for(let row=0;row<3;row++){ const y=0.085+row*(h-0.14)/2;
-      for(const side of [-1,1]){ const f=BABYLON.MeshBuilder.CreateBox(name+'_slat'+row+'_'+side,{width:w,height:0.07,depth:0.032},scene); f.position.set(x,y,z+side*(d/2-0.016)); f.material=crateM; f.isPickable=false; } }
-    for(const xx of [-1,1])for(const zz of [-1,1]){ const post=BABYLON.MeshBuilder.CreateBox(name+'_post'+xx+'_'+zz,{width:0.05,height:h,depth:0.05},scene); post.position.set(x+xx*(w/2-0.0375),h/2,z+zz*(d/2-0.0375)); post.material=crateM; post.isPickable=false; }
+    crateBoard(name+'_bottom',x,0.03,z,w,0.06,d);
+    for(let row=0;row<3;row++){
+      const y=0.11+row*(h-0.22)/2;
+      for(const side of [-1,1]){
+        crateBoard(name+'_slatX'+row+(side>0?'p':'m'),x,y,z+side*(d/2-0.02),w,0.10,0.04);
+        crateBoard(name+'_slatZ'+row+(side>0?'p':'m'),x+side*(w/2-0.02),y,z,0.04,0.10,d);
+      }
+    }
+    for(const xx of [-1,1])for(const zz of [-1,1]) crateBoard(name+'_post'+(xx>0?'p':'m')+(zz>0?'p':'m'),x+xx*(w/2-0.03),h/2,z+zz*(d/2-0.03),0.07,h,0.07);
+    crateBoard(name+'_rimXp',x,h-0.025,z+d/2-0.035,w+0.02,0.05,0.07);
+    crateBoard(name+'_rimXm',x,h-0.025,z-d/2+0.035,w+0.02,0.05,0.07);
+    crateBoard(name+'_rimZp',x+w/2-0.035,h-0.025,z,0.07,0.05,d);
+    crateBoard(name+'_rimZm',x-w/2+0.035,h-0.025,z,0.07,0.05,d);
   }
-  const potatoM=mat('p_potatoM'); potatoM.diffuseColor=new BABYLON.Color3(0.36,0.28,0.15);
-  const onionM=mat('p_onionM'); onionM.diffuseColor=new BABYLON.Color3(0.62,0.48,0.24);
-  produceCrate('p_produceCrate0',-4.02,0.72,0.82,0.34,0.62);
-  for(let k=0;k<6;k++){ const t=BABYLON.MeshBuilder.CreateSphere('p_potato'+k,{diameter:0.10+((k*7)%3)*0.014,segments:6},scene); t.scaling.set(1.25,0.9,1); t.position.set(-4.02+(k%3)*0.2-0.2,0.29+((k>2)?0.07:0),0.72+(k>2?0.06:0)); t.rotation.y=k*1.3; t.material=potatoM; t.isPickable=false; }
-  produceCrate('p_produceCrate1',-4.02,1.95,0.82,0.34,0.62);
-  for(let k=0;k<5;k++){ const o=BABYLON.MeshBuilder.CreateSphere('p_onion'+k,{diameter:0.09,segments:6},scene); o.scaling.y=1.1; o.position.set(-4.02+(k%3)*0.2-0.18,0.285+((k>2)?0.075:0),1.95+(k>2?0.07:0)); o.material=onionM; o.isPickable=false; }
-  const squash=BABYLON.MeshBuilder.CreateSphere('p_squash',{diameter:0.20,segments:8},scene); squash.scaling.set(1,0.72,1); squash.position.set(-4.02,0.455,0.72); squash.material=onionM; squash.isPickable=false;
+  function stencilM(name,text){
+    const t=new BABYLON.DynamicTexture(name+'Tex',{width:256,height:96},scene,true), c=t.getContext();
+    c.clearRect(0,0,256,96); c.font='bold 52px Georgia'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillStyle='rgba(232,220,190,0.9)'; c.fillText(text,128,52); t.update(); t.hasAlpha=true;
+    const m=mat(name+'M'); m.diffuseTexture=t; m.useAlphaFromDiffuseTexture=true; m.emissiveTexture=t; m.emissiveColor=new BABYLON.Color3(0.5,0.47,0.4); m.backFaceCulling=false; return m;
+  }
+  const potatoM=mat('p_potatoM'); potatoM.diffuseColor=new BABYLON.Color3(0.47,0.38,0.23); potatoM.specularColor=new BABYLON.Color3(0.07,0.06,0.04);
+  const onionM=mat('p_onionM'); onionM.diffuseColor=new BABYLON.Color3(0.70,0.54,0.27);
+  const CRX=-4.58;
+  produceCrate('p_produceCrate0',CRX,0.75,0.66,0.44,1.05);
+  produceCrate('p_produceCrate1',CRX,2.05,0.66,0.44,0.95);
+  const potLabel=BABYLON.MeshBuilder.CreatePlane('p_crateLabel0',{width:0.62,height:0.20},scene);
+  potLabel.position.set(CRX+0.335,0.25,0.75); potLabel.rotation.y=-Math.PI/2; potLabel.material=stencilM('p_crateStencil0','POTATOES'); potLabel.isPickable=false;
+  const oniLabel=BABYLON.MeshBuilder.CreatePlane('p_crateLabel1',{width:0.55,height:0.20},scene);
+  oniLabel.position.set(CRX+0.335,0.25,2.05); oniLabel.rotation.y=-Math.PI/2; oniLabel.material=stencilM('p_crateStencil1','ONIONS'); oniLabel.isPickable=false;
+  // heaped potatoes: two rows of three, then four sitting proud of the rim
+  for(let k=0;k<6;k++){
+    const t=BABYLON.MeshBuilder.CreateSphere('p_potato'+k,{diameter:0.17,segments:8},scene);
+    t.scaling.set(1.18,0.92,1.02); t.rotation.y=k*1.3;
+    t.position.set(CRX+((k%2)?0.10:-0.10),0.21,0.45+Math.floor(k/2)*0.30);
+    t.material=potatoM; t.isPickable=false;
+  }
+  for(let k=6;k<10;k++){
+    const t=BABYLON.MeshBuilder.CreateSphere('p_potato'+k,{diameter:0.165,segments:8},scene);
+    t.scaling.set(1.16,0.94,1.0); t.rotation.y=k*2.1;
+    t.position.set(CRX+(((k-6)%2)?0.09:-0.09),0.38,0.58+Math.floor((k-6)/2)*0.30);
+    t.material=potatoM; t.isPickable=false;
+  }
+  for(let k=0;k<5;k++){
+    const o=BABYLON.MeshBuilder.CreateSphere('p_onion'+k,{diameter:0.16,segments:8},scene);
+    o.scaling.set(1,1.18,1); o.rotation.y=k*0.9;
+    o.position.set(CRX+((k%2)?0.10:-0.10),0.21,1.78+Math.floor(k/2)*0.30);
+    o.material=onionM; o.isPickable=false;
+  }
+  for(let k=5;k<8;k++){
+    const o=BABYLON.MeshBuilder.CreateSphere('p_onion'+k,{diameter:0.155,segments:8},scene);
+    o.scaling.set(1,1.15,1); o.rotation.y=k*1.7;
+    o.position.set(CRX+(((k-5)%2)?0.08:-0.08),0.37,1.90+Math.floor((k-5)/2)*0.30);
+    o.material=onionM; o.isPickable=false;
+  }
+  // a few loose ones on the floor and the squash beside the crate
+  const loose=[[-4.30,0.085,0.38,potatoM],[-4.34,0.085,1.28,potatoM],[-4.30,0.085,2.62,onionM]];
+  loose.forEach(([lx,ly,lz,lm],i)=>{ const b=BABYLON.MeshBuilder.CreateSphere('p_looseProduce'+i,{diameter:0.15,segments:8},scene); b.scaling.set(1.15,0.9,1); b.rotation.y=i*1.1; b.position.set(lx,ly,lz); b.material=lm; b.isPickable=false; });
+  const squash=BABYLON.MeshBuilder.CreateSphere('p_squash',{diameter:0.26,segments:10},scene); squash.scaling.set(1,0.74,1); squash.position.set(-4.55,0.10,1.40); squash.material=onionM; squash.isPickable=false;
 
   // Green glow
   const glowM=emitM('p_glowM',0.1,0.5,0.2,0.4); glowM.alpha=0.5;
@@ -267,9 +316,9 @@ function buildPantry(){
 
   function labelOn(meshName, x, y, z, w, hgt, face){
     const lb=BABYLON.MeshBuilder.CreatePlane(meshName,{width:w,height:hgt},scene);
-    if(face==='x-'){ lb.position.set(x-w*0.5-0.004,y,z); lb.rotation.y=-Math.PI/2; }
-    else if(face==='x+'){ lb.position.set(x+w*0.5+0.004,y,z); lb.rotation.y=Math.PI/2; }
-    else { lb.position.set(x,y,z+hgt*0.5+0.004); }
+    if(face==='x-'){ lb.position.set(x-w*0.5-0.004,y,z); lb.rotation.y=Math.PI/2; }
+    else if(face==='x+'){ lb.position.set(x+w*0.5+0.004,y,z); lb.rotation.y=-Math.PI/2; }
+    else { lb.position.set(x,y,z+hgt*0.5+0.004); lb.rotation.y=Math.PI; }
     lb.material=labelMats[jid%3]; lb.isPickable=false;
     return lb;
   }
@@ -400,6 +449,40 @@ function buildPantry(){
   for(let i=0;i<6;i++){
     potionBottle('p_potCaseB'+i,3.55+(i%3)*0.17,0.06,2.38+Math.floor(i/3)*0.17,{h:0.20,d:0.075,liq:pK[i],face:'z+',label:false});
   }
+  // Rabbit feet: dried, fur on, brass ferrule and a ring, standing between the
+  // jars on the shelves and one left on the chest.
+  const furM=mat('p_furM'); furM.diffuseColor=new BABYLON.Color3(0.58,0.50,0.37); furM.specularColor=new BABYLON.Color3(0.08,0.07,0.05);
+  const furPaleM=mat('p_furPaleM'); furPaleM.diffuseColor=new BABYLON.Color3(0.66,0.60,0.48); furPaleM.specularColor=new BABYLON.Color3(0.08,0.07,0.05);
+  const brassM=mat('p_brassM'); brassM.diffuseColor=new BABYLON.Color3(0.46,0.36,0.14); brassM.specularColor=new BABYLON.Color3(0.6,0.52,0.25); brassM.specularPower=64;
+  function rabbitFoot(name,x,y,z,rotY,lean,pale){
+    const s=1.45;
+    const node=new BABYLON.TransformNode(name+'_n',scene); node.position.set(x,y,z); node.rotation.y=rotY; node.rotation.z=lean||0;
+    const parts=[];
+    const shank=BABYLON.MeshBuilder.CreateCylinder(name+'_sh',{diameterTop:0.030*s,diameterBottom:0.052*s,height:0.115*s,tessellation:8},scene);
+    shank.position.set(0,0.074*s,0); parts.push(shank);
+    const pad=BABYLON.MeshBuilder.CreateSphere(name+'_pad',{diameter:0.056*s,segments:6},scene);
+    pad.position.set(0,0.134*s,0); pad.scaling.set(1,0.72,1.15); parts.push(pad);
+    for(let t=0;t<3;t++){ const toe=BABYLON.MeshBuilder.CreateSphere(name+'_t'+t,{diameter:0.025*s,segments:6},scene);
+      toe.position.set((t-1)*0.015*s,0.150*s,0.008*s); parts.push(toe); }
+    parts.forEach(pt=>{ pt.parent=node; pt.material=pale?furPaleM:furM; pt.isPickable=false; });
+    const merged=BABYLON.Mesh.MergeMeshes(parts,true,true,undefined,false,false);
+    if(merged){ merged.name=name; merged.material=pale?furPaleM:furM; merged.isPickable=false; }
+    const ferrule=BABYLON.MeshBuilder.CreateCylinder(name+'_fer',{diameterTop:0.031*s,diameterBottom:0.037*s,height:0.030*s,tessellation:8},scene);
+    ferrule.parent=node; ferrule.position.set(0,0.015*s,0); ferrule.material=brassM; ferrule.isPickable=false;
+    const ring=BABYLON.MeshBuilder.CreateTorus(name+'_ring',{diameter:0.024*s,thickness:0.005*s,tessellation:8},scene);
+    ring.parent=node; ring.position.set(0,-0.006*s,0); ring.rotation.x=Math.PI/2; ring.material=brassM; ring.isPickable=false;
+    return node;
+  }
+  rabbitFoot('p_foot0',4.82,RY[0],-3.30,0.5,0.10,false);
+  rabbitFoot('p_foot1',4.82,RY[0],-1.70,2.1,-0.08,true);
+  rabbitFoot('p_foot2',4.82,RY[1],-2.50,1.2,0.06,false);
+  rabbitFoot('p_foot3',4.82,RY[1],-0.90,3.0,-0.12,true);
+  rabbitFoot('p_foot4',4.82,RY[2],-2.10,0.8,0.09,false);
+  rabbitFoot('p_foot5',-4.82,LY[0],-3.34,4.1,-0.07,true);
+  rabbitFoot('p_foot6',-4.82,LY[0],-2.08,1.6,0.11,false);
+  rabbitFoot('p_foot7',-3.20,1.75,-3.66,2.6,0.05,false);
+  rabbitFoot('p_foot8',2.98,1.00,1.02,1.1,0.0,true);
+
 }
 
 // ─── BASEMENT ──────────────────────────────────────────────────────────────────
