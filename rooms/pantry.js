@@ -65,12 +65,96 @@ function buildPantry(){
   // Leaded window
   makeWindow('p_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 1.5, 2.0, {seed:41, glow:0.52, cols:2, rows:3, tw:280, th:360});
 
-  // Storage chest with iron banding and a raised lid seam.
-  const chest=BABYLON.MeshBuilder.CreateBox('p_chest',{width:2.5,height:1.0,depth:0.8},scene); chest.position.set(W/2-2,0.5,1); chest.material=woodM;
+  // Storage chest. Real body panels so the lid can lift and you can see in:
+  // iron banding on the body, a hinged lid with its own straps and clasp, and
+  // Helga's things folded inside it.
+  const CX=W/2-2, CZ=1;
   const chestIron=mat('p_chestIronM'); chestIron.diffuseColor=new BABYLON.Color3(0.13,0.11,0.09); chestIron.specularColor=new BABYLON.Color3(0.15,0.14,0.12);
-  for(const bx of [-0.78,0.78]){ const band=BABYLON.MeshBuilder.CreateBox('p_chestBand'+Math.round(bx*10),{width:0.09,height:1.02,depth:0.84},scene); band.position.set(W/2-2+bx,0.5,1); band.material=chestIron; band.isPickable=false; }
-  const seam=BABYLON.MeshBuilder.CreateBox('p_chestSeam',{width:2.52,height:0.05,depth:0.82},scene); seam.position.set(W/2-2,0.80,1); seam.material=chestIron; seam.isPickable=false;
-  const clasp=BABYLON.MeshBuilder.CreateBox('p_chestClasp',{width:0.12,height:0.16,depth:0.03},scene); clasp.position.set(W/2-2,0.72,1+0.415); clasp.material=chestIron; clasp.isPickable=false;
+  const chestPart=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m||woodM;return b;};
+  chestPart('p_chest',2.5,0.86,0.06,CX,0.43,CZ+0.37);
+  chestPart('p_chestBack',2.5,0.86,0.06,CX,0.43,CZ-0.37).isPickable=false;
+  chestPart('p_chestFloor',2.5,0.06,0.8,CX,0.03,CZ).isPickable=false;
+  chestPart('p_chestLeft',0.06,0.86,0.68,CX-1.22,0.43,CZ).isPickable=false;
+  chestPart('p_chestRight',0.06,0.86,0.68,CX+1.22,0.43,CZ).isPickable=false;
+  for(const bx of [-0.78,0.78]){
+    const band=BABYLON.MeshBuilder.CreateBox('p_chestBand'+Math.round(bx*10),{width:0.09,height:0.88,depth:0.86},scene);
+    band.position.set(CX+bx,0.44,CZ); band.material=chestIron; band.isPickable=false;
+  }
+  const rim=(n,w,d,x,z)=>{const b=chestPart(n,w,0.035,d,x,0.855,z,chestIron);b.isPickable=false;return b;};
+  rim('p_chestSeam',2.56,0.05,CX,CZ+0.395);
+  rim('p_chestRimB',2.56,0.05,CX,CZ-0.395);
+  rim('p_chestRimL',0.05,0.86,CX-1.255,CZ);
+  rim('p_chestRimR',0.05,0.86,CX+1.255,CZ);
+
+  // what is folded inside
+  const linenM=mat('p_linenM'); linenM.diffuseColor=new BABYLON.Color3(0.62,0.58,0.48);
+  const linenB=mat('p_linenBM'); linenB.diffuseColor=new BABYLON.Color3(0.46,0.43,0.36);
+  const paperOld=mat('p_paperOldM'); paperOld.diffuseColor=new BABYLON.Color3(0.68,0.62,0.48);
+  const leatherOld=mat('p_leatherOldM'); leatherOld.diffuseColor=new BABYLON.Color3(0.26,0.17,0.11);
+  const brassOld=mat('p_brassOldM'); brassOld.diffuseColor=new BABYLON.Color3(0.42,0.34,0.16); brassOld.specularColor=new BABYLON.Color3(0.4,0.34,0.18);
+  const dollM=mat('p_dollM'); dollM.diffuseColor=new BABYLON.Color3(0.55,0.44,0.30);
+  const cGlass=mat('p_chestGlassM'); cGlass.diffuseColor=new BABYLON.Color3(0.30,0.32,0.30); cGlass.alpha=0.45; cGlass.specularColor=new BABYLON.Color3(0.5,0.55,0.5);
+  const cFill=emitM('p_chestFillM',0.34,0.06,0.05,0.12); cFill.alpha=0.72;
+
+  const quilt=chestPart('p_chestStuff',1.05,0.09,0.54,CX-0.45,0.105,CZ,linenM); quilt.rotation.y=0.03;
+  const quilt2=chestPart('p_chestQuilt2',1.00,0.09,0.50,CX-0.45,0.195,CZ,linenB); quilt2.rotation.y=-0.05; quilt2.isPickable=false;
+  const letters=chestPart('p_chestLetters',0.30,0.10,0.22,CX+0.42,0.11,CZ-0.12,paperOld); letters.rotation.y=-0.12; letters.isPickable=false;
+  const thread=BABYLON.MeshBuilder.CreateTorus('p_chestThread',{diameter:0.10,thickness:0.008,tessellation:10},scene);
+  thread.position.set(CX+0.42,0.163,CZ-0.12); thread.rotation.x=Math.PI/2; thread.scaling.set(3,1.5,1); thread.material=chestIron; thread.isPickable=false;
+  const tin=BABYLON.MeshBuilder.CreateCylinder('p_chestTin',{diameter:0.17,height:0.11,tessellation:12},scene);
+  tin.position.set(CX+0.72,0.115,CZ+0.14); tin.material=brassOld; tin.isPickable=false;
+  const shoe=chestPart('p_chestShoe',0.22,0.075,0.10,CX+0.55,0.10,CZ+0.25,leatherOld); shoe.rotation.y=0.22; shoe.isPickable=false;
+  const toe=BABYLON.MeshBuilder.CreateSphere('p_chestShoeToe',{diameter:0.105,segments:8},scene);
+  toe.position.set(CX+0.44,0.10,CZ+0.26); toe.scaling.set(1,0.8,0.9); toe.material=leatherOld; toe.isPickable=false;
+  const dollBody=BABYLON.MeshBuilder.CreateCylinder('p_chestDoll',{diameterTop:0.05,diameterBottom:0.07,height:0.14,tessellation:8},scene);
+  dollBody.position.set(CX+0.10,0.13,CZ+0.23); dollBody.material=dollM; dollBody.isPickable=false;
+  const dollHead=BABYLON.MeshBuilder.CreateSphere('p_chestDollHead',{diameter:0.075,segments:8},scene);
+  dollHead.position.set(CX+0.10,0.215,CZ+0.23); dollHead.material=dollM; dollHead.isPickable=false;
+  for(let i=0;i<3;i++){
+    const st=BABYLON.MeshBuilder.CreateCylinder('p_chestStem'+i,{diameter:0.006,height:0.16,tessellation:4},scene);
+    st.position.set(CX+0.26+i*0.05,0.14,CZ+0.26); st.rotation.z=0.30-i*0.22; st.material=railM; st.isPickable=false;
+    const bl=BABYLON.MeshBuilder.CreateSphere('p_chestBloom'+i,{diameter:0.036,segments:6},scene);
+    bl.position.set(CX+0.26+i*0.05+(0.30-i*0.22)*0.07,0.222,CZ+0.26); bl.material=herbM; bl.isPickable=false;
+  }
+  const sjar=BABYLON.MeshBuilder.CreateCylinder('p_chestJar',{diameter:0.09,height:0.15,tessellation:10},scene);
+  sjar.position.set(CX-0.95,0.135,CZ-0.18); sjar.material=cGlass; sjar.isPickable=false;
+  const sjl=BABYLON.MeshBuilder.CreateCylinder('p_chestJarFill',{diameter:0.078,height:0.10,tessellation:10},scene);
+  sjl.position.set(CX-0.95,0.115,CZ-0.18); sjl.material=cFill; sjl.isPickable=false;
+
+  // the hinged lid
+  const lidHinge=new BABYLON.TransformNode('p_chestHinge',scene);
+  lidHinge.position.set(CX,0.86,CZ-0.40);
+  const lid=BABYLON.MeshBuilder.CreateBox('p_chestLid',{width:2.54,height:0.12,depth:0.86},scene);
+  lid.parent=lidHinge; lid.position.set(0,0.06,0.43); lid.material=woodM;
+  for(const bx of [-0.78,0.78]){
+    const lb=BABYLON.MeshBuilder.CreateBox('p_chestLidBand'+(bx<0?'L':'R'),{width:0.09,height:0.13,depth:0.87},scene);
+    lb.parent=lidHinge; lb.position.set(bx,0.06,0.43); lb.material=chestIron; lb.isPickable=false;
+  }
+  const clasp=BABYLON.MeshBuilder.CreateBox('p_chestClasp',{width:0.14,height:0.20,depth:0.03},scene);
+  clasp.parent=lidHinge; clasp.position.set(0,0.0,0.87); clasp.material=chestIron; clasp.isPickable=false;
+  for(const bx of [-0.9,0.9]){
+    const hg=BABYLON.MeshBuilder.CreateCylinder('p_chestHingeB'+(bx<0?'L':'R'),{diameter:0.06,height:0.18,tessellation:8},scene);
+    hg.parent=lidHinge; hg.position.set(bx,0,0); hg.rotation.z=Math.PI/2; hg.material=chestIron; hg.isPickable=false;
+  }
+  // an unpainted pick face across the opening, so clicking anywhere inside the
+  // open chest reads what is in it
+  const inside=BABYLON.MeshBuilder.CreateBox('p_chestInside',{width:2.4,height:0.02,depth:0.68},scene);
+  inside.position.set(CX,0.80,CZ); inside.visibility=0; inside.material=linenM;
+  interactables.set('p_chestLid','p_chestLid');
+  interactables.set('p_chest','p_chestLid');
+  interactables.set('p_chestInside','helgaChest');
+  LIDS['p_chestLid']={hinge:lidHinge,open:false,angle:1.95};
+
+  // A small round table at the chest's left end, carrying the crystal ball and
+  // the bottles that used to sit on the lid.
+  const TX=1.28, TZ=1.0;
+  const seat=BABYLON.MeshBuilder.CreateCylinder('p_tableTop',{diameter:0.62,height:0.06,tessellation:16},scene);
+  seat.position.set(TX,0.49,TZ); seat.material=woodM; seat.isPickable=false;
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3+0.5;
+    const leg=BABYLON.MeshBuilder.CreateCylinder('p_tableLeg'+i,{diameterTop:0.045,diameterBottom:0.055,height:0.47,tessellation:8},scene);
+    leg.position.set(TX+Math.cos(a)*0.22,0.235,TZ+Math.sin(a)*0.22); leg.material=woodM; leg.isPickable=false;
+  }
 
   // Burlap sacks slumped against the north-west corner, tied at the neck.
   const burlapTex=new BABYLON.DynamicTexture('p_burlapTex',{width:128,height:128},scene,false),bc=burlapTex.getContext();
@@ -166,14 +250,14 @@ function buildPantry(){
 
   // Green glow
   const glowM=emitM('p_glowM',0.1,0.5,0.2,0.4); glowM.alpha=0.5;
-  const glow=BABYLON.MeshBuilder.CreateSphere('p_glow',{diameter:0.15,segments:8},scene); glow.position.set(W/2-2,1.15,0.8); glow.material=glowM;
+  const glow=BABYLON.MeshBuilder.CreateSphere('p_glow',{diameter:0.15,segments:8},scene); glow.position.set(1.28,0.60,1.0); glow.material=glowM;
 
   // Lights
   const ambient=new BABYLON.HemisphericLight('p_amb',new BABYLON.Vector3(0,1,0),scene);
   ambient.intensity=0.3; ambient.diffuse=new BABYLON.Color3(0.25,0.3,0.35); ambient.groundColor=new BABYLON.Color3(0.1,0.08,0.05);
   const winLight=new BABYLON.PointLight('p_wL',new BABYLON.Vector3(-W/2+1,2,0),scene);
   winLight.diffuse=new BABYLON.Color3(0.2,0.3,0.5); winLight.intensity=0.8; winLight.range=10;
-  const glowLight=new BABYLON.PointLight('p_gL',new BABYLON.Vector3(W/2-2,1.2,0.8),scene);
+  const glowLight=new BABYLON.PointLight('p_gL',new BABYLON.Vector3(1.28,0.66,1.0),scene);
   glowLight.diffuse=new BABYLON.Color3(0.1,0.5,0.2); glowLight.intensity=0.6; glowLight.range=5;
 
   let ft=0;
@@ -430,8 +514,9 @@ function buildPantry(){
 
   // Potions left out on the chest, and a crate of them on the floor by the door.
   const pC=[liqM.amber,liqM.green,liqM.violet,liqM.bile];
+  const potSpot=[[0.135,0.135],[-0.135,0.135],[-0.135,-0.135],[0.135,-0.135]];
   for(let i=0;i<4;i++){
-    potionBottle('p_potChest'+i,2.35+i*0.42,1.00,1.02,{h:0.22,d:0.085,liq:pC[i],face:'z+',wax:(i===1)});
+    potionBottle('p_potChest'+i,TX+potSpot[i][0],0.52,TZ+potSpot[i][1],{h:0.22,d:0.085,liq:pC[i],face:'z+',wax:(i===1)});
   }
   const caseM=pbr('p_caseM',TEX.darkwood_d,TEX.darkwood_n,2,2,new BABYLON.Color3(0.34,0.24,0.12));
   const caseBase=BABYLON.MeshBuilder.CreateBox('p_potCase',{width:0.56,height:0.04,depth:0.40},scene);
@@ -480,7 +565,7 @@ function buildPantry(){
   rabbitFoot('p_foot5',-4.82,LY[0],-3.34,4.1,-0.07,true);
   rabbitFoot('p_foot6',-4.82,LY[0],-2.08,1.6,0.11,false);
   rabbitFoot('p_foot7',-3.20,1.75,-3.66,2.6,0.05,false);
-  rabbitFoot('p_foot8',2.98,1.00,1.02,1.1,0.0,true);
+  rabbitFoot('p_foot8',1.02,0.0,1.34,1.1,0.0,true);
 
 }
 

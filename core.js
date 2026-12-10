@@ -161,6 +161,7 @@ function emitM(name,r,g,b,ei=0.8){ const m=mat(name); m.diffuseColor=new BABYLON
 // Doors that behave like doors: real wall openings, framed hinged panels with
 // knobs that swing open on click. Windows: framed night glass with a cold glow.
 let DOORS = {};   // mesh name -> {hinge, open}
+let LIDS  = {};   // mesh name -> {hinge, open, angle}  chests and boxes that lift
 
 function cloneWallMat(base, name, wRatio, hRatio){
   const m = base.clone(name);
@@ -269,6 +270,20 @@ function swingDoor(d, target){
     d.hinge.rotation.y=1.9*(1-Math.pow(1-k,3));
     if(target&&k>0.55&&!walked){walked=true;setTimeout(()=>{if(!state.activeModal)transitionToRoom(target)},60);}
     if(k>=1)scene.onBeforeRenderObservable.remove(obs);
+  });
+}
+
+// A lid: lifts back on its hinge, and the things inside are their own click.
+function swingLid(L){
+  const target = L.open ? -L.angle : 0;
+  if(window.SFX && SFX.doorCreak) SFX.doorCreak();
+  if(new URLSearchParams(location.search).has('qa')){ L.hinge.rotation.x = target; return; }
+  const from = L.hinge.rotation.x, t0 = performance.now(), T = 700;
+  const obs = scene.onBeforeRenderObservable.add(()=>{
+    const k = Math.min(1,(performance.now()-t0)/T);
+    const e = 1 - Math.pow(1-k,3);
+    L.hinge.rotation.x = from + (target-from)*e;
+    if(k>=1) scene.onBeforeRenderObservable.remove(obs);
   });
 }
 
@@ -663,7 +678,7 @@ function transitionToRoom(roomId){
   try {
     if(scene) scene.dispose();
     interactables = new Map();
-    DOORS = {};
+    DOORS = {}; LIDS = {};
     scene = new BABYLON.Scene(engine);
     scene.clearColor = new BABYLON.Color4(0.04,0.08,0.12,1);
     scene.fogMode    = BABYLON.Scene.FOGMODE_EXP2;
@@ -802,6 +817,11 @@ function handleInteract(key){
     if(typeof applyRoomLight === 'function') applyRoomLight(rm, state.lightsOn[rm]);
     if(window.SFX) SFX.click();
     showToast(state.lightsOn[rm] ? '💡 The light hums on.' : 'The bulb clicks off.');
+    return;
+  }
+  // A chest lid lifts when you click it; what is inside is a separate click.
+  if(LIDS[key]){
+    const L=LIDS[key]; L.open=!L.open; swingLid(L);
     return;
   }
   if(key.startsWith('door_')){

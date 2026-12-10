@@ -19,6 +19,7 @@ Object.assign(ITEMS,{
   dollhouse:  { name:'The Dollhouse',     icon:'🏠', collectible:false, desc:'A perfect miniature of the house, down to the stairs. In the tiny library, a shelf is built at the wrong angle on purpose. You count the windows against the real thing. It has one more than it should.' },
   workbench:{ name:'Kitchen Workbench',  icon:'\ud83e\uded0', collectible:false, desc:'Flour worked into the grain of the wood, and older stains beneath it. Whoever kneads here rolls their sleeves down, not up. The rolling pin is worn thin in the middle, as if it is used for something narrower than dough.' },
   stonesink:{ name:'Stone Wash-Trough',  icon:'\ud83e\udeb3', collectible:false, desc:'A stone trough scrubbed pale grey. The jug beside it is full, though the well has been dry for a hundred years. The trough drains somewhere, and the pipe it drains into connects to nothing you could find on any plan of this house.' },
+  helgaChest:{ name:"Helga's Chest", icon:'\u{1F9F0}', collectible:false, desc:'Folded linen, refolded so often the creases have gone soft. A child\'s shoe, the left one, kept without the right. A tin of buttons. A carved figure worn smooth at the face. Letters tied with black thread, addressed in her own hand to people who are not here to read them. All of it dry, all of it kept.' },
   kettle:{ name:'Copper Kettle',  icon:'\u2668', collectible:false, desc:'It has hung at the arch since before the range went cold. It is warm. Nothing below it is lit, and nothing in this kitchen boils, and it is warm.' },
   bathtub:{ name:'Clawfoot Bathtub',  icon:'\ud83e\udee1', collectible:false, desc:'Cast iron under chipped enamel, four brass claws curled on the tiles. The water has been sitting a very long time. It does not ripple when you breathe on it, and the room is cold enough to see why nobody ever emptied it.' },
   hightank:{ name:'High-Tank Toilet',  icon:'\ud83e\udea0', collectible:false, desc:'A cracked mahogany seat and a cistern mounted high on the wall, the way they built them when the house was young. The pull chain ends in a brass ring, patient. Something in the pipes suggests the water goes somewhere it should not.' },
@@ -537,4 +538,175 @@ function makeRoomSwitch(room, x, y, z, ry){
   interactables.set('sw_lever_' + room, 'lightswitch_' + room);
   // a revisit keeps the light you switched on
   if(state.lightsOn && state.lightsOn[room]) applyRoomLight(room, true);
+}
+
+// ── WINDOWS THAT ARE WINDOWS ─────────────────────────────────────────────────
+// The old windows were a flat translucent plane with an emissive tint, which
+// read as a glowing blue panel on the wall rather than a way out. These are
+// dark glass with rain running down it and the woods beyond, plus real bars.
+function glassTex(key, w, h, seed){
+  const tex = new BABYLON.DynamicTexture(key, {width:w, height:h}, scene, false);
+  const c = tex.getContext();
+  let rs = seed || 7;
+  const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
+
+  // night sky, brighter at the top so the pane reads as open air
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#20334f'); sky.addColorStop(0.42, '#13203a'); sky.addColorStop(0.72, '#0b1220'); sky.addColorStop(1, '#070a12');
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+
+  // the moon, with a halo wide enough to light the whole pane
+  const mx = w * 0.68, my = h * 0.22, mr = Math.min(w, h) * 0.105;
+  const halo = c.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * 0.92);
+  halo.addColorStop(0, 'rgba(210,226,248,0.72)');
+  halo.addColorStop(0.16, 'rgba(170,194,226,0.40)');
+  halo.addColorStop(0.42, 'rgba(130,158,198,0.20)');
+  halo.addColorStop(0.72, 'rgba(104,132,176,0.09)');
+  halo.addColorStop(1, 'rgba(104,132,176,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(240,246,255,0.95)';
+  c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(190,204,226,0.35)';
+  c.beginPath(); c.arc(mx - mr * 0.25, my - mr * 0.2, mr * 0.30, 0, Math.PI * 2); c.fill();
+
+  // cloud banding across the moon
+  for (let cl = 0; cl < 7; cl++) {
+    const cy = my + (rnd() - 0.3) * h * 0.26;
+    c.fillStyle = 'rgba(24,34,52,' + (0.18 + rnd() * 0.26) + ')';
+    c.beginPath(); c.ellipse(rnd() * w, cy, w * (0.16 + rnd() * 0.26), h * (0.02 + rnd() * 0.035), 0, 0, Math.PI * 2); c.fill();
+  }
+
+  // treeline and bare branches outside
+  c.fillStyle = 'rgba(3,5,9,0.94)';
+  c.beginPath(); c.moveTo(0, h);
+  let tx = 0;
+  while (tx < w) { tx += w * (0.04 + rnd() * 0.07); c.lineTo(tx, h * (0.80 + rnd() * 0.13)); }
+  c.lineTo(w, h); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(3,5,9,0.92)';
+  for (let b = 0; b < 9; b++) {
+    let bx = rnd() * w, by = h * (0.92 + rnd() * 0.08);
+    c.lineWidth = 1.0 + rnd() * 3.0;
+    c.beginPath(); c.moveTo(bx, by);
+    for (let s2 = 0; s2 < 7; s2++) { bx += (rnd() - 0.5) * w * 0.20; by -= h * (0.05 + rnd() * 0.10); c.lineTo(bx, by); }
+    c.stroke();
+  }
+
+  // rain on the glass
+  for (let i = 0; i < 210; i++) {
+    const rx = rnd() * w, ry = rnd() * h, len = h * (0.015 + rnd() * 0.085);
+    c.strokeStyle = 'rgba(196,218,244,' + (0.05 + rnd() * 0.13) + ')';
+    c.lineWidth = 0.5 + rnd() * 1.2;
+    c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + (rnd() - 0.5) * 2.5, ry + len); c.stroke();
+  }
+  for (let i = 0; i < 90; i++) {
+    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.6;
+    c.fillStyle = 'rgba(198,220,244,' + (0.05 + rnd() * 0.16) + ')';
+    c.beginPath(); c.ellipse(dx, dy, r, r * 1.6, 0, 0, Math.PI * 2); c.fill();
+  }
+
+  // the room reflected in the pane, so it reads as glass and not a hole
+  const sheen = c.createLinearGradient(0, h, w, 0);
+  sheen.addColorStop(0, 'rgba(150,150,150,0)');
+  sheen.addColorStop(0.46, 'rgba(150,160,175,0.05)');
+  sheen.addColorStop(0.52, 'rgba(160,172,190,0.12)');
+  sheen.addColorStop(0.58, 'rgba(150,160,175,0.04)');
+  sheen.addColorStop(1, 'rgba(150,150,150,0)');
+  c.fillStyle = sheen; c.fillRect(0, 0, w, h);
+
+  const eg = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.30, w/2, h/2, Math.max(w,h) * 0.68);
+  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(6,9,14,0.55)');
+  c.fillStyle = eg; c.fillRect(0, 0, w, h);
+  tex.update();
+  return tex;
+}
+
+function glassMat(key, texKey, w, h, seed, glow){
+  const m = mat(key);
+  m.diffuseTexture = glassTex(texKey, w, h, seed);
+  m.emissiveTexture = m.diffuseTexture;
+  const g = (glow === undefined) ? 0.46 : glow;
+  m.emissiveColor = new BABYLON.Color3(g * 0.92, g * 0.98, g * 1.10);
+  m.specularColor = new BABYLON.Color3(0.12, 0.13, 0.16);
+  m.specularPower = 110;
+  m.backFaceCulling = false;
+  m.alpha = 1;
+  return m;
+}
+
+function makeWindow(name, x, y, z, rotY, w, h, opts){
+  opts = opts || {};
+  const root = new BABYLON.TransformNode(name + '_root', scene);
+  root.position.set(x, y, z);
+  root.rotation.y = rotY || 0;
+
+  // the wall planes cannot be cut, so the opening is built out into the room:
+  // a dark reveal tunnel, an architrave around its face, and a projecting sill.
+  const DEEP = opts.deep || 0.13;
+  const jm = mat(name + '_jambM');
+  jm.diffuseColor = new BABYLON.Color3(0.115, 0.088, 0.058);
+  const tm = mat(name + '_trimM');
+  tm.diffuseColor = new BABYLON.Color3(0.205, 0.150, 0.095);
+  tm.specularColor = new BABYLON.Color3(0.05, 0.04, 0.03);
+  const barM = mat(name + '_barM');
+  barM.diffuseColor = new BABYLON.Color3(0.145, 0.100, 0.062);
+
+  const glass = BABYLON.MeshBuilder.CreatePlane(name + '_glass', {width:w, height:h}, scene);
+  glass.parent = root; glass.position.z = 0.012;
+  glass.material = glassMat(name + '_glassM', name + '_glassTex',
+    opts.tw || 320, opts.th || 400, opts.seed || 11,
+    opts.glow === undefined ? 0.52 : opts.glow);
+
+  const cols = opts.cols || 2, rows = opts.rows || 3;
+  const bt = 0.034;
+  for (let i = 1; i < cols; i++) {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_bv' + i, {width:bt, height:h, depth:0.038}, scene);
+    b.parent = root; b.position.set(-w/2 + (w/cols)*i, 0, 0.042); b.material = barM;
+  }
+  for (let j = 1; j < rows; j++) {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_bh' + j, {width:w, height:bt, depth:0.038}, scene);
+    b.parent = root; b.position.set(0, -h/2 + (h/rows)*j, 0.042); b.material = barM;
+  }
+
+  const t = 0.038;
+  const jamb = (nm, ww, hh, px, py) => {
+    const b = BABYLON.MeshBuilder.CreateBox(nm, {width:ww, height:hh, depth:DEEP}, scene);
+    b.parent = root; b.position.set(px, py, 0.012 + DEEP/2); b.material = jm; return b;
+  };
+  jamb(name+'_jambL', t, h + t*2, -w/2 - t/2, 0);
+  jamb(name+'_jambR', t, h + t*2,  w/2 + t/2, 0);
+  jamb(name+'_jambT', w + t*2, t, 0,  h/2 + t/2);
+  jamb(name+'_jambB', w + t*2, t, 0, -h/2 - t/2);
+
+  const A = 0.075, fz = 0.012 + DEEP + 0.025;
+  const arch = (nm, ww, hh, px, py) => {
+    const b = BABYLON.MeshBuilder.CreateBox(nm, {width:ww, height:hh, depth:0.05}, scene);
+    b.parent = root; b.position.set(px, py, fz); b.material = tm; return b;
+  };
+  arch(name+'_archL', A, h + t*2 + A*2, -w/2 - t - A/2, 0);
+  arch(name+'_archR', A, h + t*2 + A*2,  w/2 + t + A/2, 0);
+  arch(name+'_archT', w + t*2 + A*2, A, 0,  h/2 + t + A/2);
+
+  const sill = BABYLON.MeshBuilder.CreateBox(name + '_sill', {width:w + t*2 + A*2 + 0.12, height:0.055, depth:0.24}, scene);
+  sill.parent = root; sill.position.set(0, -h/2 - t - 0.022, fz + 0.09); sill.material = tm;
+  return root;
+}
+
+function makeGlazing(name, x, y, z, rotY, w, h, cols, rows, colour){
+  const bm = mat(name + '_barM');
+  const cc = colour || [0.10, 0.07, 0.045];
+  bm.diffuseColor = new BABYLON.Color3(cc[0], cc[1], cc[2]);
+  const root = new BABYLON.TransformNode(name + '_root', scene);
+  root.position.set(x, y, z); root.rotation.y = rotY || 0;
+  const thick = 0.038, depth = 0.055;
+  for (let i = 1; i < cols; i++) {
+    const bx = -w/2 + (w/cols) * i;
+    const bar = BABYLON.MeshBuilder.CreateBox(name + '_v' + i, {width:thick, height:h, depth:depth}, scene);
+    bar.parent = root; bar.position.set(bx, 0, 0.025); bar.material = bm;
+  }
+  for (let j = 1; j < rows; j++) {
+    const by = -h/2 + (h/rows) * j;
+    const bar = BABYLON.MeshBuilder.CreateBox(name + '_h' + j, {width:w, height:thick, depth:depth}, scene);
+    bar.parent = root; bar.position.set(0, by, 0.025); bar.material = bm;
+  }
+  return root;
 }

@@ -20,7 +20,7 @@ const ITEMS = {
   raven:     { name:'The Raven',         icon:'🦅', collectible:false, desc:'It watches you. It has watched everyone who has entered this room. It does not blink.' },
   helga_portrait:{ name:'Portrait of the Lady', icon:'🖼️', collectible:false, desc:'She is young here. Younger than the house. The white in her hair was already there when this was painted. The cat on her shoulders looks at you. Nothing else in the frame does.' },
   helga_apparition:{ name:'Helga', icon:'🕯️', collectible:false, desc:'She is mid-scream and no sound comes out. Her hands are black to the knuckle, the hands of someone who has worked this house for two hundred years. The candle has not burned down. She is closer than she was.' },
-  helga_cat:{ name:'The Cat', icon:'🐈‍⬛', collectible:false, desc:'Green eyes, older than the cat wearing them. It looks at you the way she does. By the time you blink it is already somewhere else in the house.' },
+  helga_cat:{ name:'Hans', icon:'\u{1F409}\u{2B1B}', collectible:false, desc:'Green eyes, older than the cat wearing them. Hans looks at you the way she does. By the time you blink, he is already somewhere else in the house.' },
   portrait:  { name:'Family Portrait',    icon:'🖼️', collectible:false, desc:'Four figures. Three look outward. One — the smallest — faces the wall. The paint is old. The posture is not.' },
   mirror:    { name:'Standing Mirror',    icon:'🪞', collectible:false, desc:"Your reflection is a half-second slow. It catches up when you stop moving. When you look away, it doesn't." },
   clock:     { name:'Grandfather Clock',  icon:'🕰️', collectible:false, desc:'Stopped at 3:17. The pendulum is still. But you heard it tick when you entered the room.' },
@@ -38,9 +38,42 @@ const ITEMS = {
   attic_box: { name:'Storage Box',       icon:'📦', collectible:false, desc:'Dusty, unlabelled. Something shifts inside when you tilt it. You decide not to tilt it.' },
   locked_door:{ name:'The Basement Door', icon:'🔒', collectible:false, desc:'Heavy oak, bound in iron. The keyhole is shaped like a crescent moon. It does not rattle. It does not want to.' },
   secretshelf:{ name:'The Whispering Shelf', icon:'📖', collectible:false, desc:'Every book here is named, not titled. The shelf hums, very faintly, like paper about to speak.' },
+  windowlamp:{ name:'The Porch Lamp', icon:'🏮', collectible:false, desc:'Lit before you arrived. There is no switch on this side of the door, and it has not gone out once while you have been standing here.' },
+  helga_final:{ name:'Helga', icon:'🕯️', collectible:false, desc:'She is not screaming now. She is standing where the light does not reach, and she has been waiting long enough that she no longer looks impatient. The house was never the thing keeping her here.' },
+  // ─── HER HISTORY, IN PIECES ─────────────────────────────────────────────────
+  // Eight things left around the house that add up to who she is. Each one is
+  // found in the order the house is walked, so the story arrives in sequence.
+  village_letter: { name:'The Returned Letter', icon:'✉️', collectible:false, desc:'Unopened, and sent back. The address on the front is this house. Across the corner, in another hand: "We do not need her kind here." The postmark is sixty-one years old.' },
+  photographs: { name:'The Photographs', icon:'🖼️', collectible:false, desc:'Nine frames in a row. The same four people in each, taken years apart. They get older. She does not. The last three frames are empty.' },
+  remedy_ledger: { name:'The Remedy Ledger', icon:'📒', collectible:false, desc:'What she made, and who it went to. Fevers, a birth, a bad winter. Beside each name, the payment: refused, refused, left on the step, refused. Her handwriting stays level the whole way down.' },
+  memorial_jars: { name:'The Memorial Jars', icon:'🫙', collectible:false, desc:'Shelf after shelf, and not one of them holds food. Each jar has something small in it, a button or a lock of hair or a pressed flower, and a label with a name and two dates. The oldest labels have gone brown.' },
+  book_of_names: { name:'The Book of Names', icon:'📖', collectible:false, desc:'One page for each person she has outlived. A name, the year they came into this house, and one line about them. Four hundred and six pages. The next one is ruled and blank.' },
+  unsent_letters: { name:'The Unsent Letters', icon:'📜', collectible:false, desc:'Bundled by decade and tied with string. Every envelope is addressed and sealed and not one has a stamp. The top bundle is from last winter. It is addressed to a name in the Book of Names.' },
+  hans_bowl: { name:"Hans's Bowl", icon:'🥣', collectible:false, desc:'A shallow bowl of water and a cushion worn flat in the middle. Scratched into the stone beside it, in her hand: "He does not get older. I have checked every year since 1809."' },
+  carved_names: { name:'The Names in the Wall', icon:'🕯️', collectible:false, desc:'Cut into the brick, a name for each of them, in the order they went. Candles at the foot of the wall, burned down and replaced many times over. There is no grave here and no door here. She has not tried to bring any of them back.' },
+
 };
 
-const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{} };
+const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageOpen:false, basementUnlocked:false, helgaSeen:false, kJarDropped:false, lBookDropped:false, lightsOn:{}, roomsVisited:{}, atticOpen:false };
+
+// ─── THE ATTIC STAYS SHUT ────────────────────────────────────────────────────
+// Mel's storyline: you go through every room in the house, and only then does
+// the door at the top of the stairs open and let you up to meet Helga.
+const ATTIC_ROOMS = ['entrance','living','kitchen','pantry','landing','library','bathroom','basement'];
+function atticUnlocked(){
+  if(state.atticOpen) return true;
+  return ATTIC_ROOMS.every(r => state.roomsVisited[r]);
+}
+
+// Review bypass, so the house can be inspected without touring it first:
+//   ?unlock=1  opens the attic from the start and remembers it on this device
+//   ?unlock=0  puts the lock back
+try {
+  const q = new URLSearchParams(location.search);
+  if (q.get('unlock') === '1') localStorage.setItem('hex_atticOpen', '1');
+  if (q.get('unlock') === '0') localStorage.removeItem('hex_atticOpen');
+  if (localStorage.getItem('hex_atticOpen') === '1') state.atticOpen = true;
+} catch (e) {}
 const $ = id => document.getElementById(id);
 
 // ─── LOADING ──────────────────────────────────────────────────────────────────
@@ -128,6 +161,7 @@ function emitM(name,r,g,b,ei=0.8){ const m=mat(name); m.diffuseColor=new BABYLON
 // Doors that behave like doors: real wall openings, framed hinged panels with
 // knobs that swing open on click. Windows: framed night glass with a cold glow.
 let DOORS = {};   // mesh name -> {hinge, open}
+let LIDS  = {};   // mesh name -> {hinge, open, angle}  chests and boxes that lift
 
 function cloneWallMat(base, name, wRatio, hRatio){
   const m = base.clone(name);
@@ -163,6 +197,28 @@ function doorwayWall(baseName, wallW, wallH, wx, wz, rotY, baseMat, doors){
     m.material=cloneWallMat(baseMat,baseName+'_seg'+i+'_m',(c1-c0)/wallW,sh/wallH);
   });
   return node;
+}
+
+// A floor slab cut around a stairwell. Every piece carries its own texture
+// scaling so the texel density stays constant across the seams; sharing one
+// material across pieces of different sizes is what produced the grey bands.
+function floorPiece(name, w, d, cx, cz, baseM, ru, rv){
+  const g = BABYLON.MeshBuilder.CreateGround(name, {width:w, height:d, subdivisions:2}, scene);
+  const m = baseM.clone(name+'_m');
+  if (baseM.diffuseTexture) {
+    const t = baseM.diffuseTexture.clone();
+    t.uScale = w * ru; t.vScale = d * rv;
+    m.diffuseTexture = t;
+  }
+  if (baseM.bumpTexture) {
+    const b = baseM.bumpTexture.clone();
+    b.uScale = w * ru; b.vScale = d * rv;
+    m.bumpTexture = b;
+  }
+  g.material = m;
+  g.position.set(cx, 0, cz);
+  g.receiveShadows = true;
+  return g;
 }
 
 // The door itself: jambs, lintel, a hinged panel with inset faces and a knob.
@@ -217,6 +273,20 @@ function swingDoor(d, target){
   });
 }
 
+// A lid: lifts back on its hinge, and the things inside are their own click.
+function swingLid(L){
+  const target = L.open ? -L.angle : 0;
+  if(window.SFX && SFX.doorCreak) SFX.doorCreak();
+  if(new URLSearchParams(location.search).has('qa')){ L.hinge.rotation.x = target; return; }
+  const from = L.hinge.rotation.x, t0 = performance.now(), T = 700;
+  const obs = scene.onBeforeRenderObservable.add(()=>{
+    const k = Math.min(1,(performance.now()-t0)/T);
+    const e = 1 - Math.pow(1-k,3);
+    L.hinge.rotation.x = from + (target-from)*e;
+    if(k>=1) scene.onBeforeRenderObservable.remove(obs);
+  });
+}
+
 // A window: frame, muntins, night glass, and a faint cold glow inside.
 function makeWindow(name, x, y, z, rotY, ww=1.1, wh=1.7){
   const node=new BABYLON.TransformNode(name+'_wn',scene);
@@ -266,7 +336,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,-rise*(i+1),run*(steps-i-0.5)+0.15); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,run*(steps-i-1)+0.15); r.material=stM;
+      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,run*(steps-i-1)+0.15); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.06,depth:0.3},scene);
     L.parent=node; L.position.set(0,0.03,run*steps+0.2); L.material=stM;   // threshold where the floor ends
@@ -286,7 +356,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,-rise*(i+1),-(run*(i+0.5))-0.06); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,-(run*(i+1))-0.045); r.material=stM;
+      r.parent=node; r.position.set(0,-rise*(i+1)-rise/2,-(run*(i+1))-0.045); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.06,depth:0.32},scene);
     L.parent=node; L.position.set(0,0.03,-0.16); L.material=stM;
@@ -310,7 +380,7 @@ function makeStairs(name, wx, wz, rotY, opts={}){
       t.parent=node; t.position.set(0,rise*(i+1),run*(steps-i-0.5)+0.35); t.material=stM;
       interactables.set(t.name,clickKey);
       const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
-      r.parent=node; r.position.set(0,rise*(i+1)-rise/2,run*(steps-i-1)+0.35); r.material=stM;
+      r.parent=node; r.position.set(0,rise*(i+1)-rise/2,run*(steps-i-1)+0.35); r.material=stM; interactables.set(r.name,clickKey);
     }
     const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.07,depth:0.4},scene);
     L.parent=node; L.position.set(0,rise*steps+0.035,0.15); L.material=stM;
@@ -447,6 +517,154 @@ function recentreView(){
 
 // ─── TRANSITION ──────────────────────────────────────────────────────────────
 let isTransitioning = false;
+
+// ─── WALKING, IN EVERY ROOM ──────────────────────────────────────────────────
+// Rooms used to pin the camera to one spot and only let you look around. The
+// house is walkable everywhere now, on WASD or the arrows and on the phone with
+// the same stick as the yard. Each room declares its own floor rectangle in the
+// registry, plus any openings it would otherwise let you walk over.
+const walkKeys = Object.create(null);
+const walkStick = { x: 0, y: 0, active: false, id: null };
+let walkPadEl = null, walkKnobEl = null, walkKeysBound = false;
+
+function bindWalkKeys(){
+  if (walkKeysBound) return;
+  walkKeysBound = true;
+  window.addEventListener('keydown', e => { walkKeys[String(e.key).toLowerCase()] = true; }, {passive:true});
+  window.addEventListener('keyup',   e => { walkKeys[String(e.key).toLowerCase()] = false; }, {passive:true});
+}
+
+function removeWalkStick(){
+  if (walkPadEl && walkPadEl.parentNode) walkPadEl.parentNode.removeChild(walkPadEl);
+  walkPadEl = null; walkKnobEl = null;
+  walkStick.active = false; walkStick.id = null; walkStick.x = 0; walkStick.y = 0;
+  for (const k in walkKeys) delete walkKeys[k];
+}
+
+function buildWalkStick(){
+  if (walkPadEl) return;
+  const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+  if (!isTouch) return;
+  walkPadEl = document.createElement('div');
+  walkPadEl.id = 'walk-stick';
+  walkPadEl.style.cssText = [
+    'position:fixed', 'left:18px', 'bottom:calc(18px + env(safe-area-inset-bottom))',
+    'width:118px', 'height:118px', 'border-radius:50%',
+    'background:rgba(18,16,13,0.38)', 'border:2px solid rgba(214,190,150,0.38)',
+    'z-index:9998', 'touch-action:none', 'user-select:none', '-webkit-user-select:none',
+    '-webkit-tap-highlight-color:transparent',
+    'display:flex', 'align-items:center', 'justify-content:center'
+  ].join(';');
+  walkKnobEl = document.createElement('div');
+  walkKnobEl.style.cssText = [
+    'width:54px', 'height:54px', 'border-radius:50%',
+    'background:rgba(224,200,160,0.55)', 'border:2px solid rgba(242,222,184,0.70)',
+    'pointer-events:none'
+  ].join(';');
+  walkPadEl.appendChild(walkKnobEl);
+  document.body.appendChild(walkPadEl);
+
+  const R = 40;
+  const setFrom = (cx, cy) => {
+    const r = walkPadEl.getBoundingClientRect();
+    let dx = cx - (r.left + r.width/2);
+    let dy = cy - (r.top + r.height/2);
+    const d = Math.hypot(dx, dy);
+    if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+    walkStick.x = dx / R;
+    walkStick.y = -dy / R;
+    walkKnobEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  };
+  walkPadEl.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    walkStick.active = true; walkStick.id = e.pointerId;
+    try { walkPadEl.setPointerCapture(e.pointerId); } catch (err) {}
+    setFrom(e.clientX, e.clientY);
+  });
+  walkPadEl.addEventListener('pointermove', e => {
+    if (!walkStick.active || e.pointerId !== walkStick.id) return;
+    e.preventDefault(); e.stopPropagation();
+    setFrom(e.clientX, e.clientY);
+  });
+  const release = e => {
+    if (e.pointerId !== walkStick.id) return;
+    walkStick.active = false; walkStick.id = null; walkStick.x = 0; walkStick.y = 0;
+    walkKnobEl.style.transform = 'translate(0px,0px)';
+  };
+  walkPadEl.addEventListener('pointerup', release);
+  walkPadEl.addEventListener('pointercancel', release);
+}
+
+// The light you carry: it lifts as you come up to something worth looking at,
+// so a room opens up around you instead of sitting flat.
+function nearestInteractable(){
+  let best = 99;
+  const p = camera.position;
+  for (const meshName of interactables.keys()){
+    const m = scene.getMeshByName(meshName);
+    if (!m || !m.isEnabled()) continue;
+    const d = BABYLON.Vector3.Distance(p, m.getAbsolutePosition());
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function installWalk(cfg){
+  bindWalkKeys();
+  buildWalkStick();
+  const PACE = 2.6;                       // indoors: slower than the yard's 6
+  const blocks = cfg.block || [];
+  const inBlock = (x, z) => blocks.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+
+  // The carried light is one more than these rooms were built for, and Babylon
+  // caps lights per material at 8 by default, which silently dropped it. The
+  // caps go up just enough to include it.
+  scene.materials.forEach(m => {
+    if (m.maxSimultaneousLights && m.maxSimultaneousLights < 12) m.maxSimultaneousLights = 12;
+  });
+
+  const glow = new BABYLON.PointLight('walk_glow', new BABYLON.Vector3(0, 0, 0), scene);
+  glow.parent = camera;
+  glow.diffuse  = new BABYLON.Color3(1.00, 0.88, 0.66);
+  glow.specular = new BABYLON.Color3(0.18, 0.16, 0.12);
+  glow.intensity = 0.55;
+  glow.range = 8.0;
+
+  let near = 99, tick = 0;
+  scene.registerBeforeRender(() => {
+    if (state && state.activeModal) return;
+    const dt = Math.min(0.05, engine.getDeltaTime() * 0.001);
+
+    let mx = 0, mz = 0;
+    if (walkKeys['w'] || walkKeys['arrowup'])    mz += 1;
+    if (walkKeys['s'] || walkKeys['arrowdown'])  mz -= 1;
+    if (walkKeys['a'] || walkKeys['arrowleft'])  mx -= 1;
+    if (walkKeys['d'] || walkKeys['arrowright']) mx += 1;
+    mx += walkStick.x; mz += walkStick.y;
+
+    const raw = Math.hypot(mx, mz);
+    if (raw >= 0.02) {
+      const mag = Math.min(1, raw);
+      mx = mx / raw * mag; mz = mz / raw * mag;
+      const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      const rx = fz, rz = -fx;
+      let nx = camera.position.x + (fx * mz + rx * mx) * PACE * dt;
+      let nz = camera.position.z + (fz * mz + rz * mx) * PACE * dt;
+      nx = Math.max(cfg.x0, Math.min(cfg.x1, nx));
+      nz = Math.max(cfg.z0, Math.min(cfg.z1, nz));
+      // slide along a blocked edge rather than sticking to it
+      if (!inBlock(nx, camera.position.z)) camera.position.x = nx;
+      if (!inBlock(camera.position.x, nz)) camera.position.z = nz;
+      applyRot();
+    }
+
+    tick += dt;
+    if (tick > 0.12) { tick = 0; near = nearestInteractable(); }
+    const want = 0.55 + Math.min(1, Math.max(0, (3.4 - near) / 3.4)) * 2.10;
+    glow.intensity += (want - glow.intensity) * Math.min(1, dt * 4);
+  });
+}
+
 function transitionToRoom(roomId){
   if(isTransitioning) return;
   if(!ROOMS[roomId]) { console.warn('Unknown room:', roomId); return; }
@@ -460,7 +678,7 @@ function transitionToRoom(roomId){
   try {
     if(scene) scene.dispose();
     interactables = new Map();
-    DOORS = {};
+    DOORS = {}; LIDS = {};
     scene = new BABYLON.Scene(engine);
     scene.clearColor = new BABYLON.Color4(0.04,0.08,0.12,1);
     scene.fogMode    = BABYLON.Scene.FOGMODE_EXP2;
@@ -477,7 +695,9 @@ function transitionToRoom(roomId){
     camYaw=r.camYaw; camPitch=0; applyRot();
     // FIX: force view matrix recompute to discard any cached NaN
     camera.getViewMatrix(true);
+    removeWalkStick();
     r.build();
+    if (r.walk) installWalk(r.walk);
     // Collected objects stay gone when a room is revisited.
     state.inventory.forEach(key => {
       for (const [meshName, itemKey] of interactables) {
@@ -485,6 +705,7 @@ function transitionToRoom(roomId){
       }
     });
     state.currentRoom = roomId;
+    state.roomsVisited[roomId] = true;
     // ── sound & animation pass: your step, the house's noises, one-shot drops ──
     if(window.SFX){
       SFX.creak(0.7);                                   // your first step onto the boards
@@ -570,6 +791,25 @@ function handleInteract(key){
     transitionToRoom('basement');
     return;
   }
+  // The back way into the basement. Locked, and it grinds on its hinges. The
+  // iron key opens it, which makes it the second way down she asked for.
+  if(key==='cellar_door'){
+    if(window.SFX && SFX.gate) SFX.gate();
+    if(state.basementUnlocked){ transitionToRoom('basement'); return; }
+    if(state.inventory.includes('key')){
+      state.basementUnlocked = true;
+      showToast('🗝️ The iron key grinds round. The door swings in on the dark.');
+      setTimeout(()=>{ if(!state.activeModal) transitionToRoom('basement'); }, 900);
+    } else {
+      showToast('🔒 Locked. The door shifts on its hinges, but the bolt holds.');
+    }
+    return;
+  }
+  // The iron gate into the yard has to be opened before you can pass.
+  if(key==='gate_iron'){
+    if(typeof openIronGate === 'function') openIronGate();
+    return;
+  }
   // A light switch: click it and the dark room comes to life.
   if(key.startsWith('lightswitch_')){
     const rm = key.slice(12);
@@ -579,8 +819,18 @@ function handleInteract(key){
     showToast(state.lightsOn[rm] ? '💡 The light hums on.' : 'The bulb clicks off.');
     return;
   }
+  // A chest lid lifts when you click it; what is inside is a separate click.
+  if(LIDS[key]){
+    const L=LIDS[key]; L.open=!L.open; swingLid(L);
+    return;
+  }
   if(key.startsWith('door_')){
     const target=key.slice(5);
+    if(target==='attic' && !atticUnlocked()){
+      if(window.SFX && SFX.click) SFX.click();
+      showToast('🔒 The attic door will not move.');
+      return;
+    }
     const d=DOORS[key];
     if(d && !d.open){ d.open=true; swingDoor(d, target); }
     else transitionToRoom(target);
@@ -696,7 +946,7 @@ function initEngine(){
 
   // Load first room
   updateInv();
-  transitionToRoom('entrance');
+  transitionToRoom('woods');
 }
 
 
