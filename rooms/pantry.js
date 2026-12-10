@@ -164,6 +164,242 @@ function buildPantry(){
     interactables.set('p_memJar' + i, 'memorial_jars');
     interactables.set('p_memLabel' + i, 'memorial_jars');
   }
+  // ── the pickling shelves ────────────────────────────────────────────────────
+  // Two shelf units of preserved things: specimens in brine along the right
+  // wall, pickled food along the left, potions on the chest and in a crate by
+  // the door. Each jar is glass, liquid, contents and a lid; the contents are
+  // merged, so a jar costs four meshes rather than a dozen.
+  const glassA=mat('p_jGlassA'); glassA.diffuseColor=new BABYLON.Color3(0.30,0.34,0.31); glassA.alpha=0.42; glassA.specularColor=new BABYLON.Color3(0.55,0.6,0.55); glassA.specularPower=72;
+  const glassB=mat('p_jGlassB'); glassB.diffuseColor=new BABYLON.Color3(0.34,0.30,0.25); glassB.alpha=0.38; glassB.specularColor=new BABYLON.Color3(0.5,0.48,0.42); glassB.specularPower=72;
+  const corkM=mat('p_corkM'); corkM.diffuseColor=new BABYLON.Color3(0.38,0.28,0.16);
+  const tinM=mat('p_tinM'); tinM.diffuseColor=new BABYLON.Color3(0.15,0.14,0.13); tinM.specularColor=new BABYLON.Color3(0.28,0.27,0.25); tinM.specularPower=36;
+  const liqM={};
+  [['brine',0.30,0.34,0.20,0.10],['bile',0.36,0.40,0.08,0.16],['blood',0.34,0.06,0.05,0.14],['amber',0.42,0.25,0.05,0.20],['violet',0.22,0.08,0.34,0.24],['green',0.06,0.38,0.16,0.26],['milk',0.30,0.30,0.26,0.05]].forEach(([n,r,g,b,e])=>{const m=emitM('p_liq_'+n,r,g,b,e); m.alpha=0.7; liqM[n]=m;});
+  const fleshM=mat('p_fleshM'); fleshM.diffuseColor=new BABYLON.Color3(0.50,0.28,0.26);
+  const chitinM=mat('p_chitinM'); chitinM.diffuseColor=new BABYLON.Color3(0.13,0.10,0.08); chitinM.specularColor=new BABYLON.Color3(0.30,0.26,0.20); chitinM.specularPower=44;
+  const boneM=mat('p_boneM'); boneM.diffuseColor=new BABYLON.Color3(0.64,0.60,0.48);
+  const snakeM=mat('p_snakeM'); snakeM.diffuseColor=new BABYLON.Color3(0.19,0.23,0.13); snakeM.specularColor=new BABYLON.Color3(0.30,0.30,0.24); snakeM.specularPower=34;
+  const eyeM=mat('p_eyeM'); eyeM.diffuseColor=new BABYLON.Color3(0.76,0.74,0.66);
+  const irisM=mat('p_irisM'); irisM.diffuseColor=new BABYLON.Color3(0.26,0.33,0.26);
+  const gherkinM=mat('p_gherkinM'); gherkinM.diffuseColor=new BABYLON.Color3(0.20,0.29,0.10);
+  const beetM=mat('p_beetM'); beetM.diffuseColor=new BABYLON.Color3(0.32,0.05,0.13);
+  const eggM=mat('p_eggM'); eggM.diffuseColor=new BABYLON.Color3(0.72,0.66,0.50);
+  const cabbageM=mat('p_cabbageM'); cabbageM.diffuseColor=new BABYLON.Color3(0.40,0.43,0.22);
+  const mushM=mat('p_mushM'); mushM.diffuseColor=new BABYLON.Color3(0.44,0.40,0.32);
+
+  function mergeInto(name, parts, material){
+    if(!parts.length) return null;
+    const m=BABYLON.Mesh.MergeMeshes(parts,true,true,undefined,false,false);
+    if(!m) return null;
+    m.name=name; m.material=material; m.isPickable=false;
+    return m;
+  }
+  // three aged paper labels, shared between the jars
+  const labelMats=[0,1,2].map(seed=>{
+    const t=new BABYLON.DynamicTexture('p_jLabelTex'+seed,{width:64,height:48},scene,false), c=t.getContext();
+    c.fillStyle='#b5a382'; c.fillRect(0,0,64,48);
+    c.fillStyle='rgba(88,70,42,0.35)'; for(let k=0;k<26;k++) c.fillRect((k*19+seed*13)%64,(k*31+seed*7)%48,4,2);
+    c.strokeStyle='#6b5738'; c.lineWidth=1; c.strokeRect(2,2,60,44);
+    c.fillStyle='#3a2f1e';
+    for(let r=0;r<3;r++){ let xx=8; const yy=13+r*10; while(xx<50){ const w=2+((xx*7+r*11+seed*5)%4); c.fillRect(xx,yy,w,2); xx+=w+4; } }
+    t.update();
+    const m=mat('p_jLabelM'+seed); m.diffuseTexture=t; m.backFaceCulling=false; return m;
+  });
+  let jid=0;
+
+  // What is in the brine. Parts are built in world space so they can be merged.
+  function contentsParts(name, kind, x, y, z, h, d){
+    const p=[], base=y+h*0.18;
+    if(kind==='insect'){
+      const seg=[0.32,0.27,0.21];
+      for(let i=0;i<3;i++){ const s=BABYLON.MeshBuilder.CreateSphere(name+'_b'+i,{diameter:d*seg[i],segments:6},scene); s.position.set(x,base+i*d*0.30,z); s.scaling.set(1,0.85,1.25); p.push(s); }
+      for(let l=0;l<6;l++){ const side=(l%2)?1:-1, row=Math.floor(l/2);
+        const leg=BABYLON.MeshBuilder.CreateCylinder(name+'_l'+l,{diameter:0.007,height:d*0.62,tessellation:4},scene);
+        leg.position.set(x+side*d*0.24,base+row*d*0.24,z+d*0.10); leg.rotation.z=side*1.15; leg.rotation.x=0.5; p.push(leg); }
+      for(let a=0;a<2;a++){ const ant=BABYLON.MeshBuilder.CreateCylinder(name+'_a'+a,{diameter:0.006,height:d*0.50,tessellation:4},scene);
+        ant.position.set(x+(a?1:-1)*d*0.10,base+d*0.72,z+d*0.16); ant.rotation.x=-0.9; ant.rotation.z=(a?1:-1)*0.5; p.push(ant); }
+    } else if(kind==='snake'){
+      for(let i=0;i<3;i++){ const coil=BABYLON.MeshBuilder.CreateTorus(name+'_c'+i,{diameter:d*(0.74-i*0.12),thickness:d*0.15,tessellation:10},scene);
+        coil.position.set(x,base+i*d*0.30,z); coil.rotation.x=Math.PI/2; p.push(coil); }
+      const head=BABYLON.MeshBuilder.CreateSphere(name+'_hd',{diameter:d*0.26,segments:6},scene);
+      head.position.set(x+d*0.16,base+d*0.92,z+d*0.06); head.scaling.set(1.3,0.8,1); p.push(head);
+    } else if(kind==='heart'){
+      const s=BABYLON.MeshBuilder.CreateSphere(name+'_ht',{diameter:d*0.52,segments:8},scene);
+      s.position.set(x,base+d*0.34,z); s.scaling.set(1,1.15,0.85); p.push(s);
+      for(let i=0;i<2;i++){ const t=BABYLON.MeshBuilder.CreateCylinder(name+'_v'+i,{diameter:d*0.11,height:d*0.34,tessellation:6},scene);
+        t.position.set(x+(i?1:-1)*d*0.10,base+d*0.62,z); t.rotation.z=(i?1:-1)*0.5; p.push(t); }
+    } else if(kind==='bones'){
+      for(let i=0;i<3;i++){ const bx=x+(i-1)*d*0.16, by=base+d*0.16+i*0.02, bz=z+((i%2)?d*0.10:-d*0.08);
+        const b=BABYLON.MeshBuilder.CreateCylinder(name+'_bn'+i,{diameter:d*0.09,height:d*0.50,tessellation:6},scene);
+        b.position.set(bx,by,bz); b.rotation.z=1.2+i*0.2; b.rotation.y=i*0.6; p.push(b);
+        for(const e of [-1,1]){ const k=BABYLON.MeshBuilder.CreateSphere(name+'_k'+i+(e>0?'p':'m'),{diameter:d*0.13,segments:6},scene);
+          k.position.set(bx+e*d*0.24,by+(e>0?d*0.06:-d*0.06),bz); p.push(k); } }
+    } else if(kind==='gherkins'){
+      for(let i=0;i<4;i++){ const g=BABYLON.MeshBuilder.CreateSphere(name+'_gh'+i,{diameter:d*0.26,segments:6},scene);
+        g.position.set(x+((i%2)?d*0.16:-d*0.16),base+d*0.12+Math.floor(i/2)*d*0.26,z+((i<2)?-d*0.12:d*0.12));
+        g.scaling.set(0.8,2.2,0.8); g.rotation.z=0.4*(i-1.5); p.push(g); }
+    } else if(kind==='eggs'){
+      for(let i=0;i<4;i++){ const e=BABYLON.MeshBuilder.CreateSphere(name+'_eg'+i,{diameter:d*0.26,segments:8},scene);
+        e.position.set(x+((i%2)?d*0.15:-d*0.15),base+d*0.14+Math.floor(i/2)*d*0.24,z+((i<2)?-d*0.13:d*0.13));
+        e.scaling.set(1,1.25,1); p.push(e); }
+    } else if(kind==='cabbage'){
+      const c=BABYLON.MeshBuilder.CreateSphere(name+'_cb',{diameter:d*0.74,segments:10},scene);
+      c.position.set(x,base+d*0.30,z); c.scaling.set(1,0.92,1); p.push(c);
+    } else if(kind==='beets'){
+      for(let i=0;i<3;i++){ const b=BABYLON.MeshBuilder.CreateCylinder(name+'_bt'+i,{diameter:d*0.30,height:d*0.10,tessellation:10},scene);
+        b.position.set(x+((i%2)?d*0.10:-d*0.10),base+d*0.10+i*d*0.14,z+((i===2)?d*0.10:-d*0.05)); b.rotation.z=0.3*(i-1); p.push(b); }
+    } else if(kind==='mushrooms'){
+      for(let i=0;i<3;i++){ const mx=x+(i-1)*d*0.20, mz=z+((i===1)?d*0.12:-d*0.06);
+        const st=BABYLON.MeshBuilder.CreateCylinder(name+'_ms'+i,{diameter:d*0.07,height:d*0.34,tessellation:6},scene);
+        st.position.set(mx,base+d*0.17,mz); p.push(st);
+        const cap=BABYLON.MeshBuilder.CreateSphere(name+'_mc'+i,{diameter:d*0.26,segments:8},scene);
+        cap.position.set(mx,base+d*0.36,mz); cap.scaling.set(1,0.6,1); p.push(cap); }
+    } else if(kind==='eyeball'){
+      const e=BABYLON.MeshBuilder.CreateSphere(name+'_ey',{diameter:d*0.50,segments:10},scene);
+      e.position.set(x,base+d*0.28,z); e.material=eyeM; e.isPickable=false;
+      const ir=BABYLON.MeshBuilder.CreateCylinder(name+'_ir',{diameter:d*0.22,height:0.006,tessellation:10},scene);
+      ir.position.set(x,base+d*0.28,z+d*0.245); ir.rotation.x=Math.PI/2; ir.material=irisM; ir.isPickable=false;
+      const pu=BABYLON.MeshBuilder.CreateCylinder(name+'_pu',{diameter:d*0.10,height:0.006,tessellation:8},scene);
+      pu.position.set(x,base+d*0.28,z+d*0.250); pu.rotation.x=Math.PI/2; pu.material=chitinM; pu.isPickable=false;
+    }
+    return p;
+  }
+
+  function labelOn(meshName, x, y, z, w, hgt, face){
+    const lb=BABYLON.MeshBuilder.CreatePlane(meshName,{width:w,height:hgt},scene);
+    if(face==='x-'){ lb.position.set(x-w*0.5-0.004,y,z); lb.rotation.y=-Math.PI/2; }
+    else if(face==='x+'){ lb.position.set(x+w*0.5+0.004,y,z); lb.rotation.y=Math.PI/2; }
+    else { lb.position.set(x,y,z+hgt*0.5+0.004); }
+    lb.material=labelMats[jid%3]; lb.isPickable=false;
+    return lb;
+  }
+
+  function specimenJar(name,x,y,z,o){
+    o=o||{};
+    const h=o.h||0.30, d=o.d||0.17, glass=o.glass||glassA;
+    const gp=[];
+    const body=BABYLON.MeshBuilder.CreateCylinder(name+'_body',{diameterTop:d*0.96,diameterBottom:d,height:h,tessellation:12},scene);
+    body.position.set(x,y+h/2,z); gp.push(body);
+    const rim=BABYLON.MeshBuilder.CreateTorus(name+'_rim',{diameter:d*0.96,thickness:0.013,tessellation:12},scene);
+    rim.position.set(x,y+h,z); gp.push(rim);
+    const glassMesh=mergeInto(name,gp,glass);
+    const lq=BABYLON.MeshBuilder.CreateCylinder(name+'_liq',{diameter:d*0.90,height:h*0.84,tessellation:12},scene);
+    lq.position.set(x,y+h*0.45,z); lq.material=o.liq||liqM.brine; lq.isPickable=false;
+    mergeInto(name+'_in',contentsParts(name,o.kind,x,y,z,h,d),o.cmat||chitinM);
+    const lid=BABYLON.MeshBuilder.CreateCylinder(name+'_lid',{diameter:d*0.99,height:0.035,tessellation:12},scene);
+    lid.position.set(x,y+h+0.02,z); lid.material=o.lid||tinM; lid.isPickable=false;
+    if(o.label!==false) labelOn(name+'_label',x,y+h*0.42,z,Math.min(0.10,d*0.6),Math.min(0.075,d*0.45),o.face||'z+');
+    if(glassMesh&&o.key){ glassMesh.isPickable=true; interactables.set(glassMesh.name,o.key); }
+    jid++;
+    return glassMesh;
+  }
+
+  function potionBottle(name,x,y,z,o){
+    o=o||{};
+    const h=o.h||0.26, d=o.d||0.095, glass=o.glass||glassA;
+    const gp=[];
+    const body=BABYLON.MeshBuilder.CreateCylinder(name+'_body',{diameterTop:d*0.90,diameterBottom:d,height:h*0.58,tessellation:12},scene);
+    body.position.set(x,y+h*0.29,z); gp.push(body);
+    const sh=BABYLON.MeshBuilder.CreateCylinder(name+'_sh',{diameterTop:d*0.30,diameterBottom:d*0.90,height:h*0.20,tessellation:12},scene);
+    sh.position.set(x,y+h*0.68,z); gp.push(sh);
+    const nk=BABYLON.MeshBuilder.CreateCylinder(name+'_nk',{diameterTop:d*0.26,diameterBottom:d*0.28,height:h*0.22,tessellation:12},scene);
+    nk.position.set(x,y+h*0.89,z); gp.push(nk);
+    const glassMesh=mergeInto(name,gp,glass);
+    const lq=BABYLON.MeshBuilder.CreateCylinder(name+'_liq',{diameter:d*0.82,height:h*0.46,tessellation:12},scene);
+    lq.position.set(x,y+h*0.25,z); lq.material=o.liq||liqM.green; lq.isPickable=false;
+    const ck=BABYLON.MeshBuilder.CreateCylinder(name+'_cork',{diameter:d*0.30,height:0.03,tessellation:10},scene);
+    ck.position.set(x,y+h*1.0+0.012,z); ck.material=corkM; ck.isPickable=false;
+    if(o.wax){ const wx=BABYLON.MeshBuilder.CreateCylinder(name+'_wax',{diameter:d*0.34,height:0.012,tessellation:10},scene);
+      wx.position.set(x,y+h*1.0+0.028,z); wx.material=waxM; wx.isPickable=false; }
+    if(o.label!==false) labelOn(name+'_label',x,y+h*0.28,z,0.055,0.045,o.face||'x-');
+    if(glassMesh&&o.key){ glassMesh.isPickable=true; interactables.set(glassMesh.name,o.key); }
+    jid++;
+    return glassMesh;
+  }
+
+  // Right wall: three boards, nine vessels a board, running back from the chest.
+  const RY=[1.05,1.85,2.62];
+  for(let s=0;s<3;s++){
+    const sy=RY[s];
+    const board=BABYLON.MeshBuilder.CreateBox('p_rshelf'+s,{width:0.34,height:0.04,depth:3.5},scene);
+    board.position.set(4.82,sy-0.02,-1.85); board.material=woodM;
+    const lip=BABYLON.MeshBuilder.CreateBox('p_rshelfLip'+s,{width:0.03,height:0.10,depth:3.5},scene);
+    lip.position.set(4.66,sy+0.02,-1.85); lip.material=woodM; lip.isPickable=false;
+    for(const cz of [-3.45,-1.85,-0.25]){
+      const cb=BABYLON.MeshBuilder.CreateBox('p_rcorbel'+s+'_'+Math.round((cz+4)*10),{width:0.16,height:0.22,depth:0.06},scene);
+      cb.position.set(4.90,sy-0.15,cz); cb.rotation.z=0.25; cb.material=woodM; cb.isPickable=false;
+    }
+  }
+  const k0=['insect','snake','eyeball','heart','bones','insect','snake','bones','insect'];
+  const l0=['brine','bile','brine','blood','amber','violet','brine','green','brine'];
+  const cmOf=k=>k==='snake'?snakeM:(k==='heart'?fleshM:(k==='bones'?boneM:chitinM));
+  for(let i=0;i<9;i++){
+    specimenJar('p_specJar'+i,4.82,RY[0],-3.50+i*0.40,{h:0.34,d:0.20,kind:k0[i],cmat:cmOf(k0[i]),liq:liqM[l0[i]],face:'x-',glass:glassB,lid:(i%2?tinM:woodM),key:(i===2?'specimens':null)});
+  }
+  const k1=['gherkins','insect','eggs','cabbage','bones','gherkins','beets','insect','eggs'];
+  const l1=['brine','violet','brine','bile','amber','bile','blood','green','brine'];
+  const cm1=k=>k==='gherkins'?gherkinM:(k==='eggs'?eggM:(k==='cabbage'?cabbageM:(k==='beets'?beetM:(k==='bones'?boneM:chitinM))));
+  for(let i=0;i<9;i++){
+    specimenJar('p_pickJar'+i,4.82,RY[1],-3.50+i*0.40,{h:0.30,d:0.18,kind:k1[i],cmat:cm1(k1[i]),liq:liqM[l1[i]],face:'x-',glass:glassA,lid:tinM});
+  }
+  const p2=[liqM.green,liqM.amber,liqM.violet,liqM.bile,liqM.blood,liqM.green,liqM.milk,liqM.amber,liqM.violet];
+  for(let i=0;i<9;i++){
+    potionBottle('p_pot'+i,4.82,RY[2],-3.45+i*0.38,{h:0.24,d:0.090,liq:p2[i],face:'x-',wax:(i%3===0),key:(i===0?'potions':null)});
+  }
+
+  // Left wall, back half: the pickled food, out of the window's light.
+  const LY=[1.20,2.00];
+  for(let s=0;s<2;s++){
+    const sy=LY[s];
+    const board=BABYLON.MeshBuilder.CreateBox('p_lshelf'+s,{width:0.34,height:0.04,depth:2.8},scene);
+    board.position.set(-4.82,sy-0.02,-2.30); board.material=woodM;
+    const lip=BABYLON.MeshBuilder.CreateBox('p_lshelfLip'+s,{width:0.03,height:0.10,depth:2.8},scene);
+    lip.position.set(-4.66,sy+0.02,-2.30); lip.material=woodM; lip.isPickable=false;
+    for(const cz of [-3.50,-2.30,-1.10]){
+      const cb=BABYLON.MeshBuilder.CreateBox('p_lcorbel'+s+'_'+Math.round((cz+4)*10),{width:0.16,height:0.22,depth:0.06},scene);
+      cb.position.set(-4.90,sy-0.15,cz); cb.rotation.z=-0.25; cb.material=woodM; cb.isPickable=false;
+    }
+  }
+  const kL=['gherkins','eggs','cabbage','beets','mushrooms','gherkins'];
+  const lL=['brine','brine','bile','blood','brine','amber'];
+  const cmL=k=>k==='gherkins'?gherkinM:(k==='eggs'?eggM:(k==='cabbage'?cabbageM:(k==='beets'?beetM:mushM)));
+  for(let s=0;s<2;s++){
+    for(let i=0;i<6;i++){
+      specimenJar('p_foodJar'+s+i,-4.82,LY[s],-3.55+i*0.42,{h:0.30,d:0.19,kind:kL[i],cmat:cmL(kL[i]),liq:liqM[lL[i]],face:'x+',glass:glassA,lid:(i%2?woodM:tinM)});
+    }
+  }
+
+  // Two stoneware crocks on the floor under the specimens, cloth tied over them.
+  for(let i=0;i<2;i++){
+    const cz=i?-2.55:-3.25;
+    const crock=BABYLON.MeshBuilder.CreateCylinder('p_crock'+i,{diameterTop:0.40,diameterBottom:0.34,height:0.52,tessellation:14},scene);
+    crock.position.set(4.42,0.26,cz); const crm=mat('p_crockM'+i); crm.diffuseColor=new BABYLON.Color3(0.26,0.22,0.17); crock.material=crm; crock.isPickable=false;
+    const cloth=BABYLON.MeshBuilder.CreateCylinder('p_crockCloth'+i,{diameterTop:0.40,diameterBottom:0.46,height:0.10,tessellation:14},scene);
+    cloth.position.set(4.42,0.55,cz); cloth.material=burlapM; cloth.isPickable=false;
+    const tie=BABYLON.MeshBuilder.CreateTorus('p_crockTie'+i,{diameter:0.42,thickness:0.018,tessellation:14},scene);
+    tie.position.set(4.42,0.50,cz); tie.rotation.x=Math.PI/2; tie.material=railM; tie.isPickable=false;
+  }
+
+  // Potions left out on the chest, and a crate of them on the floor by the door.
+  const pC=[liqM.amber,liqM.green,liqM.violet,liqM.bile];
+  for(let i=0;i<4;i++){
+    potionBottle('p_potChest'+i,2.35+i*0.42,1.00,1.02,{h:0.22,d:0.085,liq:pC[i],face:'z+',wax:(i===1)});
+  }
+  const caseM=pbr('p_caseM',TEX.darkwood_d,TEX.darkwood_n,2,2,new BABYLON.Color3(0.34,0.24,0.12));
+  const caseBase=BABYLON.MeshBuilder.CreateBox('p_potCase',{width:0.56,height:0.04,depth:0.40},scene);
+  caseBase.position.set(3.55,0.06,2.45); caseBase.material=caseM; caseBase.isPickable=false;
+  for(const sz of [-1,1]){
+    const slat=BABYLON.MeshBuilder.CreateBox('p_potCaseSlat'+(sz>0?'p':'m'),{width:0.56,height:0.16,depth:0.03},scene);
+    slat.position.set(3.55,0.12,2.45+sz*0.185); slat.material=caseM; slat.isPickable=false;
+  }
+  for(const sx of [-1,1]){
+    const end=BABYLON.MeshBuilder.CreateBox('p_potCaseEnd'+(sx>0?'p':'m'),{width:0.03,height:0.16,depth:0.40},scene);
+    end.position.set(3.55+sx*0.265,0.12,2.45); end.material=caseM; end.isPickable=false;
+  }
+  const pK=[liqM.green,liqM.blood,liqM.amber,liqM.violet,liqM.bile,liqM.milk];
+  for(let i=0;i<6;i++){
+    potionBottle('p_potCaseB'+i,3.55+(i%3)*0.17,0.06,2.38+Math.floor(i/3)*0.17,{h:0.20,d:0.075,liq:pK[i],face:'z+',label:false});
+  }
 }
 
 // ─── BASEMENT ──────────────────────────────────────────────────────────────────
