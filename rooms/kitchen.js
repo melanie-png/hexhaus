@@ -200,9 +200,23 @@ function buildKitchen(){
   // Butcher's block
   const blockM=pbr('k_blockM',TEX.wood_d,TEX.wood_n,2,1,new BABYLON.Color3(0.32,0.24,0.14));
   const block=BABYLON.MeshBuilder.CreateBox('k_block',{width:1.5,height:0.9,depth:1.0},scene); block.position.set(W/2-2,0.45,1); block.material=blockM;
-  const cleaverM=mat('k_cleaverM'); cleaverM.diffuseColor=new BABYLON.Color3(0.3,0.28,0.3); cleaverM.specularColor=new BABYLON.Color3(0.5,0.5,0.5);
-  const cleaver=BABYLON.MeshBuilder.CreateBox('k_cleaver',{width:0.04,height:0.25,depth:0.15},scene); cleaver.position.set(W/2-2,0.95,0.8); cleaver.material=cleaverM;
-  for(let k=0;k<4;k++){ const knife=BABYLON.MeshBuilder.CreateBox('k_knife'+k,{width:0.02,height:0.02,depth:0.2},scene); knife.position.set(W/2-2-0.4+k*0.25,0.92,1.1); knife.material=cleaverM; }
+  const cleaverM=mat('k_cleaverM'); cleaverM.diffuseColor=new BABYLON.Color3(0.44,0.46,0.48); cleaverM.specularColor=new BABYLON.Color3(0.85,0.85,0.85); cleaverM.specularPower=64;
+  const bHandleM=mat('k_bHandleM'); bHandleM.diffuseColor=new BABYLON.Color3(0.16,0.10,0.06);
+  // three cleavers standing in the butcher's block, blade down
+  [[-0.30,0.30,0.12],[0.02,0.18,-0.10],[0.34,0.42,0.20]].forEach(([dx,dz,tilt],ci)=>{
+    const cl=BABYLON.MeshBuilder.CreateBox('k_cleaver'+ci,{width:0.035,height:0.26,depth:0.16},scene);
+    cl.position.set(W/2-2+dx,0.955,0.9+dz); cl.rotation.x=tilt; cl.material=cleaverM;
+    const ch=BABYLON.MeshBuilder.CreateBox('k_cleaverHandle'+ci,{width:0.03,height:0.15,depth:0.045},scene);
+    ch.position.set(W/2-2+dx,1.16,0.9+dz+Math.sin(tilt)*0.13); ch.rotation.x=tilt; ch.material=bHandleM; ch.isPickable=false;
+  });
+  // and four knives laid out on it, blades and handles
+  for(let k=0;k<4;k++){
+    const kx=W/2-2-0.42+k*0.26, kz=1.22+(k%2)*0.08, kr=(k%2?0.12:-0.10);
+    const bl=BABYLON.MeshBuilder.CreateBox('k_knife'+k,{width:0.26,height:0.008,depth:0.045},scene);
+    bl.position.set(kx,0.912,kz); bl.rotation.y=kr; bl.material=cleaverM;
+    const hd=BABYLON.MeshBuilder.CreateBox('k_knifeHandle'+k,{width:0.10,height:0.018,depth:0.028},scene);
+    hd.position.set(kx+Math.cos(kr)*0.18,0.916,kz-Math.sin(kr)*0.18); hd.rotation.y=kr; hd.material=bHandleM; hd.isPickable=false;
+  }
 
   // Spice shelves
   for(let s=0;s<3;s++){ const shelf=BABYLON.MeshBuilder.CreateBox('k_spice'+s,{width:2.5,height:0.05,depth:0.25},scene); shelf.position.set(W/2-2.5,1.0+s*0.5,-D/2+0.15); shelf.material=woodM;
@@ -344,6 +358,143 @@ function buildKitchen(){
     const bar=BABYLON.MeshBuilder.CreateCylinder('k_barrel'+bi,{diameterTop:0.44,diameterBottom:0.4,height:0.62,tessellation:12},scene); bar.position.set(bx,0.31,bz); bar.material=barrelM;
   });
 
+  // ── The preparation table: the middle of the room, and everything on it ──
+  const PX=0, PZ=0.62, PTW=4.2, PTD=1.5, PTH=0.95;
+  const steelM=mat('k_steelM'); steelM.diffuseColor=new BABYLON.Color3(0.58,0.60,0.62); steelM.specularColor=new BABYLON.Color3(0.95,0.95,0.95); steelM.specularPower=72;
+  const darkWoodM=mat('k_darkWoodM'); darkWoodM.diffuseColor=new BABYLON.Color3(0.15,0.095,0.055); darkWoodM.specularColor=new BABYLON.Color3(0.10,0.08,0.05);
+  const blockWoodM=mat('k_blockWoodM'); blockWoodM.diffuseColor=new BABYLON.Color3(0.56,0.43,0.26);
+  const stoneM=mat('k_stoneM'); stoneM.diffuseColor=new BABYLON.Color3(0.44,0.44,0.41); stoneM.specularColor=new BABYLON.Color3(0.16,0.16,0.16);
+  const bloodM=mat('k_bloodM'); bloodM.diffuseColor=new BABYLON.Color3(0.20,0.045,0.035); bloodM.specularColor=new BABYLON.Color3(0.28,0.10,0.08);
+  const fleshM=mat('k_fleshM'); fleshM.diffuseColor=new BABYLON.Color3(0.54,0.26,0.24);
+  const rootM=mat('k_rootM'); rootM.diffuseColor=new BABYLON.Color3(0.64,0.45,0.20);
+  const greenM=mat('k_greenM'); greenM.diffuseColor=new BABYLON.Color3(0.22,0.36,0.16);
+  const darkInM=mat('k_darkInM'); darkInM.diffuseColor=new BABYLON.Color3(0.07,0.07,0.06);
+  const waxM=mat('k_waxM'); waxM.diffuseColor=new BABYLON.Color3(0.84,0.79,0.66);
+  const baskM=mat('k_baskM'); baskM.diffuseColor=new BABYLON.Color3(0.44,0.35,0.20);
+  const handleM=mat('k_handleM'); handleM.diffuseColor=new BABYLON.Color3(0.30,0.19,0.11); handleM.specularColor=new BABYLON.Color3(0.18,0.14,0.10);
+
+  const prepTop=BABYLON.MeshBuilder.CreateBox('k_prepTop',{width:PTW,height:0.11,depth:PTD},scene);
+  prepTop.position.set(PX,PTH-0.055,PZ); prepTop.material=woodM;
+  [[0,PTD/2-0.05],[0,-(PTD/2-0.05)]].forEach(([ax,az],i)=>{
+    const r=BABYLON.MeshBuilder.CreateBox('k_prepApron'+i,{width:PTW-0.1,height:0.16,depth:0.06},scene);
+    r.position.set(PX+ax,PTH-0.19,PZ+az); r.material=woodM; r.isPickable=false;
+  });
+  [[PTW/2-0.06,0],[-(PTW/2-0.06),0]].forEach(([ax,az],i)=>{
+    const r=BABYLON.MeshBuilder.CreateBox('k_prepApronS'+i,{width:0.06,height:0.16,depth:PTD-0.1},scene);
+    r.position.set(PX+ax,PTH-0.19,PZ+az); r.material=woodM; r.isPickable=false;
+  });
+  [[-1,1],[-1,-1],[1,1],[1,-1]].forEach(([sx,sz],i)=>{
+    const leg=BABYLON.MeshBuilder.CreateBox('k_prepLeg'+i,{width:0.14,height:0.84,depth:0.14},scene);
+    leg.position.set(PX+sx*(PTW/2-0.12),0.42,PZ+sz*(PTD/2-0.12)); leg.material=woodM; leg.isPickable=false;
+  });
+  const prepShelf=BABYLON.MeshBuilder.CreateBox('k_prepShelf',{width:PTW-0.4,height:0.06,depth:PTD-0.3},scene);
+  prepShelf.position.set(PX,0.30,PZ); prepShelf.material=woodM; prepShelf.isPickable=false;
+  const prepCrate=BABYLON.MeshBuilder.CreateBox('k_prepCrate',{width:0.5,height:0.30,depth:0.40},scene);
+  prepCrate.position.set(PX+1.2,0.48,PZ); prepCrate.material=woodM; prepCrate.isPickable=false;
+  const prepBucket=BABYLON.MeshBuilder.CreateCylinder('k_prepBucket',{diameterTop:0.30,diameterBottom:0.24,height:0.32,tessellation:12},scene);
+  prepBucket.position.set(PX-1.2,0.49,PZ); prepBucket.material=woodM; prepBucket.isPickable=false;
+
+  // chopping block, scored and stained, with the onion half still on it
+  const cblock=BABYLON.MeshBuilder.CreateBox('k_chopBlock',{width:0.78,height:0.10,depth:0.54},scene);
+  cblock.position.set(PX-1.42,1.00,PZ+0.16); cblock.material=blockWoodM;
+  for(let i=0;i<3;i++){
+    const g=BABYLON.MeshBuilder.CreateTorus('k_chopGrain'+i,{diameter:0.10+i*0.13,thickness:0.006,tessellation:16},scene);
+    g.position.set(PX-1.60+i*0.17,1.052,PZ+0.10+i*0.09); g.scaling.z=0.8; g.material=darkWoodM; g.isPickable=false;
+  }
+  const stain=BABYLON.MeshBuilder.CreateDisc('k_chopStain',{radius:0.15,tessellation:18},scene);
+  stain.position.set(PX-1.28,1.053,PZ+0.24); stain.rotation.x=-Math.PI/2; stain.scaling.z=0.8; stain.material=bloodM; stain.isPickable=false;
+  const chopOnion=BABYLON.MeshBuilder.CreateSphere('k_chopOnion',{diameter:0.14,segments:10},scene);
+  chopOnion.scaling.set(1,0.6,1); chopOnion.position.set(PX-1.13,1.09,PZ+0.02); chopOnion.material=fleshM; chopOnion.isPickable=false;
+
+  function knife(name,x,z,rot,len,y){
+    const bl=BABYLON.MeshBuilder.CreateBox(name,{width:len,height:0.010,depth:0.045},scene);
+    bl.position.set(x,y,z); bl.rotation.y=rot; bl.material=steelM; bl.isPickable=false;
+    const hd=BABYLON.MeshBuilder.CreateBox(name+'_h',{width:0.11,height:0.020,depth:0.028},scene);
+    hd.position.set(x+Math.cos(rot)*(len/2+0.055),y+0.002,z-Math.sin(rot)*(len/2+0.055)); hd.rotation.y=rot; hd.material=darkWoodM; hd.isPickable=false;
+  }
+  knife('k_knifeA',PX-1.30,PZ+0.32,0.5,0.30,1.062);
+  knife('k_knifeB',PX-1.66,PZ-0.06,-0.9,0.26,1.062);
+  knife('k_knifeC',PX-0.25,PZ+0.50,0.0,0.24,1.016);
+
+  // the knife block, six handles up
+  const kblock=BABYLON.MeshBuilder.CreateBox('k_knifeBlock',{width:0.30,height:0.34,depth:0.26},scene);
+  kblock.position.set(PX-0.72,1.12,PZ-0.42); kblock.material=blockWoodM;
+  for(let i=0;i<6;i++){
+    const hx=PX-0.82+(i%3)*0.10, hz=PZ-0.50+Math.floor(i/3)*0.09;
+    const hd=BABYLON.MeshBuilder.CreateBox('k_knifeUp'+i,{width:0.030,height:0.13,depth:0.024},scene);
+    hd.position.set(hx,1.345,hz); hd.rotation.z=(i%2?0.07:-0.06); hd.rotation.x=(i%3===1?0.05:0); hd.material=handleM; hd.isPickable=false;
+    const bol=BABYLON.MeshBuilder.CreateCylinder('k_knifeBol'+i,{diameter:0.032,height:0.012,tessellation:10},scene);
+    bol.position.set(hx,1.286,hz); bol.material=steelM; bol.isPickable=false;
+  }
+
+  // cleavers lying out
+  function layCleaver(name,x,z,rot){
+    const b=BABYLON.MeshBuilder.CreateBox(name,{width:0.27,height:0.012,depth:0.18},scene);
+    b.position.set(x,0.962,z); b.rotation.y=rot; b.material=steelM; b.isPickable=false;
+    const hd=BABYLON.MeshBuilder.CreateBox(name+'_h',{width:0.14,height:0.024,depth:0.036},scene);
+    hd.position.set(x+Math.cos(rot)*0.20,0.966,z-Math.sin(rot)*0.20); hd.rotation.y=rot; hd.material=darkWoodM; hd.isPickable=false;
+  }
+  layCleaver('k_cleaverA',PX+0.06,PZ-0.34,0.22);
+  layCleaver('k_cleaverB',PX+0.06,PZ-0.10,-0.35);
+
+  // pestle and mortar
+  const mortar=BABYLON.MeshBuilder.CreateCylinder('k_mortar',{diameterTop:0.28,diameterBottom:0.18,height:0.17,tessellation:18},scene);
+  mortar.position.set(PX+0.44,1.035,PZ+0.30); mortar.material=stoneM;
+  const mortarIn=BABYLON.MeshBuilder.CreateCylinder('k_mortarIn',{diameter:0.22,height:0.02,tessellation:18},scene);
+  mortarIn.position.set(PX+0.44,1.108,PZ+0.30); mortarIn.material=darkInM; mortarIn.isPickable=false;
+  const pestle=BABYLON.MeshBuilder.CreateCylinder('k_pestle',{diameterTop:0.045,diameterBottom:0.072,height:0.30,tessellation:10},scene);
+  pestle.position.set(PX+0.52,1.17,PZ+0.34); pestle.rotation.z=-0.55; pestle.rotation.x=0.18; pestle.material=stoneM; pestle.isPickable=false;
+
+  // whetstone with the knife still on it
+  const whet=BABYLON.MeshBuilder.CreateBox('k_whetstone',{width:0.26,height:0.055,depth:0.11},scene);
+  whet.position.set(PX-0.25,0.978,PZ+0.44); whet.material=stoneM; whet.isPickable=false;
+
+  // bowls, a basket of roots, and a crock of spoons
+  const bowlA=BABYLON.MeshBuilder.CreateCylinder('k_prepBowlA',{diameterTop:0.30,diameterBottom:0.16,height:0.13,tessellation:18},scene);
+  bowlA.position.set(PX+1.42,1.015,PZ-0.28); bowlA.material=blockWoodM; bowlA.isPickable=false;
+  const bowlAin=BABYLON.MeshBuilder.CreateCylinder('k_prepBowlAin',{diameter:0.26,height:0.02,tessellation:18},scene);
+  bowlAin.position.set(PX+1.42,1.064,PZ-0.28); bowlAin.material=greenM; bowlAin.isPickable=false;
+  const bowlB=BABYLON.MeshBuilder.CreateCylinder('k_prepBowlB',{diameterTop:0.22,diameterBottom:0.13,height:0.11,tessellation:16},scene);
+  bowlB.position.set(PX+0.86,1.005,PZ-0.42); bowlB.material=blockWoodM; bowlB.isPickable=false;
+  const bowlBin=BABYLON.MeshBuilder.CreateCylinder('k_prepBowlBin',{diameter:0.19,height:0.02,tessellation:16},scene);
+  bowlBin.position.set(PX+0.86,1.048,PZ-0.42); bowlBin.material=fleshM; bowlBin.isPickable=false;
+  const bask=BABYLON.MeshBuilder.CreateCylinder('k_prepBasket',{diameterTop:0.42,diameterBottom:0.30,height:0.22,tessellation:16},scene);
+  bask.position.set(PX+1.45,1.06,PZ+0.36); bask.material=baskM; bask.isPickable=false;
+  for(let i=0;i<5;i++){
+    const a=i*1.257;
+    const rt=BABYLON.MeshBuilder.CreateCylinder('k_prepRoot'+i,{diameterTop:0.045,diameterBottom:0.018,height:0.22,tessellation:6},scene);
+    rt.position.set(PX+1.45+Math.cos(a)*0.08,1.22,PZ+0.36+Math.sin(a)*0.08);
+    rt.rotation.set(Math.sin(a)*0.28,0,Math.cos(a)*0.28); rt.material=rootM; rt.isPickable=false;
+  }
+  const crock=BABYLON.MeshBuilder.CreateCylinder('k_toolCrock',{diameterTop:0.17,diameterBottom:0.14,height:0.22,tessellation:14},scene);
+  crock.position.set(PX-1.95,1.06,PZ-0.46); crock.material=stoneM; crock.isPickable=false;
+  for(let i=0;i<4;i++){
+    const sp=BABYLON.MeshBuilder.CreateCylinder('k_toolSpoon'+i,{diameter:0.014,height:0.32,tessellation:5},scene);
+    sp.position.set(PX-1.99+(i%2)*0.07,1.24,PZ-0.49+Math.floor(i/2)*0.06);
+    sp.rotation.z=(i%2?0.13:-0.11); sp.rotation.x=(i<2?0.10:-0.09); sp.material=darkWoodM; sp.isPickable=false;
+  }
+
+  // one candle at the end of the table, because the middle of this room is dark
+  const prepCandle=BABYLON.MeshBuilder.CreateCylinder('k_prepCandle',{diameter:0.055,height:0.17,tessellation:12},scene);
+  prepCandle.position.set(PX+1.94,1.035,PZ-0.50); prepCandle.material=waxM; prepCandle.isPickable=false;
+  const prepFlame=BABYLON.MeshBuilder.CreateSphere('k_prepFlame',{diameter:0.035,segments:6},scene);
+  prepFlame.position.set(PX+1.94,1.135,PZ-0.50); prepFlame.scaling.y=1.6; prepFlame.material=emitM('k_prepFlameM',1.0,0.72,0.34,0.5); prepFlame.isPickable=false;
+  const prepLight=new BABYLON.PointLight('k_prepL',new BABYLON.Vector3(PX+1.94,1.20,PZ-0.50),scene);
+  prepLight.diffuse=new BABYLON.Color3(1.0,0.72,0.38); prepLight.intensity=0.55; prepLight.range=4.2;
+
+  // the wall of knives above the butcher's block
+  const krail=BABYLON.MeshBuilder.CreateCylinder('k_knifeRail',{diameter:0.03,height:2.6,tessellation:8},scene);
+  krail.rotation.x=Math.PI/2; krail.position.set(6.90,1.95,0.55); krail.material=rackM; krail.isPickable=false;
+  for(let i=0;i<7;i++){
+    const zz=-0.60+i*0.38, big=(i%3===2);
+    const bl=BABYLON.MeshBuilder.CreateBox('k_wallKnife'+i,{width:0.012,height:big?0.22:0.26,depth:big?0.11:0.05},scene);
+    bl.position.set(6.87,big?1.68:1.66,zz); bl.material=steelM; bl.isPickable=false;
+    const hd=BABYLON.MeshBuilder.CreateBox('k_wallKnifeH'+i,{width:0.02,height:0.13,depth:0.03},scene);
+    hd.position.set(6.87,1.855,zz); hd.material=handleM; hd.isPickable=false;
+    const hk=BABYLON.MeshBuilder.CreateCylinder('k_wallKnifeHook'+i,{diameter:0.012,height:0.05,tessellation:4},scene);
+    hk.position.set(6.87,1.945,zz); hk.material=rackM; hk.isPickable=false;
+  }
+
   // Warm workbench light reveals the paneling without changing the room controls.
   const benchGlow=new BABYLON.PointLight('k_benchGlow',new BABYLON.Vector3(-5.4,2.4,0),scene);
   benchGlow.diffuse=new BABYLON.Color3(0.92,0.65,0.36); benchGlow.intensity=0.8; benchGlow.range=7;
@@ -379,6 +530,8 @@ function buildKitchen(){
   interactables.set('k_herbBunch0_sp0','herbs'); interactables.set('k_herbBunch1_sp0','herbs'); interactables.set('k_herbBunch2_sp0','herbs');
   interactables.set('k_benchTop','workbench'); interactables.set('k_bowl','workbench');
   interactables.set('k_sink','stonesink'); interactables.set('k_kettle','kettle');
+  interactables.set('k_prepTop','preptable'); interactables.set('k_chopBlock','preptable');
+  interactables.set('k_mortar','preptable'); interactables.set('k_knifeBlock','preptable');
 
   buildDoor('door_entrance', 0, D/2, Math.PI, 1.34, 2.38);
   interactables.set('door_entrance','door_entrance');
