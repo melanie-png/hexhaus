@@ -25,9 +25,9 @@ function buildWoods(){
   const pathM = mat('wd_pathM');
   pathM.diffuseColor  = new BABYLON.Color3(0.085, 0.070, 0.050);
   pathM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.025);
-  const path = BABYLON.MeshBuilder.CreateGround('wd_path', {width:3.4, height:64, subdivisions:8}, scene);
+  const path = BABYLON.MeshBuilder.CreateGround('wd_path', {width:3.4, height:78, subdivisions:8}, scene);
   path.material = pathM;
-  path.position.set(0, 0.010, -18);
+  path.position.set(0, 0.010, -15);
 
   // ── trees ──────────────────────────────────────────────────────────────────
   const barkM = mat('wd_barkM');
@@ -43,9 +43,11 @@ function buildWoods(){
   for (let t = 0; t < 54; t++) {
     const side = t % 2 === 0 ? -1 : 1;
     let x = side * (5.2 + rnd() * 11.5);
-    const z = -44 + rnd() * 56;
-    // the trees pull back over the last stretch, so the house shows ahead
-    if (z > 0) x = side * (7.0 + rnd() * 10.5);
+    const z = -44 + rnd() * 62;
+    // the trees pull back over the last stretch and clear the house footprint,
+    // so it shows ahead rather than hiding behind trunks
+    if (z > 5) x = side * (9.5 + rnd() * 9.0);
+    else if (z > 0) x = side * (7.0 + rnd() * 10.5);
     const h = 5.5 + rnd() * 5.5;
     const r = 0.14 + rnd() * 0.16;
 
@@ -225,121 +227,169 @@ function buildWoods(){
   moon.intensity = 0.55;
 
   // ── the house at the end of the track ──────────────────────────────────────
-  // This used to be a single glowing plane hanging in mid-air at the end of the
-  // path, which read as a shape rather than a destination: you walked at a
-  // rectangle and were moved into the yard. The track now ends at the house
-  // itself, seen through the last of the trees and the fog, so the walk has
-  // somewhere to arrive.
-  const wallM = mat('wd_houseWallM');
-  wallM.diffuseColor  = new BABYLON.Color3(0.052, 0.049, 0.045);
-  wallM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
-  const roofM = mat('wd_houseRoofM');
-  roofM.diffuseColor  = new BABYLON.Color3(0.026, 0.028, 0.032);
-  roofM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.055);
-  roofM.specularPower = 40;
-  const trimM2 = mat('wd_houseTrimM');
-  trimM2.diffuseColor  = new BABYLON.Color3(0.018, 0.018, 0.020);
-  trimM2.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
-  const stoneM = mat('wd_houseStoneM');
-  stoneM.diffuseColor  = new BABYLON.Color3(0.040, 0.040, 0.038);
-  stoneM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+  // This is the same building you walk up to in the yard, not a stand-in for it:
+  // the exterior's own storey heights, roof pitch, gable ends, window pattern,
+  // door, chimney, dormer and porch lamp, moved to the end of the track. The
+  // exterior builds it with its front face on z=+9, so everything here is the
+  // exterior's coordinate with ZOFF added.
+  const FRONT_Z = 20.9;
+  const ZOFF    = FRONT_Z - 9;              // exterior front face 9 -> FRONT_Z
 
-  // two rooms are lit, the rest are dark: a house with someone in it
-  const litM = mat('wd_houseLitM');
-  litM.diffuseColor  = new BABYLON.Color3(0.09, 0.06, 0.02);
-  litM.emissiveColor = new BABYLON.Color3(0.70, 0.46, 0.17);
-  const darkWinM = mat('wd_houseDarkWinM');
-  darkWinM.diffuseColor  = new BABYLON.Color3(0.012, 0.014, 0.018);
-  darkWinM.emissiveColor = new BABYLON.Color3(0.010, 0.012, 0.017);
+  const wallM  = pbr('wd_hWallM',  TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66, 0.66, 0.58));
+  const roofM  = pbr('wd_hRoofM',  TEX.darkwood_d, TEX.darkwood_n, 8, 4, new BABYLON.Color3(0.26, 0.21, 0.17));
+  // the roof is nearly black and the night sky behind it is nearly black too, so
+  // without a trace of self-colour the pitched roof vanishes and the house reads
+  // as a flat-topped block. This only lifts it clear of the sky.
+  roofM.emissiveColor = new BABYLON.Color3(0.030, 0.028, 0.034);
+  const stoneM = pbr('wd_hStoneM', TEX.mstone_d, TEX.mstone_n, 3, 3, new BABYLON.Color3(0.52, 0.50, 0.45));
 
-  const FRONT = 13.6;          // the face the player walks toward
-  const DEPTH = 6.0;
-  const CZ    = FRONT + DEPTH / 2;
-  const HX    = 4.0;           // half width
-  const EAVE  = 4.15;          // wall height
-  const RIDGE = 6.60;
+  const Y1 = 3.3;                 // top of the ground floor
+  const Y2 = 6.5;                 // top of the upper floor
+  const Y3 = 8.6;                 // eaves, top of the attic walls
+  const RIDGE = 11.6;             // ridge line
+  const run = 4.5, rise = RIDGE - Y3;
 
-  const hb = (name, w, h, d, x, y, z, m) => {
-    const b = BABYLON.MeshBuilder.CreateBox(name, {width: w, height: h, depth: d}, scene);
-    b.position.set(x, y, z); b.material = m; b.isPickable = false;
+  const hb = (name, w, h, d, x, y, z, m, rx) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name, {width:w, height:h, depth:d}, scene);
+    b.position.set(x, y, z + ZOFF);
+    if (rx) b.rotation.x = rx;
+    b.material = m; b.isPickable = false;
     return b;
   };
 
-  hb('wd_houseBody', HX * 2, EAVE, DEPTH, 0, EAVE / 2, CZ, wallM);
+  // the two storeys of wall, then the attic storey on top of them
+  hb('wd_hBody',  14, Y2, 9, 0, Y2 / 2, 13.5, wallM);
+  hb('wd_hAttic', 14, Y3 - Y2, 9, 0, Y2 + (Y3 - Y2) / 2, 13.5, wallM);
 
-  // gable roof: two slabs meeting at the ridge, ridge running front to back
-  const slopeL = Math.hypot(HX + 0.35, RIDGE - EAVE);
-  const slopeA = Math.atan2(RIDGE - EAVE, HX + 0.35);
-  const midX   = (HX + 0.35) / 2;
-  const midY   = (EAVE + RIDGE) / 2;
-  for (const sgn of [-1, 1]) {
-    const slab = hb('wd_houseRoof' + sgn, slopeL, 0.16, DEPTH + 0.5,
-      sgn * midX, midY, CZ, roofM);
-    slab.rotation.z = -sgn * slopeA;
+  // stone plinth, string course at the floor line, eaves band
+  hb('wd_hPlinth', 14.4, 0.5,  9.4, 0, 0.25, 13.5, stoneM);
+  hb('wd_hBand',   14.3, 0.24, 9.3, 0, Y1,   13.5, stoneM);
+  hb('wd_hFascia', 14.6, 0.26, 9.6, 0, Y3,   13.5, stoneM);
+
+  // pitched roof, ridge along X, so from the track you see the front slope
+  const slopeLen = Math.sqrt(run * run + rise * rise);
+  const pitch = Math.atan2(rise, run);
+  for (const s of [-1, 1]) {
+    hb('wd_hRoof' + s, 15.4, 0.28, slopeLen + 0.55, 0, Y3 + rise / 2, 13.5 + s * (run / 2), roofM, s * pitch);
   }
-  hb('wd_houseRidge', 0.26, 0.15, DEPTH + 0.5, 0, RIDGE + 0.05, CZ, roofM);
-  // gable ends: an exact triangle closing the void under the two roof slabs
-  for (const [gz, tag] of [[FRONT - 0.02, 'F'], [FRONT + DEPTH + 0.02, 'B']]) {
-    const gable = new BABYLON.Mesh('wd_houseGable' + tag, scene);
+
+  // gable ends closing the triangle over each flank
+  for (const s of [-1, 1]) {
+    const gx = s * 7.0;
     const vd = new BABYLON.VertexData();
-    vd.positions = [-HX, EAVE, gz,  HX, EAVE, gz,  0, RIDGE, gz];
-    vd.indices   = [0, 1, 2];
-    vd.normals   = [];
-    BABYLON.VertexData.ComputeNormals(vd.positions, vd.indices, vd.normals);
-    vd.applyToMesh(gable);
-    gable.material = wallM;
-    gable.isPickable = false;
+    vd.positions = [gx, Y3, 9,  gx, Y3, 18,  gx, RIDGE, 13.5];
+    vd.indices = [0, 1, 2];
+    vd.normals = [s, 0, 0, s, 0, 0, s, 0, 0];
+    const g = new BABYLON.Mesh('wd_hGable' + s, scene);
+    vd.applyToMesh(g);
+    g.position.z = ZOFF;
+    g.material = wallM;
+    g.isPickable = false;
   }
 
-  hb('wd_houseChimney', 0.72, 1.7, 0.72, -2.55, RIDGE - 0.35, CZ + 1.4, stoneM);
-  hb('wd_houseChimneyCap', 0.86, 0.12, 0.86, -2.55, RIDGE + 0.52, CZ + 1.4, stoneM);
+  // the front door: the same framed, panelled leaf as the one you open in the
+  // yard, built here without registering it as a door
+  (function houseDoor() {
+    const dw = 1.35, dh = 2.5;
+    const node = new BABYLON.TransformNode('wd_hDoorNode', scene);
+    node.position.set(0, 0, 9 + ZOFF); node.rotation.y = Math.PI;
+    const frameM = mat('wd_hDoorFrameM');
+    frameM.diffuseColor = new BABYLON.Color3(0.11, 0.075, 0.045);
+    frameM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+    for (const side of [-1, 1]) {
+      const jm = BABYLON.MeshBuilder.CreateBox('wd_hDoorJamb' + side, {width:0.12, height:dh + 0.24, depth:0.2}, scene);
+      jm.parent = node; jm.position.set(side * (dw / 2 + 0.06), (dh + 0.24) / 2, 0); jm.material = frameM;
+      jm.isPickable = false;
+    }
+    const lintel = BABYLON.MeshBuilder.CreateBox('wd_hDoorLintel', {width:dw + 0.36, height:0.14, depth:0.2}, scene);
+    lintel.parent = node; lintel.position.set(0, dh + 0.17, 0); lintel.material = frameM; lintel.isPickable = false;
+    const pw = dw - 0.09, ph = dh - 0.08;
+    const panel = BABYLON.MeshBuilder.CreateBox('wd_hDoorPanel', {width:pw, height:ph, depth:0.055}, scene);
+    panel.parent = node; panel.position.set(0, ph / 2 + 0.05, 0);
+    const doorM = mat('wd_hDoorM');
+    doorM.diffuseColor = new BABYLON.Color3(0.16, 0.105, 0.06);
+    doorM.specularColor = new BABYLON.Color3(0.04, 0.04, 0.05);
+    doorM.specularPower = 24;
+    panel.material = doorM; panel.isPickable = false;
+    const insetM = mat('wd_hDoorInsetM');
+    insetM.diffuseColor = new BABYLON.Color3(0.125, 0.08, 0.045);
+    insetM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+    [[ph * 0.17, ph * 0.34], [-ph * 0.25, ph * 0.40]].forEach(([cy, ch], k) => {
+      for (const sg of [1, -1]) {
+        const q = BABYLON.MeshBuilder.CreateBox('wd_hDoorInset' + k + (sg > 0 ? 'f' : 'b'),
+          {width:pw - 0.18, height:ch, depth:0.014}, scene);
+        q.parent = panel; q.position.set(0, cy, sg * 0.033); q.material = insetM; q.isPickable = false;
+      }
+    });
+    const knobM = mat('wd_hDoorKnobM');
+    knobM.diffuseColor = new BABYLON.Color3(0.32, 0.24, 0.12);
+    knobM.specularColor = new BABYLON.Color3(0.5, 0.42, 0.28);
+    knobM.specularPower = 48;
+    for (const sg of [1, -1]) {
+      const k = BABYLON.MeshBuilder.CreateSphere('wd_hDoorKnob' + sg, {diameter:0.07}, scene);
+      k.parent = panel; k.position.set(pw / 2 - 0.11, 1.02 - (0.05 + ph / 2), sg * 0.055);
+      k.material = knobM; k.isPickable = false;
+    }
+  })();
 
-  // front face: door, steps, and four windows, two of them lit
-  const WZ = FRONT - 0.03;
-  hb('wd_houseStep', 2.0, 0.10, 1.1, -1.55, 0.05, FRONT - 0.55, stoneM);
-  hb('wd_houseDoor', 1.02, 2.10, 0.10, -1.55, 1.05, WZ, trimM2);
-  hb('wd_houseDoorHead', 1.30, 0.16, 0.14, -1.55, 2.18, WZ, stoneM);
-  hb('wd_houseLampArm', 0.10, 0.10, 0.36, -0.72, 2.62, WZ - 0.12, trimM2);
+  // stone step under the door
+  hb('wd_hStep', 2.6, 0.18, 0.9, 0, 0.09, 8.45, stoneM);
 
-  function houseWindow(name, cx, cy, w, h, m) {
-    hb(name, w, h, 0.06, cx, cy, WZ, m);
-    hb(name + 'FrameT', w + 0.16, 0.09, 0.10, cx, cy + h / 2 + 0.04, WZ, trimM2);
-    hb(name + 'FrameB', w + 0.16, 0.09, 0.10, cx, cy - h / 2 - 0.04, WZ, trimM2);
-    hb(name + 'FrameL', 0.09, h, 0.10, cx - w / 2 - 0.04, cy, WZ, trimM2);
-    hb(name + 'FrameR', 0.09, h, 0.10, cx + w / 2 + 0.04, cy, WZ, trimM2);
-    hb(name + 'MullV', 0.05, h, 0.08, cx, cy, WZ - 0.02, trimM2);
-    hb(name + 'MullH', w, 0.05, 0.08, cx, cy, WZ - 0.02, trimM2);
+  // windows: the exterior's pattern, two lit-or-dead either side of the door on
+  // the ground and upper floors, one in the attic, and the dormer in the roof
+  // The front wall is a solid box, so the window glass is set just proud of the
+  // face here rather than behind it: at night the panes need to read as glass.
+  // Only one of them carries light.
+  const PANE = { glow: 0.07 };
+  const WZ = 8.99 + ZOFF;
+  makeWindow('wd_hWin1', -4.2, 4.9, WZ, Math.PI, 1, 1, PANE);
+  makeWindow('wd_hWin2',  4.2, 4.9, WZ, Math.PI, 1, 1, PANE);
+  makeWindow('wd_hWin3', -4.2, 1.9, WZ, Math.PI, 1, 1, PANE);
+  makeWindow('wd_hWin4',  4.2, 1.9, WZ, Math.PI, 1, 1, PANE);
+  makeWindow('wd_hWin5',  0,   7.5, WZ, Math.PI, 1, 1, PANE);
+
+  // the one lit window: the upper right, the same one that is lit in the yard
+  const litM = emitM('wd_hLitM', 0.92, 0.66, 0.30, 0.75);
+  const lit = BABYLON.MeshBuilder.CreatePlane('wd_hLit', {width:0.96, height:0.96}, scene);
+  lit.material = litM; lit.position.set(4.2, 4.9, 8.95 + ZOFF); lit.rotation.y = Math.PI;
+  lit.isPickable = false;
+
+  // dormer on the front slope, so the attic reads as a room up there
+  hb('wd_hDormer', 1.75, 1.75, 1.55, 0, 9.75, 10.65, wallM);
+  makeWindow('wd_hWD1', 0, 9.85, 9.86 + ZOFF, Math.PI, 1, 1, { glow: 0.07 });
+  for (const s of [-1, 1]) {
+    hb('wd_hDroof' + s, 2.05, 0.14, 1.05, 0, 10.83, 10.65 + s * 0.38, roofM, s * 0.62);
+  }
+  hb('wd_hDgable', 2.0, 0.1, 0.12, 0, 10.63, 9.93, stoneM);
+
+  // chimney and pots, breaking the roofline on the right
+  hb('wd_hChimney', 1.25, 5.6, 1.05, 4.4, 9.2, 14.2, stoneM);
+  hb('wd_hChimCap', 1.5, 0.16, 1.3, 4.4, 12.05, 14.2, stoneM);
+  for (let i = 0; i < 3; i++) {
+    const pot = BABYLON.MeshBuilder.CreateCylinder('wd_hPot' + i,
+      {height:0.62, diameterTop:0.22, diameterBottom:0.26, tessellation:8, cap:BABYLON.Mesh.NO_CAP}, scene);
+    pot.material = stoneM;
+    pot.position.set(4.1 + i * 0.32, 12.4, 14.2 + ZOFF);
+    pot.isPickable = false;
   }
 
-  houseWindow('wd_houseWinLo', 1.85, 1.45, 1.05, 1.30, litM);      // the room you can see into
-  houseWindow('wd_houseWinUpA', -1.55, 3.15, 0.95, 1.15, darkWinM);
-  houseWindow('wd_houseWinUpB', 1.85, 3.15, 0.95, 1.15, darkWinM);
+  // the porch lamp over the door: the light you are walking toward
+  const porchM = emitM('wd_hLampM', 0.95, 0.72, 0.35, 0.9);
+  const lamp = BABYLON.MeshBuilder.CreateSphere('wd_hLamp', {diameter:0.22, segments:8}, scene);
+  lamp.material = porchM; lamp.position.set(0, 3.1, 8.75 + ZOFF); lamp.isPickable = false;
 
-  // the porch lamp over the door, and the light it throws down the path
-  const porchM = mat('wd_houseLampM');
-  porchM.diffuseColor  = new BABYLON.Color3(0.10, 0.07, 0.03);
-  porchM.emissiveColor = new BABYLON.Color3(0.95, 0.66, 0.28);
-  hb('wd_houseLamp', 0.24, 0.30, 0.24, -0.62, 2.44, WZ - 0.22, porchM);
-
-  const houseGlow = new BABYLON.PointLight('wd_houseGlow',
-    new BABYLON.Vector3(0, 2.5, FRONT - 1.1), scene);
-  houseGlow.diffuse = new BABYLON.Color3(1.0, 0.78, 0.42);
-  houseGlow.intensity = 1.05;
-  houseGlow.range = 17;
-
-  // gateposts where the track meets the yard, so the track ends at an entrance
-  for (const sgn of [-1, 1]) {
-    hb('wd_housePost' + sgn, 0.46, 1.85, 0.46, sgn * 2.85, 0.92, 10.4, stoneM);
-    hb('wd_housePostCap' + sgn, 0.60, 0.14, 0.60, sgn * 2.85, 1.92, 10.4, stoneM);
-  }
+  const houseGlow = new BABYLON.PointLight('wd_hLampL', new BABYLON.Vector3(0, 3.0, 8.6 + ZOFF), scene);
+  houseGlow.diffuse = new BABYLON.Color3(1.0, 0.72, 0.36);
+  houseGlow.intensity = 3.2;
+  houseGlow.range = 20;
 
   let flick = 0;
   scene.registerBeforeRender(() => {
     flick += engine.getDeltaTime() * 0.001;
-    const f = 1 + Math.sin(flick * 1.7) * 0.10 + Math.sin(flick * 5.1) * 0.035;
-    houseGlow.intensity = 1.05 * f;
-    litM.emissiveColor.set(0.70 * f, 0.46 * f, 0.17 * f);
-    porchM.emissiveColor.set(0.95 * f, 0.66 * f, 0.28 * f);
+    const f = 1 + Math.sin(flick * 1.7) * 0.07 + Math.sin(flick * 5.1) * 0.025;
+    houseGlow.intensity = 3.2 * f;
+    porchM.emissiveColor.set(0.95 * f * 0.9, 0.72 * f * 0.9, 0.35 * f * 0.9);
+    litM.emissiveColor.set(0.92 * f * 0.75, 0.66 * f * 0.75, 0.30 * f * 0.75);
   });
 
   // ── rain ───────────────────────────────────────────────────────────────────
