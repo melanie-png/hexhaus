@@ -4,12 +4,15 @@ function buildPantry(){
   const floorM = pbr('p_floorM', TEX.stone_d, TEX.stone_n, 3, 2, new BABYLON.Color3(0.18,0.2,0.22));
   const woodM = pbr('p_woodM', TEX.darkwood_d, TEX.darkwood_n, 2, 2, new BABYLON.Color3(0.28,0.2,0.1));
 
-  const floor=BABYLON.MeshBuilder.CreateGround('p_floor',{width:W,height:D,subdivisions:3},scene); floor.material=floorM; floor.receiveShadows=true;
+  // One whole slab. The pantry is a dead end: the floor was cut around a
+  // stairwell that was never built, which left a hole straight through to the
+  // background. The way down is the entrance hall stairs or the outside hatch.
+  floorPiece('p_floor',  W, D, 0, 0, floorM, 3/10, 2/8);
   const ceilM=mat('p_ceilM'); ceilM.diffuseColor=new BABYLON.Color3(0.1,0.08,0.06); const ceil=BABYLON.MeshBuilder.CreatePlane('p_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function pWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   pWall('p_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); pWall('p_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
   doorwayWall('p_wF',W,H,0,D/2,Math.PI,wallM,[{dx:0,dz:D/2,dw:1.3,dh:2.3}]);
-  doorwayWall('p_wB',W,H,0,-D/2,0,wallM,[{dx:W/2-0.5,dz:-D/2,dw:1.1,dh:2.1}]);
+  pWall('p_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0);
   makeWindow('win_pL1', -W/2, 2.6, 1.5, Math.PI/2, 0.8, 1.1);
 
   // ── house elements ──
@@ -61,8 +64,7 @@ function buildPantry(){
   }
 
   // Leaded window
-  const winM=mat('p_winM'); winM.diffuseColor=new BABYLON.Color3(0.06,0.1,0.18); winM.emissiveColor=new BABYLON.Color3(0.06,0.12,0.2); winM.alpha=0.82;
-  const win=BABYLON.MeshBuilder.CreatePlane('p_win',{width:1.5,height:2.0},scene); win.position.set(-W/2+0.08,2.0,0); win.rotation.y=Math.PI/2; win.material=winM;
+  makeWindow('p_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 1.5, 2.0, {seed:41, glow:0.52, cols:2, rows:3, tw:280, th:360});
 
   // Storage chest with iron banding and a raised lid seam.
   const chest=BABYLON.MeshBuilder.CreateBox('p_chest',{width:2.5,height:1.0,depth:0.8},scene); chest.position.set(W/2-2,0.5,1); chest.material=woodM;
@@ -135,12 +137,33 @@ function buildPantry(){
   buildDoor('door_kitchen', 0, D/2, Math.PI, 1.14, 2.18);
   makeRoomSwitch('pantry', 1.0, 1.4, D/2-0.06, Math.PI);
   interactables.set('door_kitchen','door_kitchen');
-  buildDoor('door_basement', W/2-0.5, -D/2, 0, 0.94, 1.98);
 
-  // iron keyhole plate — the crescent-moon lock the iron key answers
-  const kp=BABYLON.MeshBuilder.CreateBox('p_keyplate',{width:0.1,height:0.16,depth:0.012},scene); kp.position.set(W/2-0.5,1.15,-D/2+0.11); const kpm=mat('p_kpM'); kpm.diffuseColor=new BABYLON.Color3(0.32,0.26,0.12); kpm.specularColor=new BABYLON.Color3(0.5,0.45,0.25); kpm.specularPower=48; kp.material=kpm;
-  const kh=BABYLON.MeshBuilder.CreateCylinder('p_keyhole',{diameter:0.045,height:0.012,tessellation:10},scene); kh.position.set(W/2-0.5,1.15,-D/2+0.115); kh.rotation.x=Math.PI/2; const khm=mat('p_khM'); khm.diffuseColor=new BABYLON.Color3(0.01,0.01,0.01); khm.emissiveColor=new BABYLON.Color3(0.02,0.015,0.0); kh.material=khm;
-  interactables.set('door_basement','door_basement');
+  // The cellar doorway in the back wall was bricked up when she shut the house
+  // to callers. The old opening is filled with rubble and mortar, so there is
+  // no way through it and nothing to see past it, and the crescent lock she
+  // never answers is still on the face of the fill.
+  const sealBackM=mat('p_sealBackM'); sealBackM.diffuseColor=new BABYLON.Color3(0.045,0.04,0.035);
+  const sealBack=BABYLON.MeshBuilder.CreatePlane('p_sealBack',{width:1.24,height:2.24},scene);
+  sealBack.position.set(W/2-0.5,1.08,-D/2+0.006); sealBack.material=sealBackM;
+  const sealM=pbr('p_sealM',TEX.rock_d,TEX.rock_n,2.2,4.2,new BABYLON.Color3(0.30,0.28,0.25));
+  const seal=BABYLON.MeshBuilder.CreatePlane('p_sealedDoor',{width:1.14,height:2.14},scene);
+  seal.position.set(W/2-0.5,1.08,-D/2+0.018); seal.material=sealM;
+  // iron keyhole plate — the crescent-moon lock, now with no door behind it
+  const kp=BABYLON.MeshBuilder.CreateBox('p_keyplate',{width:0.1,height:0.16,depth:0.012},scene); kp.position.set(W/2-0.5,1.15,-D/2+0.032); const kpm=mat('p_kpM'); kpm.diffuseColor=new BABYLON.Color3(0.32,0.26,0.12); kpm.specularColor=new BABYLON.Color3(0.5,0.45,0.25); kpm.specularPower=48; kp.material=kpm;
+  const kh=BABYLON.MeshBuilder.CreateCylinder('p_keyhole',{diameter:0.045,height:0.012,tessellation:10},scene); kh.position.set(W/2-0.5,1.15,-D/2+0.040); kh.rotation.x=Math.PI/2; const khm=mat('p_khM'); khm.diffuseColor=new BABYLON.Color3(0.01,0.01,0.01); khm.emissiveColor=new BABYLON.Color3(0.02,0.015,0.0); kh.material=khm;
+
+  // ── the jars that are not food ──────────────────────────────────────────────
+  const mjGlassM = mat('p_mjGlassM'); mjGlassM.diffuseColor = new BABYLON.Color3(0.34,0.35,0.32); mjGlassM.alpha = 0.85;
+  const mjLabelM = mat('p_mjLabelM'); mjLabelM.diffuseColor = new BABYLON.Color3(0.55,0.49,0.37);
+  for (let i = 0; i < 5; i++) {
+    const jx = -2.40 + i * 1.20;
+    const jr = BABYLON.MeshBuilder.CreateCylinder('p_memJar' + i, {diameter:0.17, height:0.24, tessellation:14}, scene);
+    jr.position.set(jx, 1.09, -3.68); jr.material = mjGlassM;
+    const lb = BABYLON.MeshBuilder.CreatePlane('p_memLabel' + i, {width:0.11, height:0.09}, scene);
+    lb.position.set(jx, 1.07, -3.575); lb.material = mjLabelM;
+    interactables.set('p_memJar' + i, 'memorial_jars');
+    interactables.set('p_memLabel' + i, 'memorial_jars');
+  }
 }
 
 // ─── BASEMENT ──────────────────────────────────────────────────────────────────
