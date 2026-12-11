@@ -119,11 +119,12 @@ function buildEntranceHall(){
   const beyond = BABYLON.MeshBuilder.CreatePlane('e_wB_beyond', {width:1.9, height:4.2-stSill}, scene);
   beyond.position.set(-5.2, (stSill+4.2)/2, -D/2-0.06);
   beyond.material = beyondM;
-  // Moonlit windows
-  makeWindow('win_eF1', -4.5, 3.0, D/2, Math.PI);
-  makeWindow('win_eF2',  4.5, 3.0, D/2, Math.PI);
-  makeWindow('win_eL1', -W/2, 3.0, -4.2, Math.PI/2);
-  makeWindow('win_eR1',  W/2, 3.0, -4.2, -Math.PI/2);
+  // Moonlit windows. Only the front wall faces outside: the living room is
+  // through the left wall and the kitchen through the right, so the two side
+  // squares were lighting rooms, not the night. Both survivors are on the
+  // front, matched in size and height either side of the door.
+  makeWindow('win_eF1', -4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:7,  glow:0.58, cols:2, rows:3});
+  makeWindow('win_eF2',  4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:11, glow:0.58, cols:2, rows:3});
 
   // ── house elements ──
   makeWeb('el_entr_web1',-8.6,4.5,5.55,0,1.0);
@@ -767,10 +768,12 @@ function buildEntranceHall(){
 
   // ── STAFF AND SPELL BOOK (complete the six-item room loop) ────────────────
   const staffM = mat('staffM'); staffM.diffuseColor = new BABYLON.Color3(0.17,0.10,0.05);
+  // Leaning against the wall beside the hearth, out of the walk line, rather
+  // than standing free in the middle of the floor.
   const staffStem = BABYLON.MeshBuilder.CreateCylinder('staffStem', {diameterTop:0.055,diameterBottom:0.09,height:1.85,tessellation:8}, scene);
-  staffStem.position.set(-5,0.93,-3); staffStem.rotation.z=0.12; staffStem.material=staffM;
+  staffStem.position.set(-2.45,0.89,-5.59); staffStem.rotation.x=-0.26; staffStem.rotation.y=0.30; staffStem.material=staffM;
   const staffTip = BABYLON.MeshBuilder.CreateSphere('staffTip', {diameter:0.16,segments:8}, scene);
-  staffTip.position.set(-5.12,1.85,-3); staffTip.material=emitM('staffTipM',0.18,0.22,0.12,0.35);
+  staffTip.position.set(-2.45,1.86,-5.86); staffTip.rotation.y=0.30; staffTip.material=emitM('staffTipM',0.18,0.22,0.12,0.35);
 
   const bookM = mat('spellbookM'); bookM.diffuseColor=new BABYLON.Color3(0.16,0.04,0.07);
   const spellbook = BABYLON.MeshBuilder.CreateBox('spellbookMesh', {width:0.22,height:0.065,depth:0.18}, scene);
@@ -865,9 +868,6 @@ function buildEntranceHall(){
   sconce('sconceR1', new BABYLON.Vector3(W/2 - 0.1, 2.5, 0), -Math.PI/2);
   sconce('sconceB1', new BABYLON.Vector3(-4, 2.5, -D/2 + 0.1), 0);
   sconce('sconceB2', new BABYLON.Vector3(4, 2.5, -D/2 + 0.1), 0);
-
-  // ── SMALL WINDOW WITH MOONLIGHT (front wall, high up) ───────────────────────
-  makeWindow('win', 4.5, 2.8, D/2 - 0.02, Math.PI, 1.6, 2.0, {seed:11, glow:0.58, cols:2, rows:3});
 
   // Model diagnostics are opt-in: add ?debug=1 to the URL.
   if(new URLSearchParams(location.search).get('debug') === '1'){
