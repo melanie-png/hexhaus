@@ -304,6 +304,35 @@ function buildBathroom(){
   const rug=BABYLON.MeshBuilder.CreatePlane('b_rug',{width:1.0,height:1.5},scene);
   rug.rotation.x=Math.PI/2; rug.position.set(0,0.012,1.35); rug.material=rugM;
 
+  // ── the tin jug and pan, on the floor at the head of the tub ──────────────
+  const tinM=mat('b_tinM'); tinM.diffuseColor=new BABYLON.Color3(0.46,0.45,0.42);
+  tinM.specularColor=new BABYLON.Color3(0.80,0.78,0.72); tinM.specularPower=90;
+  const JX=-1.62, JZ=-1.52;
+  // shallow pan
+  const washPanProfile=[[0.00,0.008],[0.10,0.010],[0.155,0.028],[0.175,0.062],[0.163,0.070],
+                    [0.150,0.050],[0.090,0.024],[0.00,0.018]].map(p=>new BABYLON.Vector2(p[0],p[1]));
+  const washPan=BABYLON.MeshBuilder.CreateLathe('b_washpan',{shape:washPanProfile,tessellation:26,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+  washPan.position.set(JX,0,JZ); washPan.scaling.set(1.02,1,1); washPan.material=tinM;
+  const panWaterM=mat('b_panWaterM'); panWaterM.diffuseColor=new BABYLON.Color3(0.10,0.12,0.11);
+  panWaterM.specularColor=new BABYLON.Color3(0.4,0.45,0.44); panWaterM.specularPower=180; panWaterM.alpha=0.85;
+  const panWater=BABYLON.MeshBuilder.CreateCylinder('b_panWater',{diameter:0.29,height:0.008,tessellation:26},scene);
+  panWater.position.set(JX,0.042,JZ); panWater.material=panWaterM; panWater.isPickable=false;
+  // wire loop handle on the pan
+  const panHandle=BABYLON.MeshBuilder.CreateTorus('b_panHandle',{diameter:0.075,thickness:0.008,tessellation:12},scene);
+  panHandle.position.set(JX+0.20,0.055,JZ); panHandle.rotation.x=Math.PI/2; panHandle.material=tinM;
+  // jug standing in the pan
+  const jugProfile=[[0.00,0.005],[0.070,0.010],[0.082,0.032],[0.100,0.100],[0.096,0.165],
+                    [0.072,0.215],[0.054,0.245],[0.060,0.272],[0.072,0.284],[0.058,0.286],
+                    [0.048,0.262],[0.062,0.212],[0.086,0.160],[0.090,0.100],[0.070,0.030],[0.00,0.026]]
+                   .map(p=>new BABYLON.Vector2(p[0],p[1]));
+  const jug=BABYLON.MeshBuilder.CreateLathe('b_washjug',{shape:jugProfile,tessellation:24,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+  jug.position.set(JX+0.02,0.030,JZ+0.01); jug.material=tinM;
+  const jugHandle=BABYLON.MeshBuilder.CreateTorus('b_washjugHandle',{diameter:0.115,thickness:0.013,tessellation:16},scene);
+  jugHandle.position.set(JX+0.02-0.095,0.030+0.175,JZ+0.01); jugHandle.rotation.x=Math.PI/2; jugHandle.rotation.z=0.10;
+  jugHandle.material=tinM;
+  interactables.set('b_washjug','washjug'); interactables.set('b_washpan','washjug');
+  interactables.set('b_washjugHandle','washjug');
+
   // ── one web, one spider, in the back left corner ───────────────────────────
   makeWeb('b_web1', -W/2+0.15, H-0.55, -D/2+0.15, Math.PI/4, 0.62);
   const spiderM=mat('b_spiderM'); spiderM.diffuseColor=new BABYLON.Color3(0.05,0.04,0.035);

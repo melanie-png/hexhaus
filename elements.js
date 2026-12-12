@@ -5,6 +5,7 @@
 
 // New examineables — same voice as the rest of the house.
 Object.assign(ITEMS,{
+  washjug:    { name:'Tin Jug and Pan',   icon:'\u{1FAD7}', collectible:false, desc:'Tin, both of them, and dented. The pan holds an inch of water with a skin on it and the jug is empty. Someone washed here in cold water and did not empty the pan after.' },
   basin_mirror:{ name:'Basin Mirror',       icon:'\u{1FAA9}', collectible:false, desc:'Foxed at the edges, the silver gone in a bloom across the middle. There is a fingerprint low on the glass, at the height of a hand pressed flat, and the glass around it has not fogged.' },
   armour:     { name:'Suit of Armour',     icon:'\u{1F6E1}\u{FE0F}', collectible:false, desc:'Empty, and polished. The visor is down, the gauntlets are laced shut, and there is no dust on any of it. Someone came up here wearing this and did not need it again. She dusts it anyway.' },
   keyboard:   { name:'Key Board',          icon:'\u{1F5DD}\u{FE0F}', collectible:false, desc:'Twelve hooks, nine keys, and three hooks with nothing on them. The labels are in her hand and they are all rooms you have already been in. The empty hooks are labelled too.' },
