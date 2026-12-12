@@ -297,6 +297,32 @@ const SFX = (() => {
     o2.start(t0); o2.stop(t0 + dur);
   }
 
-  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, gate, setWeather, stopWeather };
+  // A book leaving a shelf: a short air whoosh with paper flapping on top of
+  // it, then nothing. The weight is in the low band; the flaps are the scare.
+  function flutter(){
+    note('flutter');
+    if(!ready()) return;
+    const t0 = ctx.currentTime;
+    const dur = 0.55;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf(dur);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.3;
+    bp.frequency.setValueAtTime(760, t0);
+    bp.frequency.exponentialRampToValueAtTime(2300, t0 + 0.26);
+    bp.frequency.exponentialRampToValueAtTime(620, t0 + dur);
+    const g = ctx.createGain(); env(g, t0, 0.03, dur, 0.55);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur);
+
+    for(let i = 0; i < 5; i++){
+      const tt = t0 + 0.05 + i*0.052 + Math.random()*0.02;
+      const s2 = ctx.createBufferSource(); s2.buffer = noiseBuf(0.055);
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1700 + Math.random()*900;
+      const g2 = ctx.createGain(); env(g2, tt, 0.004, 0.07, Math.max(0.05, 0.24 - i*0.038));
+      s2.connect(hp); hp.connect(g2); g2.connect(master);
+      s2.start(tt); s2.stop(tt + 0.08);
+    }
+  }
+
+  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, gate, flutter, setWeather, stopWeather };
 })();
 window.SFX = SFX;

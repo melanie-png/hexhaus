@@ -1306,8 +1306,317 @@ function buildEntranceHall(){
   loadModel('Chair_1.glb', [-2.5, 0, -D/2 + 2.5], 65, Math.PI/4, null);
   loadModel('Chair_2.glb', [2.5, 0, -D/2 + 2.5], 65, -Math.PI/4, null);
   
-  // Bookshelf on left wall
-  loadModel('Bookshelf.glb', [-W/2 + 0.5, 0, 2], 75, Math.PI/2, 'bookshelf');
+  // ── THE BOOKCASE (left wall) ────────────────────────────────────────────────
+  // The stock Bookshelf.glb was one welded box with a painted-on shelf and no
+  // books of its own. This is a real case: carcass, five shelves, eighty
+  // volumes that lean and settle, and every so often one of them throws itself
+  // off the shelf and goes past your head.
+  const bshZ      = 1.00;                 // between the portrait and the living-room door
+  const bshHalfW  = 0.86;                 // half the case width along the wall
+  const bshBackX  = -8.985;               // back panel against the wall at x = -9
+  const bshDepth  = 0.38;
+  const bshFrontX = bshBackX + 0.015 + bshDepth;   // -8.59, the front of the case
+  const bshMidX   = bshBackX + 0.015 + bshDepth/2;
+
+  const bshRoot  = new BABYLON.TransformNode('e_bshRoot', scene);
+  const bshWoodM = pbr('e_bshWoodM', TEX.darkwood_d, TEX.darkwood_n, 2, 3, new BABYLON.Color3(0.29,0.195,0.115));
+  const bshTrimM = pbr('e_bshTrimM', TEX.darkwood_d, TEX.darkwood_n, 3, 3, new BABYLON.Color3(0.21,0.135,0.075));
+  const bshDarkM = mat('e_bshDarkM'); bshDarkM.diffuseColor = new BABYLON.Color3(0.050,0.038,0.027);
+  [bshWoodM, bshTrimM, bshDarkM].forEach(m => { m.maxSimultaneousLights = 10; });
+  const bshBox = (n,w,h,d,x,y,z,m) => {
+    const b = BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);
+    b.position.set(x,y,z); b.material = m; b.isPickable = false; b.parent = bshRoot; return b;
+  };
+
+  // carcass: back, two sides, plinth, cornice and crown
+  bshBox('e_bshBack',  0.03, 2.33, bshHalfW*2, bshBackX, 1.30, bshZ, bshDarkM);
+  bshBox('e_bshSideL', bshDepth, 2.33, 0.045, bshMidX, 1.30, bshZ-bshHalfW, bshWoodM);
+  bshBox('e_bshSideR', bshDepth, 2.33, 0.045, bshMidX, 1.30, bshZ+bshHalfW, bshWoodM);
+  bshBox('e_bshPlinth', 0.42, 0.135, bshHalfW*2+0.10, bshMidX, 0.0675, bshZ, bshTrimM);
+  bshBox('e_bshCornice',0.44, 0.055, bshHalfW*2+0.10, bshMidX, 2.4925, bshZ, bshTrimM);
+  bshBox('e_bshCrown',  0.46, 0.035, bshHalfW*2+0.14, bshMidX, 2.5375, bshZ, bshTrimM);
+  // a moulded strip down each side, so the case has an edge rather than a face
+  bshBox('e_bshStileL', 0.02, 2.24, 0.05, bshFrontX-0.01, 1.31, bshZ-bshHalfW+0.03, bshTrimM);
+  bshBox('e_bshStileR', 0.02, 2.24, 0.05, bshFrontX-0.01, 1.31, bshZ+bshHalfW-0.03, bshTrimM);
+
+  // five shelves; the top compartment is shallower
+  const bshShelfY = [0.185, 0.655, 1.125, 1.595, 2.065];
+  bshShelfY.forEach((sy,i) => {
+    bshBox('e_bshShelf'+i, 0.355, 0.04, bshHalfW*2-0.05, bshMidX+0.005, sy-0.02, bshZ, bshWoodM);
+    // the shadowed lip under each board
+    bshBox('e_bshLip'+i, 0.012, 0.028, bshHalfW*2-0.05, bshFrontX-0.005, sy-0.048, bshZ, bshDarkM);
+  });
+  bshBox('e_bshTopBoard', 0.355, 0.035, bshHalfW*2-0.05, bshMidX+0.005, 2.44, bshZ, bshWoodM);
+
+  // ── the books ──────────────────────────────────────────────────────────────
+  // One spine texture per colourway, painted rather than loaded: leather, gilt
+  // rules at head and tail, a title panel that reads as lettering at any
+  // distance, and enough wear that no two look stamped.
+  function bshSpineTex(i, base){
+    const t = new BABYLON.DynamicTexture('e_bshSpineTex'+i, {width:64, height:256}, scene, false);
+    const c = t.getContext();
+    c.fillStyle = base; c.fillRect(0,0,64,256);
+    const g = c.createLinearGradient(0,0,64,0);
+    g.addColorStop(0.00,'rgba(0,0,0,0.62)'); g.addColorStop(0.16,'rgba(0,0,0,0.05)');
+    g.addColorStop(0.42,'rgba(255,246,226,0.11)'); g.addColorStop(0.70,'rgba(0,0,0,0.12)');
+    g.addColorStop(1.00,'rgba(0,0,0,0.66)');
+    c.fillStyle = g; c.fillRect(0,0,64,256);
+    for(let k=0;k<44;k++){
+      c.fillStyle = 'rgba(0,0,0,'+(0.03+Math.random()*0.08)+')';
+      c.fillRect(Math.random()*64, Math.random()*256, 2+Math.random()*12, 1+Math.random()*3);
+    }
+    c.fillStyle = '#b08a45';
+    [22,30,226,234].forEach(y => c.fillRect(7, y, 50, 2));
+    c.fillStyle = 'rgba(176,138,69,0.82)'; c.fillRect(13, 70, 38, 48);
+    c.fillStyle = 'rgba(36,23,9,0.92)';
+    for(let k=0;k<3;k++) c.fillRect(17, 80+k*13, 22+Math.random()*12, 3);
+    c.fillStyle = 'rgba(176,138,69,0.68)';
+    c.beginPath(); c.arc(32,152,7,0,Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(18,12,5,0.6)';
+    c.beginPath(); c.arc(32,152,3.2,0,Math.PI*2); c.fill();
+    t.update();
+    return t;
+  }
+  const bshPalette = ['#4a1d18','#1f3326','#1b2233','#3a2617','#5a4520','#17161a','#33202c','#2e3320'];
+  const bshSpineM = bshPalette.map((col,i) => {
+    const m = mat('e_bshSpineM'+i);
+    m.diffuseTexture = bshSpineTex(i, col);
+    m.emissiveColor = new BABYLON.Color3(0.055,0.048,0.042);
+    m.specularColor = new BABYLON.Color3(0.10,0.09,0.07); m.specularPower = 24;
+    m.maxSimultaneousLights = 10;
+    return m;
+  });
+
+  const bshBooks = [];
+  // Each book hangs off a pivot at its own base, so a lean tips it on its foot
+  // instead of spinning it about its middle.
+  function bshAddBook(shelfTop, z, th, h, dp, lean, proud, variant){
+    const n = bshBooks.length;
+    const pivot = new BABYLON.TransformNode('e_bshPiv'+n, scene);
+    pivot.parent = bshRoot;
+    pivot.position.set(bshFrontX - dp/2 - 0.008 + proud, shelfTop, z);
+    pivot.rotation.x = lean;
+    const b = BABYLON.MeshBuilder.CreateBox('e_bshBook'+n, {width:dp, height:h, depth:th}, scene);
+    b.parent = pivot; b.position.y = h/2;
+    b.material = bshSpineM[variant];
+    b.isPickable = false;
+    bshBooks.push({
+      pivot, mesh:b, h, th, dp, out:false,
+      homeX: pivot.position.x, slideT: 0, leanT: lean
+    });
+  }
+
+  const bshMaxH = [0.395, 0.395, 0.395, 0.395, 0.285];
+  bshShelfY.forEach((sy, si) => {
+    let z = -bshHalfW + 0.075;
+    let n = 0;
+    while(z < bshHalfW - 0.10 && n < 17){
+      if(Math.random() < 0.09){ z += 0.05 + Math.random()*0.09; continue; }   // a gap where a book is out
+      const th  = 0.05 + Math.random()*0.05;
+      const h   = Math.min(bshMaxH[si], 0.245 + Math.random()*0.145);
+      const dp  = 0.15 + Math.random()*0.075;
+      const lean= (Math.random() < 0.15) ? (Math.random()<0.5?-1:1)*(0.09+Math.random()*0.10) : 0;
+      bshAddBook(sy, bshZ + z + th/2, th, h, dp, lean,
+                 Math.random() < 0.18 ? 0.018 + Math.random()*0.012 : 0,
+                 (Math.random()*bshSpineM.length)|0);
+      z += th + (lean ? 0.022 : 0.005) + Math.random()*0.010;
+      n++;
+    }
+  });
+
+  // one open book left face-down on the third shelf, pages splayed
+  (function bshOpenBook(){
+    const sy = bshShelfY[2], oz = bshZ + 0.30;
+    const pageM = mat('e_bshPageM');
+    pageM.diffuseColor = new BABYLON.Color3(0.55,0.50,0.40);
+    pageM.emissiveColor = new BABYLON.Color3(0.045,0.040,0.030);
+    pageM.maxSimultaneousLights = 10;
+    const coverM = bshSpineM[0];
+    for(const s of [-1,1]){
+      const pg = BABYLON.MeshBuilder.CreateBox('e_bshOpenPage'+(s<0?'L':'R'), {width:0.20, height:0.008, depth:0.135}, scene);
+      pg.parent = bshRoot;
+      pg.position.set(bshFrontX - 0.115, sy + 0.012, oz + s*0.066);
+      pg.rotation.x = -s*0.13;
+      pg.material = pageM; pg.isPickable = false;
+      const cv = BABYLON.MeshBuilder.CreateBox('e_bshOpenCover'+(s<0?'L':'R'), {width:0.205, height:0.006, depth:0.140}, scene);
+      cv.parent = bshRoot;
+      cv.position.set(bshFrontX - 0.115, sy + 0.002, oz + s*0.068);
+      cv.rotation.x = -s*0.13;
+      cv.material = coverM; cv.isPickable = false;
+    }
+  })();
+
+  // a candle stub and a jar of something on the shelves
+  (function bshShelfThings(){
+    const waxM = mat('e_bshWaxM'); waxM.diffuseColor = new BABYLON.Color3(0.60,0.55,0.42); waxM.maxSimultaneousLights = 10;
+    const st = BABYLON.MeshBuilder.CreateCylinder('e_bshCandle', {diameter:0.035, height:0.10, tessellation:10}, scene);
+    st.parent = bshRoot; st.position.set(bshFrontX - 0.09, bshShelfY[1] + 0.05, bshZ - 0.80);
+    st.material = waxM; st.isPickable = false;
+    const wick = BABYLON.MeshBuilder.CreateCylinder('e_bshWick', {diameter:0.006, height:0.016, tessellation:4}, scene);
+    wick.parent = bshRoot; wick.position.set(bshFrontX - 0.09, bshShelfY[1] + 0.108, bshZ - 0.80);
+    wick.material = bshDarkM; wick.isPickable = false;
+    const jarM = mat('e_bshJarM');
+    jarM.diffuseColor = new BABYLON.Color3(0.16,0.22,0.17);
+    jarM.emissiveColor = new BABYLON.Color3(0.055,0.085,0.055);
+    jarM.alpha = 0.72; jarM.maxSimultaneousLights = 10;
+    const jar = BABYLON.MeshBuilder.CreateCylinder('e_bshJar', {diameter:0.10, height:0.14, tessellation:12}, scene);
+    jar.parent = bshRoot; jar.position.set(bshFrontX - 0.10, bshShelfY[3] + 0.07, bshZ + 0.74);
+    jar.material = jarM; jar.isPickable = false;
+  })();
+
+  // cobweb in the top corner, and the click target for the whole case
+  makeWeb('e_bshWeb', bshFrontX - 0.02, 2.42, bshZ - bshHalfW + 0.05, Math.PI/2, 0.26);
+  const bshPick = BABYLON.MeshBuilder.CreatePlane('e_bshPick', {width: bshHalfW*2-0.06, height: 2.30}, scene);
+  bshPick.rotation.y = Math.PI/2;
+  bshPick.position.set(bshFrontX + 0.01, 1.30, bshZ);
+  bshPick.visibility = 0; bshPick.isPickable = true;
+  interactables.set('e_bshPick', 'bookshelf');
+  ['e_bshSideL','e_bshSideR','e_bshPlinth','e_bshCornice','e_bshCrown','e_bshBack'].forEach(n => interactables.set(n, 'bookshelf'));
+
+  // ── AND THEN ONE OF THEM COMES AT YOU ──────────────────────────────────────
+  // Three flyers, so at most three books are ever in the air. Each one is a
+  // unit box scaled to the book it stands in for, launched on a ballistic arc
+  // aimed just past your head, tumbled, dropped, then later slid back onto the
+  // shelf by itself while you watch.
+  const bshFlyers = [];
+  for(let i=0;i<3;i++){
+    const f = BABYLON.MeshBuilder.CreateBox('e_bshFlyer'+i, {size:1}, scene);
+    f.isPickable = false; f.setEnabled(false);
+    bshFlyers.push({mesh:f, phase:'idle', src:null,
+      vel:new BABYLON.Vector3(), ang:new BABYLON.Vector3(),
+      restFrom:null, t:0, wait:0});
+  }
+  const bshG = 9.81 * 1.55;
+
+  function bshLaunch(){
+    const free = bshFlyers.find(f => f.phase === 'idle');
+    if(!free) return false;
+    const cands = bshBooks.filter(b => !b.out);
+    if(!cands.length) return false;
+    const src = cands[(Math.random()*cands.length)|0];
+    src.out = true; src.mesh.setEnabled(false);
+    const p0 = new BABYLON.Vector3(src.pivot.position.x, src.pivot.position.y + src.h/2, src.pivot.position.z);
+
+    free.mesh.material = src.mesh.material;
+    free.mesh.scaling.set(src.dp, src.h, src.th);
+    free.mesh.position.copyFrom(p0);
+    free.mesh.rotation.set(0,0,0);
+    free.mesh.setEnabled(true);
+
+    // aim: past the player's ear, not at their face
+    const cam  = camera.position;
+    const to   = cam.subtract(p0);
+    const flat = new BABYLON.Vector3(to.x, 0, to.z);
+    const dist = Math.max(0.8, flat.length());
+    flat.normalize();
+    const side = BABYLON.Vector3.Cross(flat, BABYLON.Vector3.Up()).normalize();
+    const off  = (Math.random() < 0.5 ? -1 : 1) * (0.32 + Math.random()*0.55);
+    const aim  = cam.add(side.scale(off)).add(flat.scale(0.85))
+                    .add(new BABYLON.Vector3(0, -0.12 + Math.random()*0.36, 0));
+    const T    = Math.min(1.15, Math.max(0.42, dist/6.2));
+    free.vel = aim.subtract(p0).scale(1/T).add(new BABYLON.Vector3(0, 0.5*bshG*T, 0));
+    free.ang = new BABYLON.Vector3((Math.random()*2-1)*7.5, (Math.random()*2-1)*7.5, (Math.random()*2-1)*7.5);
+    free.phase = 'fly'; free.t = 0; free.src = src;
+
+    if(window.SFX && SFX.flutter) SFX.flutter();
+    bshKnock(src);
+    return true;
+  }
+
+  // the books either side of the one that left get knocked over
+  function bshKnock(src){
+    bshBooks.forEach(b => {
+      if(b === src || b.out) return;
+      if(Math.abs(b.pivot.position.y - src.pivot.position.y) > 0.02) return;
+      if(Math.abs(b.pivot.position.z - src.pivot.position.z) > 0.17) return;
+      b.leanT = (Math.random() < 0.5 ? -1 : 1) * (0.16 + Math.random()*0.34);
+    });
+  }
+
+  let bshNext = 4600;   // ms until the first one goes; soon enough to be noticed
+  window.__bshScare = { launch: bshLaunch, books: bshBooks, flyers: bshFlyers };
+
+  elAnim(bshRoot, (dt) => {
+    // the case keeps living even when nothing is flying
+    bshBooks.forEach(b => {
+      if(Math.abs(b.pivot.rotation.x - b.leanT) > 0.002){
+        b.pivot.rotation.x += (b.leanT - b.pivot.rotation.x) * Math.min(1, dt*6.5);
+      }
+      const wantX = b.homeX + b.slideT;
+      if(Math.abs(b.pivot.position.x - wantX) > 0.0005){
+        b.pivot.position.x += (wantX - b.pivot.position.x) * Math.min(1, dt*5.5);
+      }
+    });
+    if(Math.random() < dt*0.4){
+      const b = bshBooks[(Math.random()*bshBooks.length)|0];
+      if(b && !b.out){
+        b.slideT = 0.012 + Math.random()*0.022;
+        setTimeout(() => { if(!b.pivot.isDisposed()) b.slideT = 0; }, 450 + Math.random()*1100);
+      }
+    }
+
+    // scheduler
+    bshNext -= dt*1000;
+    if(bshNext <= 0){
+      const busy = bshFlyers.filter(f => f.phase !== 'idle').length;
+      const near = camera.position &&
+        BABYLON.Vector3.Distance(camera.position, new BABYLON.Vector3(bshFrontX, 1.4, bshZ)) < 11;
+      if(!state.activeModal && busy < 3 && near && bshLaunch()){
+        bshNext = 8500 + Math.random()*9500;
+      } else {
+        bshNext = 2600;
+      }
+    }
+
+    // flight
+    for(const f of bshFlyers){
+      if(f.phase === 'fly'){
+        f.vel.y -= bshG * dt;
+        f.mesh.position.addInPlace(f.vel.scale(dt));
+        f.mesh.rotation.x += f.ang.x * dt;
+        f.mesh.rotation.y += f.ang.y * dt;
+        f.mesh.rotation.z += f.ang.z * dt;
+        // keep it inside the hall rather than through a wall
+        const p = f.mesh.position;
+        if(p.x >  8.45){ p.x =  8.45; f.vel.x = -Math.abs(f.vel.x)*0.3; }
+        if(p.x < -8.45){ p.x = -8.45; f.vel.x =  Math.abs(f.vel.x)*0.3; }
+        if(p.z >  5.45){ p.z =  5.45; f.vel.z = -Math.abs(f.vel.z)*0.3; }
+        if(p.z < -5.45){ p.z = -5.45; f.vel.z =  Math.abs(f.vel.z)*0.3; }
+        if(p.y <= 0.13 && f.vel.y < 0){
+          // down, and lying flat on its side
+          const th = f.src ? f.src.th : 0.06;
+          p.y = th/2 + 0.006;
+          f.mesh.rotation.set((Math.random()<0.5?1:-1)*Math.PI/2, (Math.random()*2-1)*1.1, 0);
+          f.phase = 'rest'; f.t = 0; f.wait = 11 + Math.random()*11;
+          if(window.SFX && SFX.thud) SFX.thud(0.5);
+        }
+      } else if(f.phase === 'rest'){
+        f.t += dt;
+        if(f.t > f.wait){
+          f.phase = 'return'; f.t = 0;
+          f.restFrom = {p: f.mesh.position.clone(), r: f.mesh.rotation.clone()};
+          if(window.SFX && SFX.creak) SFX.creak(0.45);
+        }
+      } else if(f.phase === 'return'){
+        f.t += dt;
+        const k = Math.min(1, f.t/1.35);
+        const e = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+        const src = f.src;
+        if(!src || src.pivot.isDisposed()){ f.phase = 'idle'; f.mesh.setEnabled(false); continue; }
+        const home = new BABYLON.Vector3(src.pivot.position.x, src.pivot.position.y + src.h/2, src.pivot.position.z);
+        f.mesh.position.copyFrom(BABYLON.Vector3.Lerp(f.restFrom.p, home, e));
+        f.mesh.position.y += Math.sin(k*Math.PI) * 0.55;
+        f.mesh.rotation.set(f.restFrom.r.x*(1-e), f.restFrom.r.y*(1-e), f.restFrom.r.z*(1-e));
+        if(k >= 1){
+          f.mesh.setEnabled(false);
+          f.phase = 'idle';
+          src.out = false;
+          src.pivot.rotation.x = src.leanT;
+          src.mesh.setEnabled(true);
+        }
+      }
+    }
+  });
   
   // Cauldron near the fireplace (witch's house!)
   loadModel('Cauldron.glb', [3.5, 0, -D/2 + 1.5], 250, 0, 'cauldron');

@@ -141,6 +141,24 @@ if (new URLSearchParams(location.search).has('qa')) {
           });
           check(interactables.get('door_kitchen_knob')==='door_kitchen','the door knob is clickable');
           check(!!scene.getMeshByName('e_wB_seg1'),'entrance doorway wall has header fills');
+          // the bookcase: real volumes, and one that throws itself off the shelf
+          check(!!scene.getMeshByName('e_bshPlinth'),'bookcase carcass built');
+          const bshN=window.__bshScare?window.__bshScare.books.length:0;
+          check(bshN>=60,'bookcase carries '+bshN+' separate volumes');
+          check(interactables.get('e_bshPick')==='bookshelf','bookcase is examineable');
+          camera.setTarget(new BABYLON.Vector3(-8.4,1.3,1.0)); camera.getViewMatrix(true); scene.render();
+          const bpick=scene.pick(engine.getRenderWidth()/2,engine.getRenderHeight()/2,m=>m.isPickable&&m.isVisible&&m.isEnabled());
+          check(interactables.get(bpick?.pickedMesh?.name)==='bookshelf','bookcase ray-selects as the bookshelf ('+(bpick&&bpick.pickedMesh?bpick.pickedMesh.name:'none')+')');
+          check(window.__bshScare&&window.__bshScare.launch()===true,'a book launches off the shelf');
+          const bfly=window.__bshScare&&window.__bshScare.flyers.find(f=>f.phase==='fly');
+          check(!!bfly&&bfly.vel.length()>3,'the launched book is moving ('+(bfly?bfly.vel.length().toFixed(1):'0')+' m/s)');
+          if(bfly){
+            const p0=bfly.src.pivot.position;
+            const dir=bfly.vel.clone(); dir.y=0; dir.normalize();
+            const toward=camera.position.subtract(new BABYLON.Vector3(p0.x,p0.y,p0.z)); toward.y=0; toward.normalize();
+            check(BABYLON.Vector3.Dot(dir,toward)>0.6,'the book is aimed at the player ('+BABYLON.Vector3.Dot(dir,toward).toFixed(2)+')');
+            check(bfly.src.out===true&&bfly.src.mesh.isEnabled()===false,'its slot on the shelf empties as it leaves');
+          }
         }
         const STAIRS={entrance:['door_landing','door_basement'],library:['door_landing']};
         const ELEMENTS={
