@@ -374,9 +374,117 @@ function buildLibrary(){
   interactables.set('lib_helgaP','helga_portrait');
   interactables.set('lib_helgaF','helga_portrait');
 
-  // Locked cage
-  const cageM=mat('lib_cageM'); cageM.diffuseColor=new BABYLON.Color3(0.12,0.1,0.08);
-  const cage=BABYLON.MeshBuilder.CreateBox('lib_cage',{width:0.8,height:1.2,depth:0.4},scene); cage.position.set(3,2.5,D/2-0.25); cage.material=cageM;
+  // ── LONG-CASE CLOCK (front wall, right of the door, stopped at 3:17) ────────
+  // This was one 0.8 x 1.2 box hung at head height, so nothing about it read as a
+  // clock. A long-case is tall and narrow and built in three parts: plinth, trunk
+  // with the pendulum behind glass, and the hood over the dial.
+  const CKx=3.0, CKz=6.76, CKback=6.94;
+  const libClkM=pbr('libClkM',TEX.darkwood_d,TEX.darkwood_n,1,2,new BABYLON.Color3(0.30,0.20,0.11));
+  const libClkTrimM=pbr('libClkTrimM',TEX.darkwood_d,TEX.darkwood_n,2,3,new BABYLON.Color3(0.21,0.13,0.07));
+  const libClkDarkM=mat('libClkDarkM'); libClkDarkM.diffuseColor=new BABYLON.Color3(0.07,0.05,0.032);
+  const libClkBrassM=mat('libClkBrassM'); libClkBrassM.diffuseColor=new BABYLON.Color3(0.42,0.33,0.16);
+  libClkBrassM.specularColor=new BABYLON.Color3(0.62,0.52,0.30); libClkBrassM.specularPower=48;
+  libClkBrassM.emissiveColor=new BABYLON.Color3(0.05,0.04,0.018);
+  const ckBox=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox('lib_'+n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+
+  // plinth and base
+  ckBox('ckPlinth',    0.60,0.16, 0.40, CKx,0.080,CKz, libClkTrimM);
+  ckBox('ckPlinthCap', 0.64,0.04, 0.44, CKx,0.180,CKz, libClkTrimM);
+  ckBox('ckBase',      0.54,0.46, 0.36, CKx,0.430,CKz, libClkM);
+  ckBox('ckBasePanel', 0.38,0.30, 0.03, CKx,0.430,CKz-0.185, libClkTrimM);
+  ckBox('ckWaistMould',0.58,0.05, 0.40, CKx,0.687,CKz, libClkTrimM);
+  // trunk: hollow, or the pendulum would be buried in the wood
+  ckBox('ckBack',  0.50,0.98,0.03, CKx,      1.205,CKback-0.015, libClkDarkM);
+  ckBox('ckSideL', 0.06,0.98,0.34, CKx-0.22, 1.205,CKz, libClkM);
+  ckBox('ckSideR', 0.06,0.98,0.34, CKx+0.22, 1.205,CKz, libClkM);
+  ckBox('ckDoorTop',0.44,0.06,0.03, CKx,      1.665,CKz-0.185, libClkTrimM);
+  ckBox('ckDoorBot',0.44,0.06,0.03, CKx,      0.745,CKz-0.185, libClkTrimM);
+  ckBox('ckDoorL',  0.06,0.92,0.03, CKx-0.19, 1.205,CKz-0.185, libClkTrimM);
+  ckBox('ckDoorR',  0.06,0.92,0.03, CKx+0.19, 1.205,CKz-0.185, libClkTrimM);
+  const ckDoorGlass=BABYLON.MeshBuilder.CreatePlane('lib_cage',{width:0.26,height:0.80},scene);
+  ckDoorGlass.position.set(CKx,1.205,CKz-0.196);
+  const ckGlassM=mat('libCkGlassM'); ckGlassM.diffuseColor=new BABYLON.Color3(0.05,0.05,0.06);
+  ckGlassM.emissiveColor=new BABYLON.Color3(0.02,0.02,0.025); ckGlassM.specularColor=new BABYLON.Color3(0.3,0.3,0.35);
+  ckGlassM.specularPower=96; ckGlassM.alpha=0.20; ckGlassM.backFaceCulling=false;
+  ckDoorGlass.material=ckGlassM;
+  // pendulum and weights, behind the trunk glass
+  const ckPendM=mat('libCkPendM'); ckPendM.diffuseColor=new BABYLON.Color3(0.40,0.32,0.16);
+  ckPendM.specularColor=new BABYLON.Color3(0.60,0.50,0.28); ckPendM.specularPower=48;
+  ckPendM.emissiveColor=new BABYLON.Color3(0.095,0.075,0.032);   // reads through the glass
+  const ckRod=BABYLON.MeshBuilder.CreateCylinder('lib_ckRod',{diameter:0.012,height:0.62,tessellation:6},scene);
+  ckRod.position.set(CKx,1.15,6.80); ckRod.material=ckPendM; ckRod.isPickable=false;
+  const ckBob=BABYLON.MeshBuilder.CreateCylinder('lib_ckBob',{diameter:0.13,height:0.022,tessellation:14},scene);
+  ckBob.rotation.x=Math.PI/2; ckBob.position.set(CKx,0.88,6.80); ckBob.material=ckPendM; ckBob.isPickable=false;
+  [[-0.10,1.14],[0.10,1.19]].forEach(([dx,wy],wi)=>{
+    const ch=BABYLON.MeshBuilder.CreateCylinder('lib_ckChain'+wi,{diameter:0.006,height:0.30,tessellation:4},scene);
+    ch.position.set(CKx+dx,1.42,6.86); ch.material=ckPendM; ch.isPickable=false;
+    const wt=BABYLON.MeshBuilder.CreateCylinder('lib_ckWeight'+wi,{diameter:0.055,height:0.17,tessellation:10},scene);
+    wt.position.set(CKx+dx,wy,6.86); wt.material=ckPendM; wt.isPickable=false;
+  });
+  // hood
+  ckBox('ckHoodMould',0.60,0.055,0.42, CKx,1.712,CKz, libClkTrimM);
+  ckBox('ckHood',     0.56,0.44, 0.40, CKx,1.960,CKz, libClkM);
+  ckBox('ckFrameT',0.44,0.055,0.03, CKx,      2.145,CKz-0.215, libClkTrimM);
+  ckBox('ckFrameB',0.44,0.055,0.03, CKx,      1.775,CKz-0.215, libClkTrimM);
+  ckBox('ckFrameL',0.055,0.42,0.03, CKx-0.195,1.960,CKz-0.215, libClkTrimM);
+  ckBox('ckFrameR',0.055,0.42,0.03, CKx+0.195,1.960,CKz-0.215, libClkTrimM);
+  // turned columns at the hood corners
+  for(const sgn of [-1,1]){
+    const col=BABYLON.MeshBuilder.CreateCylinder('lib_ckCol'+sgn,{diameter:0.05,height:0.38,tessellation:12},scene);
+    col.position.set(CKx+sgn*0.245,1.960,CKz-0.185); col.material=libClkTrimM; col.isPickable=false;
+    const cap=BABYLON.MeshBuilder.CreateCylinder('lib_ckColCap'+sgn,{diameter:0.062,height:0.032,tessellation:12},scene);
+    cap.position.set(CKx+sgn*0.245,2.132,CKz-0.185); cap.material=libClkBrassM; cap.isPickable=false;
+    const foot=BABYLON.MeshBuilder.CreateCylinder('lib_ckColFoot'+sgn,{diameter:0.062,height:0.032,tessellation:12},scene);
+    foot.position.set(CKx+sgn*0.245,1.788,CKz-0.185); foot.material=libClkBrassM; foot.isPickable=false;
+  }
+  // swan neck pediment
+  ckBox('ckTopMould',0.60,0.05,0.44, CKx,2.205,CKz, libClkTrimM);
+  for(const sgn of [-1,1]){
+    const curve=BABYLON.Curve3.CreateQuadraticBezier(
+      new BABYLON.Vector3(CKx+sgn*0.275,2.225,CKz),
+      new BABYLON.Vector3(CKx+sgn*0.250,2.395,CKz),
+      new BABYLON.Vector3(CKx+sgn*0.050,2.365,CKz),14);
+    const horn=BABYLON.MeshBuilder.CreateTube('lib_ckHorn'+sgn,{path:curve.getPoints(),radius:0.017,tessellation:8,cap:BABYLON.Mesh.CAP_ALL},scene);
+    horn.material=libClkTrimM; horn.isPickable=false;
+    const stem=BABYLON.MeshBuilder.CreateCylinder('lib_ckFinStem'+sgn,{diameter:0.014,height:0.06,tessellation:6},scene);
+    stem.position.set(CKx+sgn*0.275,2.238,CKz); stem.material=libClkBrassM; stem.isPickable=false;
+    const fin=BABYLON.MeshBuilder.CreateSphere('lib_ckFinial'+sgn,{diameter:0.055,segments:10},scene);
+    fin.position.set(CKx+sgn*0.275,2.288,CKz); fin.material=libClkBrassM; fin.isPickable=false;
+  }
+  ckBox('ckPedBlock',0.10,0.075,0.11, CKx,2.375,CKz, libClkTrimM);
+  const ckFinial=BABYLON.MeshBuilder.CreateSphere('lib_ckFinialC',{diameter:0.075,segments:10},scene);
+  ckFinial.position.set(CKx,2.445,CKz); ckFinial.material=libClkBrassM; ckFinial.isPickable=false;
+  // painted dial — Roman hours, hands stopped at 3:17, and her name on the arc
+  const ckDialTex=new BABYLON.DynamicTexture('lib_ckDialTex',{width:256,height:256},scene,false);
+  const cd=ckDialTex.getContext();
+  cd.fillStyle='#ddd0b0'; cd.fillRect(0,0,256,256);
+  cd.strokeStyle='#3a2410'; cd.lineWidth=6; cd.beginPath(); cd.arc(128,128,120,0,Math.PI*2); cd.stroke();
+  cd.strokeStyle='#7a5a30'; cd.lineWidth=3; cd.beginPath(); cd.arc(128,128,110,0,Math.PI*2); cd.stroke();
+  for(let b=0;b<26;b++){ cd.fillStyle='rgba(120,90,50,'+(0.04+Math.random()*0.05)+')'; cd.beginPath(); cd.arc(20+Math.random()*216,20+Math.random()*216,8+Math.random()*20,0,Math.PI*2); cd.fill(); }
+  cd.fillStyle='#241505'; cd.font='bold 22px Georgia'; cd.textAlign='center'; cd.textBaseline='middle';
+  const roman=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI'];
+  for(let r=0;r<12;r++){ const a=r/12*Math.PI*2-Math.PI/2; cd.fillText(roman[r],128+Math.cos(a)*86,128+Math.sin(a)*86); }
+  cd.font='9px Georgia'; cd.fillStyle='#4a3018'; cd.fillText('H. HEX',128,128-46);
+  cd.strokeStyle='#3a2410';
+  for(let t=0;t<60;t++){ const a=t/60*Math.PI*2-Math.PI/2; const r2=(t%5===0)?96:101;
+    cd.lineWidth=(t%5===0)?2.5:1.2; cd.beginPath(); cd.moveTo(128+Math.cos(a)*104,128+Math.sin(a)*104); cd.lineTo(128+Math.cos(a)*r2,128+Math.sin(a)*r2); cd.stroke();
+  }
+  // small seconds dial at the bottom of the face
+  cd.strokeStyle='#3a2410'; cd.lineWidth=2; cd.beginPath(); cd.arc(128,178,22,0,Math.PI*2); cd.stroke();
+  cd.lineWidth=1.6; cd.beginPath(); cd.moveTo(128,178); cd.lineTo(128+Math.cos(-0.6)*16,178+Math.sin(-0.6)*16); cd.stroke();
+  const hA=(3+17/60)/12*Math.PI*2-Math.PI/2, mA=(17/60)*Math.PI*2-Math.PI/2;
+  cd.strokeStyle='#1a0e04'; cd.lineCap='round';
+  cd.lineWidth=7; cd.beginPath(); cd.moveTo(128,128); cd.lineTo(128+Math.cos(hA)*56,128+Math.sin(hA)*56); cd.stroke();
+  cd.lineWidth=4; cd.beginPath(); cd.moveTo(128,128); cd.lineTo(128+Math.cos(mA)*88,128+Math.sin(mA)*88); cd.stroke();
+  cd.fillStyle='#1a0e04'; cd.beginPath(); cd.arc(128,128,7,0,Math.PI*2); cd.fill();
+  ckDialTex.update();
+  const ckDial=BABYLON.MeshBuilder.CreateDisc('lib_ckDial',{radius:0.155,tessellation:40},scene);
+  // CreateDisc fronts on -z, which is the way the room is, so no rotation here
+  ckDial.position.set(CKx,1.960,CKz-0.222);
+  const ckDialM=mat('libCkDialM'); ckDialM.diffuseTexture=ckDialTex; ckDialM.emissiveTexture=ckDialTex;
+  ckDialM.emissiveColor=new BABYLON.Color3(0.36,0.32,0.24); ckDial.material=ckDialM;
+  const ckDialGlass=BABYLON.MeshBuilder.CreatePlane('lib_ckDialGlass',{width:0.30,height:0.30},scene);
+  ckDialGlass.position.set(CKx,1.960,CKz-0.232); ckDialGlass.material=ckGlassM; ckDialGlass.isPickable=false;
 
   // Floating magic wisps
   const wisps=[];
@@ -402,7 +510,11 @@ function buildLibrary(){
 
   interactables.set('lib_dc0','bookshelf'); interactables.set('lib_dc1','bookshelf');
   // the owl is mapped to its own card where the bird is built
-  interactables.set('lib_cage','clock');
+  // the case itself is a target too, not only the dial and the trunk glass
+  ['lib_ckBase','lib_ckHood','lib_ckSideL','lib_ckSideR','lib_ckPlinth'].forEach(n=>{
+    const m=scene.getMeshByName(n); if(m){ m.isPickable=true; interactables.set(n,'clock'); }
+  });
+  interactables.set('lib_cage','clock'); interactables.set('lib_ckDial','clock');
   interactables.set('lib_broomHandle','broom'); interactables.set('lib_broomStraw','broom');
 
   // the entrance hall is a floor up — the stairs carry the name
