@@ -440,11 +440,51 @@ function buildLivingRoom(){
   const latch = ball('lr_cageLatch', 0.05, cageX+0.10, 1.30, doorZ+0.02, brassM);
   cyl('lr_cageLatchChain', 0.010, 0.16, cageX+0.115, 1.22, doorZ+0.03, brassM);
 
-  const ravenM=mat('lr_ravenM'); ravenM.diffuseColor=new BABYLON.Color3(0.02,0.02,0.03);
-  const ravenBody=BABYLON.MeshBuilder.CreateSphere('lr_raven',{diameter:0.25,segments:8},scene); ravenBody.position.set(cageX,1.62,cageZ); ravenBody.scaling.set(1.3,0.8,1); ravenBody.material=ravenM;
-  const ravenHead=BABYLON.MeshBuilder.CreateSphere('lr_ravenHead',{diameter:0.1,segments:6},scene); ravenHead.position.set(cageX+0.13,1.72,cageZ+0.01); ravenHead.material=ravenM;
-  const ravenBeak=BABYLON.MeshBuilder.CreateCylinder('lr_ravenBeak',{diameterTop:0.005,diameterBottom:0.035,height:0.09,tessellation:6},scene);
-  ravenBeak.position.set(cageX+0.20,1.71,cageZ+0.01); ravenBeak.rotation.z=-Math.PI/2; ravenBeak.material=ravenM; ravenBeak.isPickable=false;
+  // ── the bird itself ────────────────────────────────────────────────────────
+  // Two spheres and a cone read as a black chicken. This is built to the raven
+  // silhouette: long body, low breast, folded wings, wedge tail, heavy hooked
+  // bill, shaggy throat, and legs gripping the perch.
+  const ravenM=mat('lr_ravenM');
+  ravenM.diffuseColor=new BABYLON.Color3(0.035,0.037,0.048);
+  ravenM.specularColor=new BABYLON.Color3(0.26,0.28,0.36); ravenM.specularPower=42;
+  const ravenEyeM=mat('lr_ravenEyeM'); ravenEyeM.diffuseColor=new BABYLON.Color3(0.05,0.05,0.05);
+  ravenEyeM.emissiveColor=new BABYLON.Color3(0.55,0.53,0.46); ravenEyeM.specularColor=new BABYLON.Color3(0,0,0);
+  const rvn=(n,diam,x,y,z,sx,sy,sz,m)=>{const b=BABYLON.MeshBuilder.CreateSphere(n,{diameter:diam,segments:10},scene);
+    b.position.set(x,y,z); b.scaling.set(sx,sy,sz); b.material=m; b.isPickable=true; return b;};
+
+  const ravenRoot=new BABYLON.TransformNode('lr_ravenRoot',scene);
+  ravenRoot.position.set(cageX,1.541,cageZ);
+  const rv=(m)=>{m.parent=ravenRoot;return m;};
+
+  // legs and feet on the perch
+  [-0.02,0.02].forEach((lx,i)=>{
+    const leg=rv(cyl('lr_ravenLeg'+i,0.009,0.048,lx,0.027,0,ravenM)); leg.isPickable=true;
+    rv(box('lr_ravenFoot'+i,0.026,0.006,0.05,lx,0.004,0.006,ravenM));
+  });
+
+  // body, breast, folded wings, wedge tail
+  const ravenBody=rv(rvn('lr_raven',0.155,0,0.115,-0.012,0.78,0.85,1.35,ravenM));
+  ravenBody.rotation.x=-0.12;
+  rv(rvn('lr_ravenBreast',0.115,0,0.108,0.046,0.90,0.95,0.85,ravenM));
+  [-1,1].forEach(s=>{
+    const w=rv(rvn('lr_ravenWing'+(s>0?'R':'L'),0.135,s*0.055,0.125,-0.02,0.20,0.52,1.30,ravenM));
+    w.rotation.x=-0.10; w.rotation.z=-s*0.06;
+  });
+  const ravenTail=rv(box('lr_ravenTail',0.058,0.012,0.115,0,0.132,-0.155,ravenM));
+  ravenTail.rotation.x=-0.10; ravenTail.isPickable=true;
+
+  // head: small, forward, heavy hooked bill, shaggy throat
+  const ravenHeadNode=new BABYLON.TransformNode('lr_ravenHeadNode',scene);
+  ravenHeadNode.parent=ravenRoot; ravenHeadNode.position.set(0,0.215,0.075);
+  const rh=(m)=>{m.parent=ravenHeadNode;return m;};
+  rh(rvn('lr_ravenHead',0.072,0,0,0.012,0.92,0.95,1.08,ravenM));
+  rh(rvn('lr_ravenNape',0.06,0,0.014,-0.012,0.85,0.8,0.9,ravenM));
+  const bill=rh(BABYLON.MeshBuilder.CreateCylinder('lr_ravenBeak',{diameterTop:0.004,diameterBottom:0.027,height:0.062,tessellation:8},scene));
+  bill.position.set(0,-0.004,0.056); bill.rotation.x=Math.PI/2+0.10; bill.material=ravenM; bill.isPickable=true;
+  rh(rvn('lr_ravenHook',0.014,0,-0.016,0.083,1,0.9,1,ravenM));
+  [-1,1].forEach(s=>rh(rvn('lr_ravenEye'+(s>0?'R':'L'),0.011,s*0.024,0.009,0.038,1,1,1,ravenEyeM)));
+  [-1,1].forEach(s=>{ const h=rh(BABYLON.MeshBuilder.CreateCylinder('lr_ravenHackle'+(s>0?'R':'L'),{diameterTop:0.028,diameterBottom:0.004,height:0.045,tessellation:6},scene));
+    h.position.set(s*0.013,-0.032,0.028); h.rotation.x=Math.PI; h.material=ravenM; h.isPickable=false; });
 
   // Lights
   const moonLight=new BABYLON.PointLight('lr_moonL',new BABYLON.Vector3(0,3,-D/2+1),scene);
@@ -466,11 +506,14 @@ function buildLivingRoom(){
     fireLight.intensity=flk(2.5,0.5,3.7,1.2);
     chanLight.intensity=flk(1.0,0.15,2.1,0);
     if(embers) embers.material.emissiveColor=new BABYLON.Color3(flk(0.6,0.15,3.7,0.5),flk(0.18,0.06,3.7,1.0),0.02);
+    ravenHeadNode.rotation.y=Math.sin(ft*0.55)*0.42+Math.sin(ft*1.7)*0.14;
+    ravenRoot.position.y=1.541+Math.sin(ft*2.1)*0.003;
     if(crystalBall) crystalBall.material.emissiveColor=new BABYLON.Color3(0.04,flk(0.1,0.04,1.5,2),flk(0.18,0.06,1.5,3));
   });
 
   interactables.set('lr_crystalBall','crystalball');
-  interactables.set('lr_raven','raven'); interactables.set('lr_ravenHead','raven');
+  ['lr_raven','lr_ravenBreast','lr_ravenWingL','lr_ravenWingR','lr_ravenTail','lr_ravenLeg0','lr_ravenLeg1',
+   'lr_ravenHead','lr_ravenNape','lr_ravenBeak','lr_ravenHook'].forEach(m=>interactables.set(m,'raven'));
   // the cage answers clicks too, so the whole hanging thing is one object
   interactables.set('lr_cageBase','raven'); interactables.set('lr_cageCap','raven');
   interactables.set('lr_table','tea');
