@@ -247,11 +247,108 @@ function buildLibrary(){
   const rug=BABYLON.MeshBuilder.CreateGround('lib_rug',{width:3.6,height:4.8,subdivisions:2},scene);
   rug.position.set(W/2-2,0.01,-1.5); rug.material=rugM;
 
-  // Owl with glowing eyes
-  const owlM=mat('lib_owlM'); owlM.diffuseColor=new BABYLON.Color3(0.3,0.25,0.15);
-  const owlBody=BABYLON.MeshBuilder.CreateSphere('lib_owl',{diameter:0.25,segments:8},scene); owlBody.position.set(-W/2+0.5,3.5,2); owlBody.scaling.set(0.8,1.2,0.8); owlBody.material=owlM;
-  const owlHead=BABYLON.MeshBuilder.CreateSphere('lib_owlH',{diameter:0.15,segments:8},scene); owlHead.position.set(-W/2+0.5,3.75,2); owlHead.material=owlM;
-  [[-0.04],[0.04]].forEach(([ex])=>{ const e=BABYLON.MeshBuilder.CreateSphere('lib_owlE',{diameter:0.04,segments:6},scene); e.position.set(-W/2+0.5+ex,3.78,2+0.06); e.material=emitM('lib_owlEm',0.8,0.75,0.3,0.7); });
+  // ── THE MOUNTED OWL ─────────────────────────────────────────────────────────
+  // It was two spheres with glowing eyes, and clicking it opened the Family
+  // Portrait card from the entrance hall. Now it is a mounted bird on a plaque:
+  // folded wings, a tail, a pale facial disc, hooked beak, glass eyes that take
+  // the light in the room and keep it. It has its own card.
+  const owlTex = new BABYLON.DynamicTexture('lib_owlTex', {width:128, height:128}, scene, false);
+  const oc = owlTex.getContext();
+  oc.fillStyle = '#5c4a33'; oc.fillRect(0, 0, 128, 128);
+  let ors = 7717;
+  const ornd = () => { ors = (ors * 1103515245 + 12345) & 0x7fffffff; return ors / 0x7fffffff; };
+  for (let f = 0; f < 260; f++) {
+    const fx = ornd() * 128, fy = ornd() * 128, fl = 5 + ornd() * 13;
+    oc.strokeStyle = ornd() > 0.45 ? 'rgba(186,160,118,0.60)' : 'rgba(32,24,17,0.55)';
+    oc.lineWidth = 1 + ornd() * 1.6;
+    oc.beginPath(); oc.moveTo(fx, fy); oc.lineTo(fx + (ornd() - 0.5) * 3, fy + fl); oc.stroke();
+  }
+  for (let d = 0; d < 40; d++) {
+    oc.fillStyle = 'rgba(196,170,126,' + (0.12 + ornd() * 0.20) + ')';
+    oc.beginPath(); oc.ellipse(ornd() * 128, ornd() * 128, 3 + ornd() * 7, 2 + ornd() * 5, 0, 0, Math.PI * 2); oc.fill();
+  }
+  owlTex.update();
+  const owlM = mat('lib_owlM'); owlM.diffuseTexture = owlTex; owlM.emissiveTexture = owlTex;
+  owlM.emissiveColor = new BABYLON.Color3(0.40, 0.36, 0.30);
+  const owlPaleM = mat('lib_owlPaleM');
+  owlPaleM.diffuseColor = new BABYLON.Color3(0.52, 0.45, 0.35);
+  owlPaleM.emissiveColor = new BABYLON.Color3(0.19, 0.16, 0.13);
+  owlPaleM.backFaceCulling = false;
+
+  const OX = -7.58, OY = 3.28, OZ = 2;   // OX is the bird, the plaque is behind it
+  const owlMesh = (n, b, dx, dy, dz, m) => { b.position.set(OX + dx, OY + dy, OZ + dz); b.material = m; return b; };
+
+  // plaque on the wall, with a darker inset
+  const owlWoodM = mat('lib_owlWoodM');
+  owlWoodM.diffuseColor = new BABYLON.Color3(0.20, 0.13, 0.07);
+  owlWoodM.emissiveColor = new BABYLON.Color3(0.10, 0.07, 0.04);
+  const owlPlaque = BABYLON.MeshBuilder.CreateBox('lib_owlPlaque', {width:0.035, height:0.46, depth:0.34}, scene);
+  owlPlaque.position.set(-7.975, OY + 0.13, OZ); owlPlaque.material = owlWoodM;
+  const owlPlaqueIn = BABYLON.MeshBuilder.CreateBox('lib_owlPlaqueIn', {width:0.02, height:0.38, depth:0.26}, scene);
+  owlPlaqueIn.position.set(-7.952, OY + 0.13, OZ); owlPlaqueIn.material = owlWoodM; owlPlaqueIn.isPickable = false;
+  // the branch it stands on
+  const owlBranch = BABYLON.MeshBuilder.CreateCylinder('lib_owlBranch', {diameter:0.048, height:0.42, tessellation:10}, scene);
+  owlBranch.rotation.x = Math.PI / 2;
+  owlMesh('lib_owlBranch', owlBranch, -0.03, -0.015, 0, owlWoodM);
+
+  // body, breast, folded wings
+  const owlBody = BABYLON.MeshBuilder.CreateSphere('lib_owl', {diameter:0.24, segments:14}, scene);
+  owlBody.scaling.set(0.86, 1.28, 0.80);
+  owlMesh('lib_owl', owlBody, 0, 0.155, 0, owlM);
+  const owlBreast = BABYLON.MeshBuilder.CreateSphere('lib_owlBreast', {diameter:0.19, segments:12}, scene);
+  owlBreast.scaling.set(0.74, 1.06, 0.58);
+  owlMesh('lib_owlBreast', owlBreast, 0.052, 0.145, 0, owlPaleM);
+  for (const sd of [-1, 1]) {
+    const wing = BABYLON.MeshBuilder.CreateSphere('lib_owlWing' + (sd < 0 ? 'L' : 'R'), {diameter:0.21, segments:12}, scene);
+    wing.scaling.set(0.40, 1.10, 0.32);
+    owlMesh('lib_owlWing', wing, 0.005, 0.155, sd * 0.082, owlM);
+  }
+  // tail, hanging back and down
+  const owlTail = BABYLON.MeshBuilder.CreateCylinder('lib_owlTail', {diameterTop:0.10, diameterBottom:0.02, height:0.24, tessellation:8}, scene);
+  owlTail.rotation.z = 0.55;
+  owlMesh('lib_owlTail', owlTail, -0.075, 0.005, 0, owlM);
+
+  // head, facial disc, beak, tufts
+  const owlHead = BABYLON.MeshBuilder.CreateSphere('lib_owlH', {diameter:0.165, segments:14}, scene);
+  owlHead.scaling.set(0.95, 0.98, 1.0);
+  owlMesh('lib_owlH', owlHead, 0, 0.368, 0, owlM);
+  for (const sd of [-1, 1]) {
+    const disc = BABYLON.MeshBuilder.CreateDisc('lib_owlDisc' + (sd < 0 ? 'L' : 'R'), {radius:0.052, tessellation:20}, scene);
+    disc.rotation.y = Math.PI / 2;
+    owlMesh('lib_owlDisc', disc, 0.052, 0.368, sd * 0.032, owlPaleM);
+    const eye = BABYLON.MeshBuilder.CreateSphere('lib_owlE', {diameter:0.042, segments:12}, scene);
+    eye.material = emitM('lib_owlEm' + sd, 0.72, 0.56, 0.20, 0.85);
+    owlMesh('lib_owlE', eye, 0.062, 0.372, sd * 0.032, eye.material);
+    const pupil = BABYLON.MeshBuilder.CreateSphere('lib_owlPupil' + (sd < 0 ? 'L' : 'R'), {diameter:0.020, segments:10}, scene);
+    pupil.material = mat('lib_owlPupilM' + sd); pupil.material.diffuseColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+    pupil.material.emissiveColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+    owlMesh('lib_owlPupil', pupil, 0.076, 0.372, sd * 0.032, pupil.material);
+    const tuft = BABYLON.MeshBuilder.CreateCylinder('lib_owlTuft' + (sd < 0 ? 'L' : 'R'), {diameterTop:0, diameterBottom:0.030, height:0.062, tessellation:8}, scene);
+    tuft.rotation.x = -sd * 0.42; tuft.rotation.z = -0.18;
+    owlMesh('lib_owlTuft', tuft, -0.005, 0.452, sd * 0.055, owlM);
+  }
+  const owlBeak = BABYLON.MeshBuilder.CreateCylinder('lib_owlBeak', {diameterTop:0, diameterBottom:0.032, height:0.048, tessellation:8}, scene);
+  owlBeak.rotation.z = -Math.PI / 2 - 0.25;
+  owlMesh('lib_owlBeak', owlBeak, 0.058, 0.336, 0, owlPaleM);
+
+  // talons closed on the branch
+  for (const sd of [-1, 1]) {
+    const foot = BABYLON.MeshBuilder.CreateSphere('lib_owlFoot' + (sd < 0 ? 'L' : 'R'), {diameter:0.034, segments:8}, scene);
+    foot.scaling.set(1, 0.75, 0.85);
+    owlMesh('lib_owlFoot', foot, 0.005, 0.006, sd * 0.040, owlPaleM);
+    for (let t2 = -1; t2 <= 1; t2++) {
+      const toe = BABYLON.MeshBuilder.CreateCylinder('lib_owlToe', {diameterTop:0.006, diameterBottom:0.008, height:0.036, tessellation:6}, scene);
+      toe.rotation.z = -Math.PI / 2 + 0.55;
+      owlMesh('lib_owlToe', toe, 0.024, -0.004, sd * 0.040 + t2 * 0.011, owlPaleM);
+    }
+  }
+
+  // a small warm light so the plumage reads high up in a dark corner
+  const owlL = new BABYLON.PointLight('lib_owlL', new BABYLON.Vector3(-6.55, OY + 0.72, OZ), scene);
+  owlL.diffuse = new BABYLON.Color3(0.92, 0.76, 0.48); owlL.intensity = 0.30; owlL.range = 3.4;
+
+  // every part of the bird opens the same card
+  scene.meshes.forEach(m => { if (m.name.indexOf('lib_owl') === 0) interactables.set(m.name, 'owl'); });
 
   // Broom on wall
   const broomM=mat('lib_broomM'); broomM.diffuseColor=new BABYLON.Color3(0.2,0.14,0.06);
@@ -304,7 +401,7 @@ function buildLibrary(){
   });
 
   interactables.set('lib_dc0','bookshelf'); interactables.set('lib_dc1','bookshelf');
-  interactables.set('lib_owl','portrait'); interactables.set('lib_owlH','portrait');
+  // the owl is mapped to its own card where the bird is built
   interactables.set('lib_cage','clock');
   interactables.set('lib_broomHandle','broom'); interactables.set('lib_broomStraw','broom');
 
