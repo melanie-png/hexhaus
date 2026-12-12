@@ -637,72 +637,184 @@ function buildEntranceHall(){
   fc.fillStyle = 'rgba(18,12,7,0.55)'; fc.fillRect(0, H2 * 0.66, W2, H2 * 0.34);
   fc.fillStyle = 'rgba(96,70,38,0.30)'; fc.fillRect(0, H2 * 0.655, W2, 3);
 
-  function paintedFigure(cx, baseY, h, facing, clothA, clothB, skinA, skinB) {
-    const headR = h * 0.108;
-    const headCY = baseY - h * 0.795;
-    const torsoTop = headCY + headR * 1.15;
-    // torso
-    const grd = fc.createLinearGradient(cx - h * 0.22, torsoTop, cx + h * 0.22, baseY);
-    grd.addColorStop(0, clothB); grd.addColorStop(0.42, clothA); grd.addColorStop(1, clothB);
+  // Painted narrow and pale: long jaw, deep-set eyes, hollow cheeks, thin mouth.
+  // Helga is the centre sitter — iron-grey hair loose past the shoulders.
+  function paintedFigure(o) {
+    const cx = o.cx, baseY = o.baseY, h = o.h, facing = o.facing;
+    const headR = h * 0.104;
+    const headCY = baseY - h * 0.800;
+    const torsoTop = headCY + headR * 1.18;
+    const skin = o.skin, skinSh = o.skinSh;
+
+    // torso: squared shoulders
+    const grd = fc.createLinearGradient(cx - h*0.22, torsoTop, cx + h*0.22, baseY);
+    grd.addColorStop(0, o.clothB); grd.addColorStop(0.40, o.clothA); grd.addColorStop(1, o.clothB);
     fc.fillStyle = grd;
     fc.beginPath();
-    fc.moveTo(cx - h * 0.070, torsoTop);
-    fc.quadraticCurveTo(cx - h * 0.175, torsoTop + h * 0.055, cx - h * 0.205, baseY);
-    fc.lineTo(cx + h * 0.205, baseY);
-    fc.quadraticCurveTo(cx + h * 0.175, torsoTop + h * 0.055, cx + h * 0.070, torsoTop);
+    fc.moveTo(cx - h*0.060, torsoTop);
+    fc.quadraticCurveTo(cx - h*0.168, torsoTop + h*0.048, cx - h*0.212, baseY);
+    fc.lineTo(cx + h*0.212, baseY);
+    fc.quadraticCurveTo(cx + h*0.168, torsoTop + h*0.048, cx + h*0.060, torsoTop);
     fc.closePath(); fc.fill();
-    // collar
-    fc.fillStyle = 'rgba(210,200,180,0.55)';
-    fc.beginPath();
-    fc.moveTo(cx - h * 0.070, torsoTop + h * 0.005);
-    fc.lineTo(cx, torsoTop + h * 0.075);
-    fc.lineTo(cx + h * 0.070, torsoTop + h * 0.005);
-    fc.lineTo(cx + h * 0.030, torsoTop - h * 0.012);
-    fc.lineTo(cx - h * 0.030, torsoTop - h * 0.012);
-    fc.closePath(); fc.fill();
-    // neck
-    fc.fillStyle = facing ? skinB : clothB;
-    fc.fillRect(cx - headR * 0.32, headCY + headR * 0.52, headR * 0.64, headR * 0.80);
-    // head
-    fc.fillStyle = facing ? skinA : clothB;
-    fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
+
     if (facing) {
-      // painterly shading down one side of the face
-      const fg = fc.createLinearGradient(cx - headR * 0.8, headCY - headR, cx + headR * 0.8, headCY + headR);
-      fg.addColorStop(0, 'rgba(0,0,0,0.10)'); fg.addColorStop(0.45, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0.34)');
-      fc.fillStyle = fg;
-      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.80, headR * 1.02, 0, 0, Math.PI * 2); fc.fill();
-      // hair
-      fc.fillStyle = 'rgba(28,20,14,0.92)';
+      // long neck
+      fc.fillStyle = skinSh;
       fc.beginPath();
-      fc.ellipse(cx, headCY - headR * 0.34, headR * 0.84, headR * 0.66, 0, Math.PI, Math.PI * 2);
+      fc.moveTo(cx - headR*0.28, headCY + headR*0.58);
+      fc.lineTo(cx + headR*0.28, headCY + headR*0.58);
+      fc.lineTo(cx + headR*0.38, torsoTop + h*0.014);
+      fc.lineTo(cx - headR*0.38, torsoTop + h*0.014);
+      fc.closePath(); fc.fill();
+      // lace at the throat
+      fc.fillStyle = 'rgba(206,198,184,0.38)';
+      fc.beginPath();
+      fc.moveTo(cx - headR*0.60, torsoTop + h*0.022);
+      fc.quadraticCurveTo(cx, torsoTop - h*0.018, cx + headR*0.60, torsoTop + h*0.022);
+      fc.lineTo(cx + headR*0.32, torsoTop + h*0.066);
+      fc.quadraticCurveTo(cx, torsoTop + h*0.034, cx - headR*0.32, torsoTop + h*0.066);
+      fc.closePath(); fc.fill();
+    }
+
+    // head: long oval, narrower than it is tall
+    fc.fillStyle = facing ? skin : o.clothB;
+    fc.beginPath(); fc.ellipse(cx, headCY, headR*0.73, headR*1.07, 0, 0, Math.PI*2); fc.fill();
+
+    // hair behind the face
+    fc.fillStyle = o.hairDark;
+    if (o.style === 'long') {
+      // falls past the shoulders on both sides
+      fc.beginPath();
+      fc.moveTo(cx - headR*0.74, headCY - headR*0.30);
+      fc.quadraticCurveTo(cx - headR*1.05, headCY + headR*0.70, cx - headR*0.86, headCY + headR*1.95);
+      fc.lineTo(cx - headR*0.34, headCY + headR*1.85);
+      fc.quadraticCurveTo(cx - headR*0.60, headCY + headR*0.70, cx - headR*0.52, headCY - headR*0.20);
+      fc.closePath(); fc.fill();
+      fc.beginPath();
+      fc.moveTo(cx + headR*0.74, headCY - headR*0.30);
+      fc.quadraticCurveTo(cx + headR*1.05, headCY + headR*0.70, cx + headR*0.86, headCY + headR*1.95);
+      fc.lineTo(cx + headR*0.34, headCY + headR*1.85);
+      fc.quadraticCurveTo(cx + headR*0.60, headCY + headR*0.70, cx + headR*0.52, headCY - headR*0.20);
+      fc.closePath(); fc.fill();
+    } else if (o.style === 'bun') {
+      // hair drawn back tight: a knot behind, narrow wings at the temples
+      fc.beginPath(); fc.ellipse(cx + headR*0.62, headCY + headR*0.06, headR*0.34, headR*0.32, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx - headR*0.76, headCY - headR*0.06, headR*0.20, headR*0.46, 0.15, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.76, headCY - headR*0.06, headR*0.20, headR*0.46, -0.15, 0, Math.PI*2); fc.fill();
+    }
+
+    if (facing) {
+      // painterly shading: light from the left, shadow down the right
+      const fg = fc.createLinearGradient(cx - headR*0.75, headCY - headR, cx + headR*0.75, headCY + headR);
+      fg.addColorStop(0, 'rgba(0,0,0,0.04)'); fg.addColorStop(0.42, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0.40)');
+      fc.fillStyle = fg;
+      fc.beginPath(); fc.ellipse(cx, headCY, headR*0.73, headR*1.07, 0, 0, Math.PI*2); fc.fill();
+      // hollow cheeks
+      fc.fillStyle = 'rgba(96,78,68,0.20)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.42, headCY + headR*0.30, headR*0.20, headR*0.28, 0.3, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.42, headCY + headR*0.30, headR*0.20, headR*0.28, -0.3, 0, Math.PI*2); fc.fill();
+
+      // hair on top of the skull
+      fc.fillStyle = o.hairDark;
+      fc.beginPath();
+      fc.ellipse(cx, headCY - headR*0.52, headR*0.80, headR*0.62, 0, Math.PI, Math.PI*2);
       fc.fill();
-      fc.beginPath(); fc.ellipse(cx - headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
-      fc.beginPath(); fc.ellipse(cx + headR * 0.74, headCY - headR * 0.08, headR * 0.20, headR * 0.50, 0, 0, Math.PI * 2); fc.fill();
-      // eyes, nose, mouth — small, unsmiling
-      fc.fillStyle = 'rgba(20,14,10,0.85)';
-      fc.beginPath(); fc.ellipse(cx - headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
-      fc.beginPath(); fc.ellipse(cx + headR * 0.30, headCY - headR * 0.05, headR * 0.11, headR * 0.07, 0, 0, Math.PI * 2); fc.fill();
-      fc.fillStyle = 'rgba(255,246,230,0.50)';
-      fc.beginPath(); fc.arc(cx - headR * 0.33, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
-      fc.beginPath(); fc.arc(cx + headR * 0.27, headCY - headR * 0.08, headR * 0.035, 0, Math.PI * 2); fc.fill();
-      fc.strokeStyle = 'rgba(30,20,14,0.45)'; fc.lineWidth = headR * 0.075;
-      fc.beginPath(); fc.moveTo(cx, headCY + headR * 0.10); fc.lineTo(cx + headR * 0.05, headCY + headR * 0.34); fc.stroke();
-      fc.strokeStyle = 'rgba(38,22,18,0.70)'; fc.lineWidth = headR * 0.070;
-      fc.beginPath(); fc.moveTo(cx - headR * 0.20, headCY + headR * 0.56); fc.lineTo(cx + headR * 0.20, headCY + headR * 0.56); fc.stroke();
+      if (o.style === 'swept') {
+        fc.beginPath(); fc.ellipse(cx - headR*0.80, headCY - headR*0.10, headR*0.16, headR*0.34, 0.2, 0, Math.PI*2); fc.fill();
+        fc.beginPath(); fc.ellipse(cx + headR*0.80, headCY - headR*0.10, headR*0.16, headR*0.34, -0.2, 0, Math.PI*2); fc.fill();
+      }
+      // centre parting and a few loose strands
+      fc.strokeStyle = o.hairLight; fc.lineWidth = headR*0.05; fc.lineCap='round';
+      fc.beginPath(); fc.moveTo(cx, headCY - headR*1.02); fc.lineTo(cx + headR*0.04, headCY - headR*0.66); fc.stroke();
+      if (o.style === 'long') {
+        for (let st = 0; st < 4; st++) {
+          const sgn = st < 2 ? -1 : 1, off = headR*(0.40 + (st % 2) * 0.34);
+          fc.strokeStyle = o.hairLight; fc.lineWidth = headR*0.035;
+          fc.beginPath();
+          fc.moveTo(cx + sgn*off, headCY - headR*0.30);
+          fc.quadraticCurveTo(cx + sgn*off*1.28, headCY + headR*0.80, cx + sgn*off*0.96, headCY + headR*1.85);
+          fc.stroke();
+        }
+      }
+
+      // brow ridge shadow, then the socket hollow
+      fc.fillStyle = 'rgba(40,28,22,0.22)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.30, headCY - headR*0.20, headR*0.29, headR*0.12, 0.05, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.30, headCY - headR*0.20, headR*0.29, headR*0.12, -0.05, 0, Math.PI*2); fc.fill();
+      fc.fillStyle = 'rgba(64,46,38,0.40)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.30, headCY - headR*0.01, headR*0.21, headR*0.14, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.30, headCY - headR*0.01, headR*0.21, headR*0.14, 0, 0, Math.PI*2); fc.fill();
+
+      // eyes: small, deep-set, heavy upper lid
+      fc.fillStyle = 'rgba(226,216,200,0.55)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.30, headCY - headR*0.02, headR*0.125, headR*0.058, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.30, headCY - headR*0.02, headR*0.125, headR*0.058, 0, 0, Math.PI*2); fc.fill();
+      fc.fillStyle = 'rgba(48,54,50,0.92)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.30, headCY - headR*0.015, headR*0.058, headR*0.055, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.30, headCY - headR*0.015, headR*0.058, headR*0.055, 0, 0, Math.PI*2); fc.fill();
+      fc.fillStyle = 'rgba(18,14,12,0.95)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.30, headCY - headR*0.015, headR*0.028, headR*0.030, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.30, headCY - headR*0.015, headR*0.028, headR*0.030, 0, 0, Math.PI*2); fc.fill();
+      // upper lid line
+      fc.strokeStyle = 'rgba(26,18,14,0.92)'; fc.lineWidth = headR*0.055;
+      fc.beginPath(); fc.moveTo(cx - headR*0.42, headCY - headR*0.055); fc.quadraticCurveTo(cx - headR*0.30, headCY - headR*0.095, cx - headR*0.18, headCY - headR*0.055); fc.stroke();
+      fc.beginPath(); fc.moveTo(cx + headR*0.18, headCY - headR*0.055); fc.quadraticCurveTo(cx + headR*0.30, headCY - headR*0.095, cx + headR*0.42, headCY - headR*0.055); fc.stroke();
+      // brows
+      fc.strokeStyle = o.hairDark; fc.lineWidth = headR*0.070;
+      fc.beginPath(); fc.moveTo(cx - headR*0.44, headCY - headR*0.20); fc.quadraticCurveTo(cx - headR*0.30, headCY - headR*0.27, cx - headR*0.16, headCY - headR*0.21); fc.stroke();
+      fc.beginPath(); fc.moveTo(cx + headR*0.16, headCY - headR*0.21); fc.quadraticCurveTo(cx + headR*0.30, headCY - headR*0.27, cx + headR*0.44, headCY - headR*0.20); fc.stroke();
+
+      // long straight nose
+      fc.fillStyle = 'rgba(104,82,70,0.42)';
+      fc.beginPath();
+      fc.moveTo(cx - headR*0.05, headCY - headR*0.06);
+      fc.lineTo(cx + headR*0.06, headCY - headR*0.06);
+      fc.lineTo(cx + headR*0.05, headCY + headR*0.30);
+      fc.lineTo(cx - headR*0.05, headCY + headR*0.30);
+      fc.closePath(); fc.fill();
+      fc.fillStyle = 'rgba(255,250,240,0.20)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.03, headCY + headR*0.22, headR*0.03, headR*0.08, 0, 0, Math.PI*2); fc.fill();
+      fc.fillStyle = 'rgba(90,70,60,0.34)';
+      fc.beginPath(); fc.ellipse(cx - headR*0.10, headCY + headR*0.31, headR*0.035, headR*0.024, 0, 0, Math.PI*2); fc.fill();
+      fc.beginPath(); fc.ellipse(cx + headR*0.10, headCY + headR*0.31, headR*0.035, headR*0.024, 0, 0, Math.PI*2); fc.fill();
+
+      // thin, closed, slightly down-turned mouth
+      fc.strokeStyle = 'rgba(66,32,30,0.95)'; fc.lineWidth = headR*0.070; fc.lineCap='round';
+      fc.beginPath();
+      fc.moveTo(cx - headR*0.20, headCY + headR*0.55);
+      fc.quadraticCurveTo(cx, headCY + headR*0.585, cx + headR*0.20, headCY + headR*0.55);
+      fc.stroke();
+      fc.fillStyle = 'rgba(150,108,100,0.30)';
+      fc.beginPath(); fc.ellipse(cx, headCY + headR*0.63, headR*0.15, headR*0.055, 0, 0, Math.PI*2); fc.fill();
+      // jaw and chin shadow
+      fc.fillStyle = 'rgba(84,66,56,0.26)';
+      fc.beginPath(); fc.ellipse(cx, headCY + headR*0.86, headR*0.30, headR*0.13, 0, 0, Math.PI*2); fc.fill();
     } else {
-      // turned away: only the back of the head, a seam of hair, no face at all
-      fc.fillStyle = 'rgba(26,18,12,0.95)';
-      fc.beginPath(); fc.ellipse(cx, headCY, headR * 0.82, headR * 1.04, 0, 0, Math.PI * 2); fc.fill();
-      fc.strokeStyle = 'rgba(58,42,28,0.60)'; fc.lineWidth = headR * 0.05;
-      fc.beginPath(); fc.moveTo(cx, headCY - headR * 0.92); fc.lineTo(cx, headCY + headR * 0.86); fc.stroke();
+      // turned away: the back of the head, a seam of hair, no face
+      fc.fillStyle = o.hairDark;
+      fc.beginPath(); fc.ellipse(cx, headCY, headR*0.80, headR*1.06, 0, 0, Math.PI*2); fc.fill();
+      fc.strokeStyle = o.hairLight; fc.lineWidth = headR*0.06;
+      fc.beginPath(); fc.moveTo(cx, headCY - headR*0.96); fc.lineTo(cx, headCY + headR*0.92); fc.stroke();
+      fc.beginPath(); fc.moveTo(cx - headR*0.40, headCY - headR*0.60); fc.quadraticCurveTo(cx - headR*0.52, headCY, cx - headR*0.34, headCY + headR*0.70); fc.stroke();
+      fc.beginPath(); fc.moveTo(cx + headR*0.40, headCY - headR*0.60); fc.quadraticCurveTo(cx + headR*0.52, headCY, cx + headR*0.34, headCY + headR*0.70); fc.stroke();
+      // the pale nape of the neck, just visible
+      fc.fillStyle = 'rgba(196,180,166,0.50)';
+      fc.beginPath(); fc.ellipse(cx, headCY + headR*0.98, headR*0.26, headR*0.12, 0, 0, Math.PI*2); fc.fill();
     }
   }
 
-  paintedFigure(74,  352, 250, true,  '#171310', '#241d16', '#c9a87f', '#a8875f');
-  paintedFigure(160, 352, 262, true,  '#141019', '#221a26', '#d2b189', '#b08e66');
-  paintedFigure(248, 352, 246, true,  '#1a1410', '#271e15', '#c6a37a', '#a4835c');
-  paintedFigure(158, 386, 150, false, '#151210', '#211a13', '#c9a87f', '#a8875f');
+  // left: a tall man, hair swept back
+  paintedFigure({cx:74,  baseY:352, h:252, facing:true,  clothA:'#141210', clothB:'#221d18',
+                 skin:'#d6cabf', skinSh:'#b0a094', hairDark:'#241c16', hairLight:'#4a3a2c', style:'swept'});
+  // centre: Helga, iron-grey hair loose past the shoulders
+  paintedFigure({cx:160, baseY:352, h:266, facing:true,  clothA:'#191716', clothB:'#262322',
+                 skin:'#ddd2c8', skinSh:'#b5a69b', hairDark:'#6b665f', hairLight:'#8f8a82', style:'long'});
+  // right: an older woman, grey hair drawn back
+  paintedFigure({cx:250, baseY:352, h:244, facing:true,  clothA:'#181418', clothB:'#241d24',
+                 skin:'#d3c7bb', skinSh:'#ad9e93', hairDark:'#6e6963', hairLight:'#918c85', style:'bun'});
+  // front: the smallest one, turned to the wall
+  paintedFigure({cx:158, baseY:388, h:150, facing:false, clothA:'#151210', clothB:'#211a13',
+                 skin:'#d3c7bb', skinSh:'#ad9e93', hairDark:'#2a221c', hairLight:'#4a3a2c', style:'long'});
 
   // oil: soft glaze, craquelure, and sixty years of varnish
   for (let g = 0; g < 26; g++) {
