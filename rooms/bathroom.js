@@ -333,6 +333,89 @@ function buildBathroom(){
   interactables.set('b_washjug','washjug'); interactables.set('b_washpan','washjug');
   interactables.set('b_washjugHandle','washjug');
 
+  // ── ivy, in the back right corner, climbing behind the head of the bath ────
+  const ivyLeafA=mat('b_ivyA'); ivyLeafA.diffuseColor=new BABYLON.Color3(0.155,0.235,0.100);
+  ivyLeafA.specularColor=new BABYLON.Color3(0.12,0.16,0.09); ivyLeafA.specularPower=40; ivyLeafA.backFaceCulling=false;
+  ivyLeafA.emissiveColor=new BABYLON.Color3(0.012,0.020,0.009);
+  const ivyLeafB=mat('b_ivyB'); ivyLeafB.diffuseColor=new BABYLON.Color3(0.095,0.165,0.070);
+  ivyLeafB.specularColor=new BABYLON.Color3(0.09,0.13,0.08); ivyLeafB.specularPower=40; ivyLeafB.backFaceCulling=false;
+  ivyLeafB.emissiveColor=new BABYLON.Color3(0.009,0.015,0.007);
+  const ivyStemM=mat('b_ivyStemM'); ivyStemM.diffuseColor=new BABYLON.Color3(0.135,0.110,0.065);
+  ivyStemM.specularColor=new BABYLON.Color3(0.10,0.09,0.06); ivyStemM.backFaceCulling=false;
+
+  // a three lobed ivy leaf, drawn once and stamped along the runners
+  const LEAF=[[0,-0.140],[0.055,-0.105],[0.130,-0.050],[0.185,0.030],[0.105,0.100],
+              [0.062,0.185],[0,0.255],[-0.062,0.185],[-0.105,0.100],[-0.185,0.030],
+              [-0.130,-0.050],[-0.055,-0.105]];
+  // runners: w 0 = back wall (leaves face +z), w 1 = right wall (leaves face -x)
+  const IVY_STEMS=[
+    { w:0, p:[[2.60,0.02,-2.462],[2.58,0.35,-2.462],[2.66,0.72,-2.462],[2.60,1.10,-2.462],[2.68,1.50,-2.462],[2.62,1.95,-2.462],[2.66,2.35,-2.462],[2.60,2.62,-2.462]] },
+    { w:0, p:[[2.84,0.02,-2.458],[2.86,0.40,-2.458],[2.80,0.85,-2.458],[2.86,1.30,-2.458],[2.82,1.75,-2.458],[2.85,2.06,-2.458]] },
+    { w:1, p:[[2.952,0.02,-2.40],[2.952,0.45,-2.34],[2.952,0.90,-2.42],[2.952,1.35,-2.30],[2.952,1.70,-2.24]] },
+    { w:0, p:[[2.50,0.02,-2.465],[2.46,0.30,-2.465],[2.52,0.55,-2.465],[2.44,0.85,-2.465],[2.48,1.05,-2.465]] },
+    { w:0, p:[[2.72,1.32,-2.440],[2.74,1.06,-2.385],[2.70,0.80,-2.345],[2.73,0.58,-2.305]] },
+    { w:1, p:[[2.950,0.02,-2.10],[2.950,0.38,-2.14],[2.950,0.70,-2.08],[2.950,1.00,-2.12]] }
+  ];
+  const ivyTubes=[];
+  IVY_STEMS.forEach(function(st,i){
+    const path=st.p.map(function(q){return new V(q[0],q[1],q[2]);});
+    const tube=BABYLON.MeshBuilder.CreateTube('b_ivyStem'+i,{path:path,radius:0.0062,tessellation:5,cap:BABYLON.Mesh.CAP_ALL},scene);
+    tube.material=ivyStemM; ivyTubes.push(tube);
+  });
+  const ivyStemMerged=BABYLON.Mesh.MergeMeshes(ivyTubes,true,true,undefined,false,false);
+  if(ivyStemMerged){ ivyStemMerged.name='b_ivyStems'; ivyStemMerged.material=ivyStemM; interactables.set('b_ivyStems','ivy'); }
+
+  const ivyPos=[[],[]], ivyIdx=[[],[]];
+  function stampLeaf(cx,cy,cz,wall,off,size,roll,tilt,set){
+    const P=ivyPos[set], I=ivyIdx[set];
+    const base=P.length/3;
+    const cr=Math.cos(roll), sr=Math.sin(roll);
+    function put(lx,ly){
+      const rx=lx*cr - ly*sr, ry=lx*sr + ly*cr;
+      const depth=Math.max(0,ly)*tilt + Math.abs(lx)*0.14;
+      const px=(wall===0)? (cx+off+rx) : (cx-depth);
+      const py=cy+ry;
+      const pz=(wall===0)? (cz+depth) : (cz+off+rx);
+      P.push(px, Math.max(py,0.012), Math.max(pz,-2.478));
+    }
+    put(0,0);
+    for(let k=0;k<LEAF.length;k++) put(LEAF[k][0]*size, LEAF[k][1]*size);
+    for(let k=0;k<LEAF.length;k++) I.push(base, base+1+((k+1)%LEAF.length), base+1+k);
+  }
+  IVY_STEMS.forEach(function(st){
+    for(let s=0;s<st.p.length-1;s++){
+      const a=st.p[s], b=st.p[s+1];
+      const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+      const len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      const steps=Math.max(1,Math.round(len/0.052));
+      for(let k=0;k<steps;k++){
+        const t=(k+0.35)/steps;
+        const cx=a[0]+dx*t, cy=a[1]+dy*t, cz=a[2]+dz*t;
+        const n=(Math.random()<0.42)?2:1;
+        for(let j=0;j<n;j++){
+          const side=(Math.random()*2-1);
+          const off=side*0.050;
+          const size=0.30+Math.random()*0.14;
+          const roll=(Math.random()*2-1)*1.1 + (side>0?0.35:-0.35);
+          const tilt=0.22+Math.random()*0.45;
+          const set=(Math.random()<0.45)?1:0;
+          stampLeaf(cx, cy+(Math.random()-0.5)*0.03, cz, st.w, off, size, roll, tilt, set);
+        }
+      }
+    }
+  });
+  let ivyLeafTris=0;
+  [[0,ivyLeafA,'b_ivyLeavesA'],[1,ivyLeafB,'b_ivyLeavesB']].forEach(function(cfg){
+    const pos=ivyPos[cfg[0]], idx=ivyIdx[cfg[0]];
+    if(!pos.length) return;
+    const nrm=[]; BABYLON.VertexData.ComputeNormals(pos,idx,nrm);
+    const vd=new BABYLON.VertexData(); vd.positions=pos; vd.indices=idx; vd.normals=nrm;
+    const m=new BABYLON.Mesh(cfg[2],scene); vd.applyToMesh(m,true); m.material=cfg[1];
+    interactables.set(cfg[2],'ivy');
+    ivyLeafTris+=idx.length/3;
+  });
+  interactables.set('b_ivyStems','ivy');
+
   // ── one web, one spider, in the back left corner ───────────────────────────
   makeWeb('b_web1', -W/2+0.15, H-0.55, -D/2+0.15, Math.PI/4, 0.62);
   const spiderM=mat('b_spiderM'); spiderM.diffuseColor=new BABYLON.Color3(0.05,0.04,0.035);
@@ -381,7 +464,11 @@ function buildBathroom(){
   sconceL2.diffuse=new BABYLON.Color3(1.0,0.78,0.50); sconceL2.intensity=1.7; sconceL2.range=6.0;
 
   const moonL=new BABYLON.PointLight('b_moon',new V(0,2.25,-D/2+0.55),scene);
-  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=1.15; moonL.range=9.0;
+  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=1.45; moonL.range=11.0;
+
+  // a cold spill into the corner, so the ivy is not growing in a black hole
+  const ivyL=new BABYLON.PointLight('b_ivyLight',new V(2.40,1.55,-2.00),scene);
+  ivyL.diffuse=new BABYLON.Color3(0.62,0.74,0.95); ivyL.intensity=0.42; ivyL.range=3.6;
 
   const ambient=new BABYLON.HemisphericLight('b_amb',new V(0,1,0),scene);
   ambient.intensity=1.05; ambient.diffuse=new BABYLON.Color3(0.60,0.58,0.55);
