@@ -276,6 +276,7 @@ function swingDoor(d, target){
 // A lid: lifts back on its hinge, and the things inside are their own click.
 function swingLid(L){
   const target = L.open ? -L.angle : 0;
+  if(L.face) L.face.isPickable = L.open;
   if(window.SFX && SFX.doorCreak) SFX.doorCreak();
   if(new URLSearchParams(location.search).has('qa')){ L.hinge.rotation.x = target; return; }
   const from = L.hinge.rotation.x, t0 = performance.now(), T = 700;

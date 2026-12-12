@@ -1017,8 +1017,167 @@ function buildEntranceHall(){
   // Scythe on the wall (classic witch prop)
   loadModel('Scythe.glb', [W/2 - 0.5, 1.8, -1], 35, -Math.PI/2, null, 'wall');
   
-  // Chest in corner
-  loadModel('Chest_Closed.glb', [-W/2 + 1.0, 0, -D/2 + 1.0], 100, 0, null);
+  // ── THE CHEST IN THE CORNER (built here so the lid can actually lift) ───────
+  // The stock Chest_Closed.glb is one welded mesh, so its lid cannot hinge. This
+  // is the same chest built in parts: hollow body, iron straps, a lid on a real
+  // hinge, and the things she keeps inside it.
+  const chX = -W/2 + 1.0, chZ = -D/2 + 0.65;
+  const chW = 1.20, chD = 0.66, chWall = 0.05, chFloorY = 0.075, chH = 0.64;
+  const chTop = chFloorY + chH;
+  const chRoot = new BABYLON.TransformNode('e_chestRoot', scene);
+  chRoot.position.set(chX, 0, chZ);
+
+  const chWoodM = pbr('e_chestWoodM', TEX.darkwood_d, TEX.darkwood_n, 2.4, 1.4, new BABYLON.Color3(0.34,0.23,0.13));
+  const chWoodInM = pbr('e_chestWoodInM', TEX.darkwood_d, TEX.darkwood_n, 3.0, 2.0, new BABYLON.Color3(0.19,0.13,0.08));
+  const chIronM = mat('e_chestIronM');
+  chIronM.diffuseColor = new BABYLON.Color3(0.105,0.098,0.092);
+  chIronM.specularColor = new BABYLON.Color3(0.22,0.20,0.17); chIronM.specularPower = 40;
+  function chPart(n,w,h,d,x,y,z,m,pick){
+    const b = BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);
+    b.position.set(x,y,z); b.parent = chRoot; b.material = m; b.isPickable = !!pick; return b;
+  }
+  // plinth, floor, four walls
+  chPart('e_chestPlinth', chW+0.10, 0.06, chD+0.10, 0, 0.03, 0, chWoodM);
+  chPart('e_chestFloor', chW, chWall, chD, 0, chFloorY, 0, chWoodInM);
+  chPart('e_chestFront', chW, chH, chWall, 0, chFloorY+chH/2,  chD/2-chWall/2, chWoodM, true);
+  chPart('e_chestBack',  chW, chH, chWall, 0, chFloorY+chH/2, -chD/2+chWall/2, chWoodM, true);
+  chPart('e_chestSideL', chWall, chH, chD-2*chWall, -chW/2+chWall/2, chFloorY+chH/2, 0, chWoodM, true);
+  chPart('e_chestSideR', chWall, chH, chD-2*chWall,  chW/2-chWall/2, chFloorY+chH/2, 0, chWoodM, true);
+  // iron: front straps, side straps, corner plates, hasp and lock ring
+  for(const sx of [-0.38,0.38]){
+    chPart('e_chestStrapF'+(sx<0?'L':'R'), 0.085, chH+0.005, 0.014, sx, chFloorY+chH/2, chD/2+0.002, chIronM);
+    chPart('e_chestStrapB'+(sx<0?'L':'R'), 0.085, chH+0.005, 0.014, sx, chFloorY+chH/2, -chD/2-0.002, chIronM);
+    for(const sgn of [-1,1]){
+      chPart('e_chestStrapS'+sx+sgn, 0.014, chH+0.005, 0.085, sgn*(chW/2+0.002), chFloorY+chH/2, sx, chIronM);
+    }
+  }
+  for(const cx of [-1,1])for(const cz of [-1,1]){
+    chPart('e_chestCorner'+cx+cz, 0.07, 0.16, 0.012, cx*(chW/2-0.035), 0.16, cz*(chD/2+0.002), chIronM);
+    chPart('e_chestCornerS'+cx+cz, 0.012, 0.16, 0.07, cx*(chW/2+0.002), 0.16, cz*(chD/2-0.035), chIronM);
+  }
+  chPart('e_chestHasp', 0.17, 0.21, 0.028, 0, chTop-0.14, chD/2+0.012, chIronM);
+  const chRing = BABYLON.MeshBuilder.CreateTorus('e_chestRing',{diameter:0.085,thickness:0.014,tessellation:12},scene);
+  chRing.position.set(0, chTop-0.235, chD/2+0.030); chRing.rotation.x = Math.PI/2; chRing.parent = chRoot; chRing.material = chIronM; chRing.isPickable = false;
+
+  // the lid, on a hinge along the back edge
+  const chHinge = new BABYLON.TransformNode('e_chestHinge', scene);
+  chHinge.position.set(0, chTop, -chD/2); chHinge.parent = chRoot;
+  function lidPart(n,w,h,d,x,y,z,m,pick){
+    const b = BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);
+    b.position.set(x,y,z); b.parent = chHinge; b.material = m; b.isPickable = !!pick; return b;
+  }
+  lidPart('e_chestLid', chW+0.06, 0.085, chD+0.04, 0, 0.042, chD/2+0.02, chWoodM, true);
+  lidPart('e_chestLidPanel', chW-0.20, 0.032, chD-0.14, 0, 0.098, chD/2+0.02, chWoodM);
+  for(const sx of [-0.38,0.38]) lidPart('e_chestLidStrap'+(sx<0?'L':'R'), 0.085, 0.104, chD+0.05, sx, 0.042, chD/2+0.02, chIronM);
+  lidPart('e_chestLidClasp', 0.17, 0.19, 0.028, 0, -0.055, chD+0.005, chIronM);
+  for(const hx of [-0.44,0.44]){
+    const hg = BABYLON.MeshBuilder.CreateCylinder('e_chestHingeB'+(hx<0?'L':'R'),{diameter:0.055,height:0.16,tessellation:10},scene);
+    hg.position.set(hx, 0, 0.005); hg.rotation.z = Math.PI/2; hg.parent = chHinge; hg.material = chIronM; hg.isPickable = false;
+  }
+
+  // ── what is in it ──────────────────────────────────────────────────────────
+  // Packed to the top: at standing height a low chest hides its own floor behind
+  // the front wall, so the things inside sit at 0.30 rather than down at 0.10.
+  const chShelfY = 0.30;
+  const chLinenTex = new BABYLON.DynamicTexture('e_chestLinenTex',{width:128,height:128},scene,false);
+  const chLc = chLinenTex.getContext();
+  chLc.fillStyle = '#8a7f66'; chLc.fillRect(0,0,128,128);
+  chLc.fillStyle = 'rgba(74,64,44,0.30)'; for(let k=0;k<70;k++){ chLc.beginPath(); chLc.arc((k*53)%128,(k*97)%128,2+((k*31)%9),0,6.3); chLc.fill(); }
+  chLc.fillStyle = 'rgba(58,32,20,0.55)'; for(let k=0;k<14;k++){ chLc.beginPath(); chLc.arc((k*71)%128,(k*43)%128,5+((k*17)%11),0,6.3); chLc.fill(); }
+  chLc.strokeStyle = 'rgba(46,38,26,0.45)'; chLc.lineWidth = 1;
+  for(let k=0;k<128;k+=7){ chLc.beginPath(); chLc.moveTo(0,k); chLc.lineTo(128,k+2); chLc.stroke(); }
+  chLinenTex.update();
+  const chLinenM = mat('e_chestLinenM'); chLinenM.diffuseTexture = chLinenTex; chLinenM.specularColor = new BABYLON.Color3(0.02,0.02,0.02); chLinenM.emissiveColor = new BABYLON.Color3(0.016,0.014,0.011);
+  chPart('e_chestPacking', chW-0.09, chShelfY-chFloorY, chD-0.09, 0, chFloorY+(chShelfY-chFloorY)/2, 0, chWoodInM);
+  chPart('e_chestLining', chW-0.11, 0.016, chD-0.11, 0, chShelfY+0.008, 0, chLinenM);
+
+  const chToothM = mat('e_chestToothM'); chToothM.diffuseColor = new BABYLON.Color3(0.74,0.70,0.58); chToothM.specularColor = new BABYLON.Color3(0.30,0.28,0.22); chToothM.specularPower = 30;
+  chToothM.emissiveColor = new BABYLON.Color3(0.052,0.047,0.036);   // so they read in a corner with no lamp
+  const chBoneM  = mat('e_chestBoneM');  chBoneM.diffuseColor  = new BABYLON.Color3(0.60,0.55,0.42); chBoneM.emissiveColor = new BABYLON.Color3(0.036,0.031,0.023);
+  const chThreadM= mat('e_chestThreadM');chThreadM.diffuseColor= new BABYLON.Color3(0.05,0.045,0.04);
+  const chNailM  = mat('e_chestNailM');  chNailM.diffuseColor  = new BABYLON.Color3(0.62,0.55,0.36); chNailM.emissiveColor = new BABYLON.Color3(0.040,0.035,0.022);
+  const chWaxM   = mat('e_chestWaxM');   chWaxM.diffuseColor   = new BABYLON.Color3(0.72,0.66,0.50); chWaxM.emissiveColor = new BABYLON.Color3(0.045,0.040,0.029);
+  const chHairM  = mat('e_chestHairM');  chHairM.diffuseColor  = new BABYLON.Color3(0.055,0.042,0.035); chHairM.specularColor = new BABYLON.Color3(0.10,0.09,0.08);
+  const chSkinM  = mat('e_chestSkinM');  chSkinM.diffuseColor  = new BABYLON.Color3(0.29,0.19,0.13); chSkinM.emissiveColor = new BABYLON.Color3(0.020,0.013,0.009);
+  const chGlassM = mat('e_chestGlassM'); chGlassM.diffuseColor = new BABYLON.Color3(0.30,0.38,0.30); chGlassM.alpha = 0.42; chGlassM.specularColor = new BABYLON.Color3(0.5,0.5,0.5); chGlassM.emissiveColor = new BABYLON.Color3(0.016,0.021,0.016);
+  const chSocketM= mat('e_chestSocketM');chSocketM.diffuseColor = new BABYLON.Color3(0.04,0.035,0.03);
+
+  // a thread of milk teeth, one from every child she pulled through a fever
+  const chToothThread = BABYLON.MeshBuilder.CreateCylinder('e_chestToothThread',{diameter:0.006,height:0.50,tessellation:4},scene);
+  chToothThread.position.set(-0.24, chShelfY+0.035, -0.13); chToothThread.rotation.z = Math.PI/2; chToothThread.parent = chRoot; chToothThread.material = chThreadM; chToothThread.isPickable = false;
+  for(let i=0;i<13;i++){
+    const t = BABYLON.MeshBuilder.CreateBox('e_chestTooth'+i,{width:0.030,height:0.034,depth:0.024},scene);
+    t.position.set(-0.47+i*0.0375, chShelfY+0.030+((i%3===1)?0.012:0), -0.13+Math.sin(i*0.8)*0.022);
+    t.rotation.z = (i%2?0.18:-0.14); t.rotation.y = i*0.3;
+    t.parent = chRoot; t.material = chToothM; t.isPickable = false;
+  }
+  // a crow's skull, beak still open
+  const chSkull = BABYLON.MeshBuilder.CreateSphere('e_chestSkull',{diameter:0.105,segments:10},scene);
+  chSkull.position.set(-0.30, chShelfY+0.055, 0.15); chSkull.scaling.set(1,0.9,1.15); chSkull.parent = chRoot; chSkull.material = chBoneM; chSkull.isPickable = false;
+  const chBeak = BABYLON.MeshBuilder.CreateCylinder('e_chestBeak',{diameterTop:0,diameterBottom:0.048,height:0.10,tessellation:8},scene);
+  chBeak.position.set(-0.30, chShelfY+0.048, 0.225); chBeak.rotation.x = Math.PI/2; chBeak.parent = chRoot; chBeak.material = chBoneM; chBeak.isPickable = false;
+  for(const ex of [-0.026,0.026]){
+    const e = BABYLON.MeshBuilder.CreateSphere('e_chestEye'+ex,{diameter:0.030,segments:6},scene);
+    e.position.set(-0.30+ex, chShelfY+0.070, 0.178); e.parent = chRoot; e.material = chSocketM; e.isPickable = false;
+  }
+  // a wax woman with three pins still standing in her
+  const chPoppet = BABYLON.MeshBuilder.CreateCylinder('e_chestPoppet',{diameterTop:0.048,diameterBottom:0.062,height:0.17,tessellation:10},scene);
+  chPoppet.position.set(0.16, chShelfY+0.045, -0.15); chPoppet.rotation.x = Math.PI/2; chPoppet.parent = chRoot; chPoppet.material = chWaxM; chPoppet.isPickable = false;
+  const chPopHead = BABYLON.MeshBuilder.CreateSphere('e_chestPoppetHead',{diameter:0.066,segments:10},scene);
+  chPopHead.position.set(0.16, chShelfY+0.045, -0.245); chPopHead.parent = chRoot; chPopHead.material = chWaxM; chPopHead.isPickable = false;
+  const chMelt = BABYLON.MeshBuilder.CreateSphere('e_chestPoppetMelt',{diameter:0.14,segments:10},scene);
+  chMelt.position.set(0.16, chShelfY+0.020, -0.12); chMelt.scaling.set(1,0.28,1.2); chMelt.parent = chRoot; chMelt.material = chWaxM; chMelt.isPickable = false;
+  for(const a of [-0.35,0.10,0.62]){
+    const chPin = BABYLON.MeshBuilder.CreateCylinder('e_chestPin'+a,{diameter:0.006,height:0.10,tessellation:5},scene);
+    chPin.position.set(0.16+Math.sin(a)*0.02, chShelfY+0.045+Math.cos(a)*0.055, -0.15+Math.sin(a)*0.03);
+    chPin.rotation.z = a; chPin.parent = chRoot; chPin.material = chIronM; chPin.isPickable = false;
+    const chPinHead = BABYLON.MeshBuilder.CreateSphere('e_chestPinHead'+a,{diameter:0.014,segments:6},scene);
+    chPinHead.position.set(0.16+Math.sin(a)*0.02+Math.sin(a)*0.05, chShelfY+0.045+Math.cos(a)*0.055+Math.cos(a)*0.05, -0.15+Math.sin(a)*0.03);
+    chPinHead.parent = chRoot; chPinHead.material = chIronM; chPinHead.isPickable = false;
+  }
+  // a jar of clipped fingernails, never opened
+  const chJar = BABYLON.MeshBuilder.CreateCylinder('e_chestNailJar',{diameter:0.105,height:0.155,tessellation:12},scene);
+  chJar.position.set(0.42, chShelfY+0.078, -0.10); chJar.parent = chRoot; chJar.material = chGlassM; chJar.isPickable = false;
+  const chJarFill = BABYLON.MeshBuilder.CreateCylinder('e_chestNailFill',{diameter:0.090,height:0.095,tessellation:12},scene);
+  chJarFill.position.set(0.42, chShelfY+0.052, -0.10); chJarFill.parent = chRoot; chJarFill.material = chNailM; chJarFill.isPickable = false;
+  const chJarLid = BABYLON.MeshBuilder.CreateCylinder('e_chestNailLid',{diameter:0.112,height:0.020,tessellation:12},scene);
+  chJarLid.position.set(0.42, chShelfY+0.163, -0.10); chJarLid.parent = chRoot; chJarLid.material = chIronM; chJarLid.isPickable = false;
+  // a plait of hair, coiled like rope
+  for(let i=0;i<3;i++){
+    const chCoil = BABYLON.MeshBuilder.CreateTorus('e_chestHair'+i,{diameter:0.145-i*0.028,thickness:0.013,tessellation:14},scene);
+    chCoil.position.set(0.42, chShelfY+0.026+i*0.020, 0.16); chCoil.rotation.x = Math.PI/2; chCoil.rotation.z = i*0.5;
+    chCoil.parent = chRoot; chCoil.material = chHairM; chCoil.isPickable = false;
+  }
+  // a hand, dried to leather, fingers curled round nothing
+  const chPalm = BABYLON.MeshBuilder.CreateBox('e_chestHand',{width:0.095,height:0.036,depth:0.085},scene);
+  chPalm.position.set(-0.02, chShelfY+0.024, 0.02); chPalm.parent = chRoot; chPalm.material = chSkinM; chPalm.isPickable = false;
+  const chWrist = BABYLON.MeshBuilder.CreateCylinder('e_chestWrist',{diameter:0.048,height:0.055,tessellation:8},scene);
+  chWrist.position.set(-0.02, chShelfY+0.024, -0.045); chWrist.rotation.x = Math.PI/2; chWrist.parent = chRoot; chWrist.material = chSkinM; chWrist.isPickable = false;
+  for(let f=0;f<4;f++){
+    const fx = -0.02-0.033+f*0.022;
+    const chSeg1 = BABYLON.MeshBuilder.CreateCylinder('e_chestFinger'+f+'a',{diameter:0.017,height:0.055,tessellation:6},scene);
+    chSeg1.position.set(fx, chShelfY+0.028, 0.082); chSeg1.rotation.x = 0.5; chSeg1.parent = chRoot; chSeg1.material = chSkinM; chSeg1.isPickable = false;
+    const chSeg2 = BABYLON.MeshBuilder.CreateCylinder('e_chestFinger'+f+'b',{diameter:0.015,height:0.042,tessellation:6},scene);
+    chSeg2.position.set(fx, chShelfY+0.046, 0.116); chSeg2.rotation.x = 1.5; chSeg2.parent = chRoot; chSeg2.material = chSkinM; chSeg2.isPickable = false;
+  }
+  const chThumb = BABYLON.MeshBuilder.CreateCylinder('e_chestThumb',{diameter:0.019,height:0.058,tessellation:6},scene);
+  chThumb.position.set(-0.078, chShelfY+0.030, 0.038); chThumb.rotation.set(0.3,0,-1.0); chThumb.parent = chRoot; chThumb.material = chSkinM; chThumb.isPickable = false;
+
+  // an unpainted pick face across the opening, so clicking inside reads the chest
+  // Sits at the rim, not down on the floor: from standing height a ray aimed into
+  // the chest has to clear the front wall, and a floor-level face never gets hit.
+  // It only picks while the lid is up, so a closed chest still reads as the lid.
+  const chInside = BABYLON.MeshBuilder.CreateBox('e_chestInside',{width:chW-0.10,height:0.02,depth:chD-0.10},scene);
+  chInside.position.set(0, chTop-0.015, 0); chInside.visibility = 0; chInside.isPickable = false;
+  chInside.parent = chRoot; chInside.material = chLinenM;
+
+  interactables.set('e_chestFront','e_chestLid');
+  interactables.set('e_chestBack','e_chestLid');
+  interactables.set('e_chestSideL','e_chestLid');
+  interactables.set('e_chestSideR','e_chestLid');
+  interactables.set('e_chestLid','e_chestLid');
+  interactables.set('e_chestInside','entranceChest');
+  LIDS['e_chestLid'] = {hinge:chHinge, open:false, angle:1.75, face:chInside};
 
   // Lived-in details at the edges of the room; keep the center and door sightlines open.
   loadModel('Houseplant_3.glb', [-7.1, 0, -1.1], 300, 0, null);
