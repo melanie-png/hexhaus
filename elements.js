@@ -5,6 +5,7 @@
 
 // New examineables — same voice as the rest of the house.
 Object.assign(ITEMS,{
+  basin_mirror:{ name:'Basin Mirror',       icon:'\u{1FAA9}', collectible:false, desc:'Foxed at the edges, the silver gone in a bloom across the middle. There is a fingerprint low on the glass, at the height of a hand pressed flat, and the glass around it has not fogged.' },
   armour:     { name:'Suit of Armour',     icon:'\u{1F6E1}\u{FE0F}', collectible:false, desc:'Empty, and polished. The visor is down, the gauntlets are laced shut, and there is no dust on any of it. Someone came up here wearing this and did not need it again. She dusts it anyway.' },
   keyboard:   { name:'Key Board',          icon:'\u{1F5DD}\u{FE0F}', collectible:false, desc:'Twelve hooks, nine keys, and three hooks with nothing on them. The labels are in her hand and they are all rooms you have already been in. The empty hooks are labelled too.' },
   linenpress: { name:'Linen Press',        icon:'\u{1F9FA}', collectible:false, desc:'Sheets, folded and folded again until the creases went soft. The bottom shelf holds small clothes, and the stack has not been added to. Lavender between the layers, dead a long time.' },
