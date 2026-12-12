@@ -494,24 +494,94 @@ function buildEntranceHall(){
   }
 
   // ── GRANDFATHER CLOCK (right wall, stopped at 3:17) ─────────────────────────
-  const clockX = W/2 - 0.22;
-  const clockM = pbr('clockM', TEX.darkwood_d, TEX.darkwood_n, 1, 2, new BABYLON.Color3(0.32, 0.21, 0.11));
-  const clockBody = BABYLON.MeshBuilder.CreateBox('clockBody', {width:0.34, height:2.4, depth:0.82}, scene);
-  clockBody.position.set(clockX, 1.2, -3); clockBody.material = clockM;
-  const clockCaseL = BABYLON.MeshBuilder.CreateBox('clockCaseL', {width:0.36, height:2.4, depth:0.06}, scene);
-  clockCaseL.position.set(clockX, 1.2, -3.44); clockCaseL.material = clockM;
-  const clockCaseR = clockCaseL.clone('clockCaseR'); clockCaseR.position.z = -2.56;
-  const clockBack = BABYLON.MeshBuilder.CreateBox('clockBack', {width:0.02, height:2.4, depth:0.94}, scene);
-  clockBack.position.set(clockX+0.16, 1.2, -3); clockBack.material = clockM;
-  const clockHood = BABYLON.MeshBuilder.CreateBox('clockHood', {width:0.42, height:0.5, depth:0.94}, scene);
-  clockHood.position.set(clockX, 2.64, -3); clockHood.material = clockM;
-  const clockCrown = BABYLON.MeshBuilder.CreateBox('clockCrown', {width:0.5, height:0.09, depth:1.02}, scene);
-  clockCrown.position.set(clockX, 2.935, -3); clockCrown.material = clockM;
+  // A longcase is tall and narrow: plinth, base, a waist with the trunk door, then
+  // the hood with its columns and swan neck. The old build was one slab 0.82 wide
+  // along the wall, which read as a wardrobe, so it is rebuilt to real proportions.
+  const clockZ = -3.0;
+  const clockBack = 8.98;                       // against the wall at x = 9
+  const clockM     = pbr('clockM',     TEX.darkwood_d, TEX.darkwood_n, 1, 2, new BABYLON.Color3(0.30,0.20,0.11));
+  const clockTrimM = pbr('clockTrimM', TEX.darkwood_d, TEX.darkwood_n, 2, 3, new BABYLON.Color3(0.22,0.14,0.075));
+  const clockDarkM = mat('clockDarkM'); clockDarkM.diffuseColor = new BABYLON.Color3(0.075,0.055,0.035);
   const entrBrassM = mat('entrBrassM'); entrBrassM.diffuseColor=new BABYLON.Color3(0.36,0.29,0.15); entrBrassM.specularColor=new BABYLON.Color3(0.55,0.45,0.25); entrBrassM.specularPower=48;
-  const clockFinial = BABYLON.MeshBuilder.CreateSphere('clockFinial', {diameter:0.1, segments:8}, scene);
-  clockFinial.position.set(clockX, 3.03, -3); clockFinial.material = entrBrassM;
-  const clockPlinth = BABYLON.MeshBuilder.CreateBox('clockPlinth', {width:0.42, height:0.18, depth:0.94}, scene);
-  clockPlinth.position.set(clockX, 0.09, -3); clockPlinth.material = clockM;
+  const clkBox=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;return b;};
+
+  // plinth
+  clkBox('clockPlinth',     0.40, 0.14, 0.56, clockBack-0.20, 0.070, clockZ, clockTrimM);
+  clkBox('clockPlinthCap',  0.42, 0.035,0.58, clockBack-0.21, 0.157, clockZ, clockTrimM);
+  // base
+  clkBox('clockBase',       0.34, 0.51, 0.52, clockBack-0.17, 0.420, clockZ, clockM);
+  clkBox('clockBasePanel',  0.03, 0.34, 0.30, clockBack-0.335,0.420, clockZ, clockTrimM);
+  clkBox('clockBaseMould',  0.36, 0.04, 0.54, clockBack-0.18, 0.680, clockZ, clockTrimM);
+  // waist: hollow, not a solid box, or the pendulum would be buried in the wood
+  clkBox('clockBody',       0.02, 0.98, 0.44, clockBack-0.01, 1.170, clockZ, clockDarkM);   // back of the case
+  clkBox('clockSideL',      0.28, 0.98, 0.02, clockBack-0.14, 1.170, clockZ-0.21, clockM);
+  clkBox('clockSideR',      0.28, 0.98, 0.02, clockBack-0.14, 1.170, clockZ+0.21, clockM);
+  const clkDoorX = clockBack-0.295;   // proud of the waist front face at 8.70
+  clkBox('clockDoorTop',    0.03, 0.07, 0.44, clkDoorX, 1.585, clockZ, clockTrimM);
+  clkBox('clockDoorBot',    0.03, 0.07, 0.44, clkDoorX, 0.755, clockZ, clockTrimM);
+  clkBox('clockDoorL',      0.03, 0.90, 0.10, clkDoorX, 1.170, clockZ-0.170, clockTrimM);
+  clkBox('clockDoorR',      0.03, 0.90, 0.10, clkDoorX, 1.170, clockZ+0.170, clockTrimM);
+  const clkPick = BABYLON.MeshBuilder.CreatePlane('clockDoorPick',{width:0.44,height:0.98},scene);
+  clkPick.rotation.y=-Math.PI/2; clkPick.position.set(clockBack-0.315,1.170,clockZ);
+  clkPick.visibility=0; clkPick.isPickable=true;
+  const clkGlassM = mat('entrClockGlassM'); clkGlassM.diffuseColor=new BABYLON.Color3(0.05,0.05,0.06);
+  clkGlassM.emissiveColor=new BABYLON.Color3(0.015,0.015,0.02); clkGlassM.specularColor=new BABYLON.Color3(0.25,0.25,0.3);
+  clkGlassM.specularPower=96; clkGlassM.alpha=0.18;
+  const clockGlass = BABYLON.MeshBuilder.CreatePlane('clockGlass',{width:0.24,height:0.75},scene);
+  clockGlass.rotation.y = -Math.PI/2; clockGlass.position.set(clkDoorX+0.013, 1.170, clockZ);
+  clockGlass.material = clkGlassM; clockGlass.isPickable = false;
+  // pendulum and weights, behind the trunk glass
+  const clkPendM = mat('entrPendM'); clkPendM.diffuseColor=new BABYLON.Color3(0.40,0.32,0.16);
+  clkPendM.specularColor=new BABYLON.Color3(0.6,0.5,0.28); clkPendM.specularPower=48;
+  clkPendM.emissiveColor=new BABYLON.Color3(0.085,0.065,0.028);   // so it reads behind the glass
+  const pendRod = BABYLON.MeshBuilder.CreateCylinder('pendRod',{diameter:0.012,height:0.66,tessellation:6},scene);
+  pendRod.position.set(clockBack-0.12,1.19,clockZ); pendRod.material=clkPendM; pendRod.isPickable=false;
+  const pendBob = BABYLON.MeshBuilder.CreateCylinder('pendBob',{diameter:0.13,height:0.022,tessellation:14},scene);
+  pendBob.rotation.z = Math.PI/2; pendBob.position.set(clockBack-0.12,0.90,clockZ); pendBob.material=clkPendM; pendBob.isPickable=false;
+  [[-0.09,1.22],[0.09,1.18]].forEach(([dz,wy],wi)=>{
+    const chain=BABYLON.MeshBuilder.CreateCylinder('clockChain'+wi,{diameter:0.006,height:0.34,tessellation:4},scene);
+    chain.position.set(clockBack-0.12,1.38,clockZ+dz); chain.material=clkPendM; chain.isPickable=false;
+    const weight=BABYLON.MeshBuilder.CreateCylinder('clockWeight'+wi,{diameter:0.055,height:0.17,tessellation:10},scene);
+    weight.position.set(clockBack-0.12,wy,clockZ+dz); weight.material=clkPendM; weight.isPickable=false;
+  });
+  // hood
+  clkBox('clockHoodMould',  0.38, 0.06, 0.58, clockBack-0.19, 1.690, clockZ, clockTrimM);
+  clkBox('clockHood',       0.32, 0.44, 0.56, clockBack-0.16, 1.930, clockZ, clockM);
+  // the dial, recessed behind its own frame and glass
+  const clockFaceX = clockBack-0.325;
+  clkBox('clockFrameT',     0.03, 0.06, 0.40, clockBack-0.38, 2.130, clockZ, clockTrimM);
+  clkBox('clockFrameB',     0.03, 0.06, 0.40, clockBack-0.38, 1.750, clockZ, clockTrimM);
+  clkBox('clockFrameL',     0.03, 0.44, 0.06, clockBack-0.38, 1.940, clockZ-0.190, clockTrimM);
+  clkBox('clockFrameR',     0.03, 0.44, 0.06, clockBack-0.38, 1.940, clockZ+0.190, clockTrimM);
+  const clkDialGlass = BABYLON.MeshBuilder.CreatePlane('clockDialGlass',{width:0.30,height:0.30},scene);
+  clkDialGlass.rotation.y=-Math.PI/2; clkDialGlass.position.set(clockBack-0.375,1.940,clockZ);
+  clkDialGlass.material=clkGlassM; clkDialGlass.isPickable=false;
+  // turned columns either side of the dial
+  for(const sgn of [-1,1]){
+    const col=BABYLON.MeshBuilder.CreateCylinder('clockCol'+sgn,{diameter:0.048,height:0.39,tessellation:12},scene);
+    col.position.set(clockBack-0.36,1.940,clockZ+sgn*0.235); col.material=clockTrimM; col.isPickable=false;
+    const cap=BABYLON.MeshBuilder.CreateCylinder('clockColCap'+sgn,{diameter:0.058,height:0.035,tessellation:12},scene);
+    cap.position.set(clockBack-0.36,2.130,clockZ+sgn*0.235); cap.material=entrBrassM; cap.isPickable=false;
+    const foot=BABYLON.MeshBuilder.CreateCylinder('clockColFoot'+sgn,{diameter:0.058,height:0.035,tessellation:12},scene);
+    foot.position.set(clockBack-0.36,1.752,clockZ+sgn*0.235); foot.material=entrBrassM; foot.isPickable=false;
+  }
+  // swan neck pediment
+  clkBox('clockTopMould',   0.34, 0.05, 0.60, clockBack-0.17, 2.175, clockZ, clockTrimM);
+  for(const sgn of [-1,1]){
+    const curve = BABYLON.Curve3.CreateQuadraticBezier(
+      new BABYLON.Vector3(clockBack-0.17, 2.195, clockZ+sgn*0.285),
+      new BABYLON.Vector3(clockBack-0.17, 2.360, clockZ+sgn*0.255),
+      new BABYLON.Vector3(clockBack-0.17, 2.335, clockZ+sgn*0.055), 14);
+    const horn = BABYLON.MeshBuilder.CreateTube('clockHorn'+sgn,{path:curve.getPoints(),radius:0.017,tessellation:8,cap:BABYLON.Mesh.CAP_ALL},scene);
+    horn.material = clockTrimM; horn.isPickable=false;
+    const fin=BABYLON.MeshBuilder.CreateSphere('clockFinial'+(sgn<0?'L':'R'),{diameter:0.055,segments:10},scene);
+    fin.position.set(clockBack-0.17,2.250,clockZ+sgn*0.285); fin.material=entrBrassM; fin.isPickable=false;
+    const finStem=BABYLON.MeshBuilder.CreateCylinder('clockFinialStem'+(sgn<0?'L':'R'),{diameter:0.014,height:0.06,tessellation:6},scene);
+    finStem.position.set(clockBack-0.17,2.212,clockZ+sgn*0.285); finStem.material=entrBrassM; finStem.isPickable=false;
+  }
+  clkBox('clockPedBlock',   0.10, 0.075,0.11, clockBack-0.17, 2.345, clockZ, clockTrimM);
+  const clockFinial = BABYLON.MeshBuilder.CreateSphere('clockFinial',{diameter:0.075,segments:10},scene);
+  clockFinial.position.set(clockBack-0.17,2.415,clockZ); clockFinial.material=entrBrassM; clockFinial.isPickable=false;
   // Painted dial — Roman numerals, hands stopped at 3:17
   const dialTex = new BABYLON.DynamicTexture('entr_dialTex', {width:256, height:256}, scene, false);
   const dc = dialTex.getContext();
@@ -533,27 +603,11 @@ function buildEntranceHall(){
   dc.lineWidth=4; dc.beginPath(); dc.moveTo(128,128); dc.lineTo(128+Math.cos(mA)*88,128+Math.sin(mA)*88); dc.stroke();
   dc.fillStyle='#1a0e04'; dc.beginPath(); dc.arc(128,128,7,0,Math.PI*2); dc.fill();
   dialTex.update();
-  const clockFace = BABYLON.MeshBuilder.CreateDisc('clockFace', {radius:0.23, tessellation:32}, scene);
+  const clockFace = BABYLON.MeshBuilder.CreateDisc('clockFace', {radius:0.16, tessellation:40}, scene);
   clockFace.rotation.y = -Math.PI/2;
-  clockFace.position.set(clockX - 0.19, 1.85, -3);
+  clockFace.position.set(clockFaceX, 1.940, clockZ);
   const dialM = mat('entrDialM'); dialM.diffuseTexture = dialTex; dialM.emissiveTexture = dialTex;
-  dialM.emissiveColor = new BABYLON.Color3(0.32, 0.28, 0.2); clockFace.material = dialM;
-  const clockGlass = BABYLON.MeshBuilder.CreatePlane('clockGlass', {width:0.62, height:1.05}, scene);
-  clockGlass.rotation.y = -Math.PI/2;
-  clockGlass.position.set(clockX - 0.19, 1.28, -3);
-  const cgM = mat('entrClockGlassM'); cgM.diffuseColor=new BABYLON.Color3(0.05,0.05,0.06);
-  cgM.emissiveColor=new BABYLON.Color3(0.015,0.015,0.02); cgM.specularColor=new BABYLON.Color3(0.25,0.25,0.3); cgM.specularPower=96; cgM.alpha=0.16;
-  clockGlass.material = cgM;
-  const pendRod = BABYLON.MeshBuilder.CreateCylinder('pendRod', {diameter:0.012, height:0.72, tessellation:6}, scene);
-  pendRod.position.set(clockX - 0.05, 1.15, -3); pendRod.material = entrBrassM;
-  const pendBob = BABYLON.MeshBuilder.CreateSphere('pendBob', {diameter:0.13, segments:10}, scene);
-  pendBob.position.set(clockX - 0.05, 0.74, -3); pendBob.material = entrBrassM;
-  [[-2.86],[-3.14]].forEach(([wz],wi)=>{
-    const chain=BABYLON.MeshBuilder.CreateCylinder('clockChain'+wi,{diameter:0.008,height:0.7,tessellation:4},scene);
-    chain.position.set(clockX-0.02,1.9,wz); chain.material=entrBrassM;
-    const weight=BABYLON.MeshBuilder.CreateCylinder('clockWeight'+wi,{diameter:0.055,height:0.16,tessellation:8},scene);
-    weight.position.set(clockX-0.02,1.47,wz); weight.material=entrBrassM;
-  });
+  dialM.emissiveColor = new BABYLON.Color3(0.34, 0.30, 0.22); clockFace.material = dialM;
 
   // ── FAMILY PORTRAIT (left wall) ─────────────────────────────────────────────
   const portFrame = BABYLON.MeshBuilder.CreateBox('portFrame', {width:1.0, height:1.3, depth:0.06}, scene);
@@ -967,8 +1021,10 @@ function buildEntranceHall(){
   interactables.set('keyShaft', 'key');
   interactables.set('rosemary0', 'rosemary');
   interactables.set('rosemary1', 'rosemary');
-  interactables.set('clockBody', 'clock');
-  interactables.set('clockFace', 'clock');
+  for(const cn of ['clockBody','clockFace','clockHood','clockBase','clockDoorPick']){
+    const cm = scene.getMeshByName(cn); if(cm) cm.isPickable = true;
+    interactables.set(cn, 'clock');
+  }
   interactables.set('portFrame', 'portrait');
   interactables.set('portCanvas', 'portrait');
   interactables.set('mirGlass', 'mirror');
