@@ -188,12 +188,134 @@ function buildLivingRoom(){
   const pentM=mat('lr_pentM'); pentM.diffuseColor=new BABYLON.Color3(0.15,0.1,0.05); pentM.emissiveColor=new BABYLON.Color3(0.04,0.02,0.01);
   const pent=BABYLON.MeshBuilder.CreateDisc('lr_pent',{diameter:2.5,tessellation:5},scene); pent.position.set(0,0.02,0); pent.rotation.x=Math.PI/2; pent.material=pentM;
 
-  // Bookshelf with specimen jars
-  const bsX=4, bsZ=-D/2+0.15;
-  const bsBack=BABYLON.MeshBuilder.CreateBox('lr_bsBack',{width:3.0,height:3.5,depth:0.3},scene); bsBack.position.set(bsX,1.75,bsZ); bsBack.material=woodM;
-  for(let sh=0;sh<4;sh++){ const shelf=BABYLON.MeshBuilder.CreateBox('lr_bs'+sh,{width:2.8,height:0.06,depth:0.4},scene); shelf.position.set(bsX,0.4+sh*0.85,bsZ+0.05); shelf.material=woodM;
-    for(let j=0;j<4;j++){ const jar=BABYLON.MeshBuilder.CreateCylinder('lr_jar'+sh+'_'+j,{diameterTop:0.08,diameterBottom:0.1,height:0.25,tessellation:10},scene); jar.position.set(bsX-1.0+j*0.65,0.55+sh*0.85,bsZ+0.1); const jm=mat('lr_jm'+sh+j); jm.diffuseColor=new BABYLON.Color3(0.3+Math.random()*0.3,0.2+Math.random()*0.2,0.1+Math.random()*0.1); jm.alpha=0.6; jar.material=jm; }
+  // ── THE BOOKCASE (back wall) ────────────────────────────────────────────────
+  // What stood here was a 3m slab of wood with four boards poking out of it, four
+  // identical translucent cones per shelf at dead-even spacing, no books at all,
+  // and the photographs hovering in mid air behind the shelf edge. It read as a
+  // pattern rather than furniture. This is a real case: carcass with sides, plinth
+  // and cornice, five compartments, volumes with painted spines that lean and
+  // leave gaps, specimen jars of different sizes, and the photographs standing on
+  // a shelf of their own.
+  const bsX = 4, bsHalfW = 1.5, bsBH = 3.24;
+  const bsBackZ = -5.96, bsDepth = 0.34;
+  const bsMidZ = bsBackZ + bsDepth/2, bsFrontZ = bsBackZ + bsDepth;
+  const bsRoot = new BABYLON.TransformNode('lr_bsRoot', scene);
+  const bsTrimM = pbr('lr_bsTrimM', TEX.darkwood_d, TEX.darkwood_n, 2, 2, new BABYLON.Color3(0.23,0.155,0.09));
+  const bsDarkM = mat('lr_bsDarkM'); bsDarkM.diffuseColor = new BABYLON.Color3(0.045,0.034,0.026);
+  const bsBox=(n,w,h,d,x,y,z,m)=>{const b=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);b.position.set(x,y,z);b.material=m;b.isPickable=false;b.parent=bsRoot;return b;};
+
+  const bsBack = bsBox('lr_bsBack', bsHalfW*2, bsBH, 0.03, bsX, bsBH/2, bsBackZ, bsDarkM);
+  bsBack.isPickable = true;                                   // the case answers clicks
+  bsBox('lr_bsSideL', 0.05, bsBH, bsDepth, bsX-bsHalfW, bsBH/2, bsMidZ, bsTrimM);
+  bsBox('lr_bsSideR', 0.05, bsBH, bsDepth, bsX+bsHalfW, bsBH/2, bsMidZ, bsTrimM);
+  bsBox('lr_bsPlinth', bsHalfW*2+0.10, 0.14, bsDepth+0.06, bsX, 0.07, bsMidZ, bsTrimM);
+  bsBox('lr_bsCornice', bsHalfW*2+0.10, 0.06, bsDepth+0.06, bsX, bsBH-0.05, bsMidZ, bsTrimM);
+  bsBox('lr_bsCrown', bsHalfW*2+0.14, 0.04, bsDepth+0.10, bsX, bsBH, bsMidZ, bsTrimM);
+
+  // five compartments; the boards are 4cm thick and the top one closes the case
+  const bsShelfY = [0.16,0.76,1.36,1.96,2.56];
+  bsShelfY.forEach((sy,i)=>{
+    // the boards stay unpickable: a click on the case reaches the back panel and
+    // opens the bookshelf, instead of hitting a board that answers nothing
+    bsBox('lr_bs'+i, bsHalfW*2-0.10, 0.04, bsDepth-0.02, bsX, sy-0.02, bsMidZ-0.005, bsTrimM);
+    bsBox('lr_bsLip'+i, bsHalfW*2-0.10, 0.025, 0.012, bsX, sy-0.045, bsFrontZ-0.006, bsDarkM);
+  });
+  bsBox('lr_bsTop', bsHalfW*2-0.10, 0.035, bsDepth-0.02, bsX, 3.145, bsMidZ-0.005, bsTrimM);
+
+  // ── the books ──────────────────────────────────────────────────────────────
+  // One painted spine per colourway: leather, gilt rules at head and tail, a title
+  // panel that reads as lettering at any distance, and enough wear that no two
+  // look stamped from the same die.
+  function lrSpineTex(i, base){
+    const t = new BABYLON.DynamicTexture('lr_spineTex'+i, {width:64, height:256}, scene, false);
+    const c = t.getContext();
+    c.fillStyle = base; c.fillRect(0,0,64,256);
+    const g = c.createLinearGradient(0,0,64,0);
+    g.addColorStop(0.00,'rgba(0,0,0,0.62)'); g.addColorStop(0.16,'rgba(0,0,0,0.05)');
+    g.addColorStop(0.42,'rgba(255,246,226,0.11)'); g.addColorStop(0.70,'rgba(0,0,0,0.12)');
+    g.addColorStop(1.00,'rgba(0,0,0,0.66)');
+    c.fillStyle = g; c.fillRect(0,0,64,256);
+    for(let k=0;k<44;k++){
+      c.fillStyle = 'rgba(0,0,0,'+(0.03+Math.random()*0.08)+')';
+      c.fillRect(Math.random()*64, Math.random()*256, 2+Math.random()*12, 1+Math.random()*3);
+    }
+    c.fillStyle = '#b08a45';
+    [22,30,226,234].forEach(y => c.fillRect(7, y, 50, 2));
+    c.fillStyle = 'rgba(176,138,69,0.82)'; c.fillRect(13, 70, 38, 48);
+    c.fillStyle = 'rgba(36,23,9,0.92)';
+    for(let k=0;k<3;k++) c.fillRect(17, 80+k*13, 22+Math.random()*12, 3);
+    c.fillStyle = 'rgba(176,138,69,0.68)';
+    c.beginPath(); c.arc(32,152,7,0,Math.PI*2); c.fill();
+    c.fillStyle = 'rgba(18,12,5,0.6)';
+    c.beginPath(); c.arc(32,152,3.2,0,Math.PI*2); c.fill();
+    t.update();
+    return t;
   }
+  const bsPalette = ['#4a1d18','#2a1c14','#1f3326','#3a2617','#5a4520','#17161a','#33202c','#2e3320'];
+  const bsSpineM = bsPalette.map((col,i) => {
+    const m = mat('lr_bsSpineM'+i);
+    m.diffuseTexture = lrSpineTex(i, col);
+    m.emissiveColor = new BABYLON.Color3(0.050,0.043,0.038);
+    m.specularColor = new BABYLON.Color3(0.10,0.09,0.07); m.specularPower = 24;
+    return m;
+  });
+
+  const bsBooks = [];
+  function bsAddBook(sy, x, th, h, dp, lean, variant){
+    const n = bsBooks.length;
+    const pivot = new BABYLON.TransformNode('lr_bsPiv'+n, scene);
+    pivot.parent = bsRoot;
+    pivot.position.set(x, sy, bsBackZ+0.05+dp/2);
+    pivot.rotation.z = lean;                                  // a lean tips it on its foot
+    const b = BABYLON.MeshBuilder.CreateBox('lr_bsBook'+n, {width:th, height:h, depth:dp}, scene);
+    b.parent = pivot; b.position.y = h/2; b.material = bsSpineM[variant]; b.isPickable = false;
+    bsBooks.push(b);
+  }
+  const bsXMin = bsX-bsHalfW+0.055, bsXMax = bsX+bsHalfW-0.055;
+  function bsFillShelf(sy, blocked){
+    let x = bsXMin, guard = 0;
+    while(x < bsXMax-0.05){
+      if(++guard > 400) break;                                  // never spin on a bay edge
+      const hit = blocked.find(([a,b]) => x >= a-0.02 && x <= b);
+      if(hit){ x = hit[1]+0.025; continue; }
+      if(Math.random() < 0.10){ x += 0.05+Math.random()*0.10; continue; }   // a gap where a book is out
+      const th = 0.045+Math.random()*0.05;
+      if(x+th > bsXMax) break;
+      const h  = 0.26+Math.random()*0.19;
+      const dp = 0.15+Math.random()*0.06;
+      const lean = Math.random()<0.18 ? (Math.random()<0.5?-1:1)*(0.05+Math.random()*0.10) : 0;
+      bsAddBook(sy, x+th/2, th, h, dp, lean, Math.floor(Math.random()*bsSpineM.length));
+      x += th + 0.004;
+    }
+  }
+
+  // ── the specimen jars ──────────────────────────────────────────────────────
+  // Uneven sizes, uneven spacing, a brass lid and something suspended inside, so
+  // they read as things kept rather than a row of identical cones.
+  const bsGlassM = mat('lr_jarGlassM'); bsGlassM.diffuseColor = new BABYLON.Color3(0.22,0.26,0.22);
+  bsGlassM.alpha = 0.40; bsGlassM.specularColor = new BABYLON.Color3(0.55,0.55,0.55); bsGlassM.specularPower = 64;
+  const bsSpecM = [0,1,2].map(i => { const m = mat('lr_jarSpecM'+i);
+    m.diffuseColor = new BABYLON.Color3([0.30,0.16,0.20][i],[0.13,0.20,0.12][i],[0.09,0.10,0.16][i]);
+    m.specularColor = new BABYLON.Color3(0.18,0.18,0.18); return m; });
+  const bsJars = [
+    [2.82,0,0.17,0.30],[3.36,0,0.13,0.23],[4.62,0,0.19,0.34],[5.14,0,0.12,0.19],
+    [3.04,1,0.15,0.26],[4.26,1,0.20,0.31],[5.10,1,0.13,0.22]
+  ];
+  bsJars.forEach(([jx,si,d,h],n)=>{
+    const sy = bsShelfY[si], jz = bsBackZ+0.11+d/2;
+    const jar = BABYLON.MeshBuilder.CreateCylinder('lr_jar'+n, {diameterTop:d*0.94, diameterBottom:d, height:h, tessellation:14}, scene);
+    jar.position.set(jx, sy+h/2, jz); jar.material = bsGlassM; jar.isPickable = false; jar.parent = bsRoot;
+    const spec = BABYLON.MeshBuilder.CreateSphere('lr_jarSpec'+n, {diameter:d*0.60, segments:8}, scene);
+    spec.position.set(jx, sy+h*0.30, jz); spec.scaling.y = 1.7; spec.material = bsSpecM[n%3]; spec.isPickable = false; spec.parent = bsRoot;
+    const lid = BABYLON.MeshBuilder.CreateCylinder('lr_jarLid'+n, {diameter:d*1.06, height:0.022, tessellation:14}, scene);
+    lid.position.set(jx, sy+h+0.011, jz); lid.material = brassM; lid.isPickable = false; lid.parent = bsRoot;
+  });
+
+  // books, shelf by shelf: jars keep their own bays, the photographs keep theirs
+  const bsBlocked = [[],[],[],[],[]];
+  bsJars.forEach(([jx,si,d]) => bsBlocked[si].push([jx-d*0.75, jx+d*0.75]));
+  bsBlocked[3].push([2.72, 5.28]);                            // the photograph shelf
+  bsShelfY.forEach((sy,si) => bsFillShelf(sy, bsBlocked[si]));
 
   // Chandelier with dried herbs
   const chanY=H-0.5;
@@ -244,14 +366,20 @@ function buildLivingRoom(){
   const phFrameM = mat('lr_phFrameM'); phFrameM.diffuseColor = new BABYLON.Color3(0.20,0.16,0.10);
   const phImageM = mat('lr_phImageM'); phImageM.diffuseColor = new BABYLON.Color3(0.31,0.28,0.23);
   const phEmptyM = mat('lr_phEmptyM'); phEmptyM.diffuseColor = new BABYLON.Color3(0.09,0.08,0.07);
+  // They stand on the fourth shelf now, leaning back against the case, instead of
+  // hanging in the air behind the shelf edge.
   for (let i = 0; i < 9; i++) {
     const px = 2.86 + i * 0.285;
+    const hold = new BABYLON.TransformNode('lr_photoHold' + i, scene);
+    hold.parent = bsRoot;
+    hold.position.set(px, 2.10, -5.90);
+    hold.rotation.x = -0.12;                                   // tipped back on its foot
+    hold.rotation.z = (i % 3 - 1) * 0.022;                     // and never quite straight
     const fr = BABYLON.MeshBuilder.CreateBox('lr_photo' + i, {width:0.20, height:0.26, depth:0.02}, scene);
-    fr.position.set(px, 2.23, -5.78);
-    fr.material = (i >= 6) ? phEmptyM : phFrameM;
+    fr.parent = hold; fr.material = (i >= 6) ? phEmptyM : phFrameM;
     if (i < 6) {
       const im = BABYLON.MeshBuilder.CreatePlane('lr_photoImg' + i, {width:0.15, height:0.20}, scene);
-      im.position.set(px, 2.23, -5.765); im.material = phImageM;
+      im.parent = hold; im.position.z = 0.012; im.material = phImageM;
       interactables.set('lr_photoImg' + i, 'photographs');
     }
     interactables.set('lr_photo' + i, 'photographs');
