@@ -325,10 +325,68 @@ function buildLivingRoom(){
     const fl=BABYLON.MeshBuilder.CreateSphere('lr_cf'+h,{diameter:0.05,segments:6},scene); fl.position.set(hx,chanY+0.05,hz); fl.scaling.y=1.6; fl.material=emitM('lr_cfm'+h,1,0.62,0.12,1.0);
   }
 
-  // Raven on windowsill
+  // ── the raven, caged ───────────────────────────────────────────────────────
+  // He used to sit loose on the windowsill, hovering a hand's width off it. He
+  // hangs in a domed iron cage now, off the beam, and the cage door is not shut.
+  const cageX = 1.05, cageZ = -5.20, cageR = 0.30;
+  const ironM = mat('lr_ironM');
+  ironM.diffuseColor = new BABYLON.Color3(0.055,0.052,0.048);
+  ironM.specularColor = new BABYLON.Color3(0.34,0.32,0.29); ironM.specularPower = 46;
+  const cageBaseY = 1.10, cageTopY = 2.20;
+
+  cyl('lr_cageChain', 0.026, 1.86, cageX, 3.28, cageZ, ironM);       // up into the beam
+  const hook = BABYLON.MeshBuilder.CreateTorus('lr_cageHook', {diameter:0.10, thickness:0.022, tessellation:18}, scene);
+  hook.position.set(cageX, 4.19, cageZ); hook.material = ironM; hook.isPickable = false;
+
+  const cageBase = cyl('lr_cageBase', 0.66, 0.07, cageX, cageBaseY, cageZ, ironM);
+  cageBase.isPickable = true;
+  const cageRim = BABYLON.MeshBuilder.CreateTorus('lr_cageRim', {diameter:0.62, thickness:0.028, tessellation:28}, scene);
+  cageRim.position.set(cageX, cageBaseY+0.05, cageZ); cageRim.material = ironM; cageRim.isPickable = false;
+
+  const NBARS = 14;
+  for(let i=0;i<NBARS;i++){
+    const a = i/NBARS*Math.PI*2;
+    const bx = cageX+Math.cos(a)*cageR, bz = cageZ+Math.sin(a)*cageR;
+    cyl('lr_cageBar'+i, 0.016, cageTopY-cageBaseY-0.02, bx, (cageBaseY+cageTopY)/2, bz, ironM);
+  }
+  [1.16, 1.68, 2.19].forEach((ry,k)=>{
+    const ring = BABYLON.MeshBuilder.CreateTorus('lr_cageRing'+k, {diameter:0.60, thickness:k===2?0.030:0.020, tessellation:28}, scene);
+    ring.position.set(cageX, ry, cageZ); ring.material = ironM; ring.isPickable = false;
+  });
+
+  // domed crown, bent from eight bars rather than a solid lid
+  for(let i=0;i<8;i++){
+    const a = i/8*Math.PI*2, pts = [];
+    for(let s=0;s<=7;s++){
+      const t = s/7, rr = cageR*Math.cos(t*Math.PI/2)*0.97, yy = cageTopY+Math.sin(t*Math.PI/2)*0.30;
+      pts.push(new BABYLON.Vector3(cageX+Math.cos(a)*rr, yy, cageZ+Math.sin(a)*rr));
+    }
+    const dome = BABYLON.MeshBuilder.CreateTube('lr_cageDome'+i, {path:pts, radius:0.011, tessellation:6, cap:BABYLON.Mesh.NO_CAP}, scene);
+    dome.material = ironM; dome.isPickable = false;
+  }
+  const cageCap = cyl('lr_cageCap', 0.09, 0.05, cageX, cageTopY+0.32, cageZ, ironM);
+  cageCap.isPickable = true;
+  const cageTopRing = BABYLON.MeshBuilder.CreateTorus('lr_cageTopRing', {diameter:0.07, thickness:0.016, tessellation:16}, scene);
+  cageTopRing.position.set(cageX, cageTopY+0.37, cageZ); cageTopRing.material = ironM; cageTopRing.isPickable = false;
+
+  // perch, seed cup, and a door that is standing open on its hinge
+  const perch = cyl('lr_cagePerch', 0.042, 0.44, cageX, 1.52, cageZ, woodM); perch.rotation.z = Math.PI/2;
+  cyl('lr_cageCup', 0.075, 0.05, cageX-0.16, 1.16, cageZ-0.12, brassM);
+  cyl('lr_cageCup2', 0.065, 0.045, cageX+0.17, 1.16, cageZ-0.10, brassM);
+  const doorZ = cageZ+cageR-0.012;
+  box('lr_cageDoorTop', 0.20, 0.018, 0.02, cageX, 1.72, doorZ, ironM);
+  box('lr_cageDoorBot', 0.20, 0.018, 0.02, cageX, 1.22, doorZ, ironM);
+  box('lr_cageDoorL', 0.018, 0.52, 0.02, cageX-0.09, 1.47, doorZ, ironM);
+  box('lr_cageDoorR', 0.018, 0.52, 0.02, cageX+0.09, 1.47, doorZ, ironM);
+  for(let i=0;i<3;i++) box('lr_cageDoorBar'+i, 0.013, 0.50, 0.016, cageX-0.05+i*0.05, 1.47, doorZ+0.004, ironM);
+  const latch = ball('lr_cageLatch', 0.05, cageX+0.10, 1.30, doorZ+0.02, brassM);
+  cyl('lr_cageLatchChain', 0.010, 0.16, cageX+0.115, 1.22, doorZ+0.03, brassM);
+
   const ravenM=mat('lr_ravenM'); ravenM.diffuseColor=new BABYLON.Color3(0.02,0.02,0.03);
-  const ravenBody=BABYLON.MeshBuilder.CreateSphere('lr_raven',{diameter:0.25,segments:8},scene); ravenBody.position.set(1.2,1.0,-D/2+0.3); ravenBody.scaling.set(1.3,0.8,1); ravenBody.material=ravenM;
-  const ravenHead=BABYLON.MeshBuilder.CreateSphere('lr_ravenHead',{diameter:0.1,segments:6},scene); ravenHead.position.set(1.35,1.12,-D/2+0.3); ravenHead.material=ravenM;
+  const ravenBody=BABYLON.MeshBuilder.CreateSphere('lr_raven',{diameter:0.25,segments:8},scene); ravenBody.position.set(cageX,1.62,cageZ); ravenBody.scaling.set(1.3,0.8,1); ravenBody.material=ravenM;
+  const ravenHead=BABYLON.MeshBuilder.CreateSphere('lr_ravenHead',{diameter:0.1,segments:6},scene); ravenHead.position.set(cageX+0.13,1.72,cageZ+0.01); ravenHead.material=ravenM;
+  const ravenBeak=BABYLON.MeshBuilder.CreateCylinder('lr_ravenBeak',{diameterTop:0.005,diameterBottom:0.035,height:0.09,tessellation:6},scene);
+  ravenBeak.position.set(cageX+0.20,1.71,cageZ+0.01); ravenBeak.rotation.z=-Math.PI/2; ravenBeak.material=ravenM; ravenBeak.isPickable=false;
 
   // Lights
   const moonLight=new BABYLON.PointLight('lr_moonL',new BABYLON.Vector3(0,3,-D/2+1),scene);
@@ -355,6 +413,8 @@ function buildLivingRoom(){
 
   interactables.set('lr_crystalBall','crystalball');
   interactables.set('lr_raven','raven'); interactables.set('lr_ravenHead','raven');
+  // the cage answers clicks too, so the whole hanging thing is one object
+  interactables.set('lr_cageBase','raven'); interactables.set('lr_cageCap','raven');
   interactables.set('lr_table','tea');
   interactables.set('lr_bsBack','bookshelf');
   interactables.set('lr_embers','fireplace'); interactables.set('lr_firebox','fireplace'); interactables.set('lr_mantel','fireplace');
