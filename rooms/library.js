@@ -24,7 +24,7 @@ function buildLibrary(){
   makeWeb('el_lib_web2',7.5,4.35,-6.5,0,1.05);
   makeDust('el_lib_dust',4.8,2.7,-6.0);
   makeSheet('el_lib_sheet',-6.5,5.8,0.7,true);
-  makeDollhouse('el_lib_doll',6.6,5.2,-2.5);
+  makeDollhouse('el_lib_doll',6.30,6.42,Math.PI);   // big, open-fronted, facing into the room
   [-6,-3,0,3,6].forEach(bx=>{ const b=BABYLON.MeshBuilder.CreateBox('lib_beam'+bx,{width:0.3,height:0.28,depth:D},scene); b.position.set(bx,H-0.16,0); const bm=mat('lib_bm'+bx); bm.diffuseColor=new BABYLON.Color3(0.16,0.08,0.04); b.material=bm; });
 
   // ── Renovated Display Cases with Skulls (believable framed open glass cases) ──

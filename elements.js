@@ -24,7 +24,7 @@ Object.assign(ITEMS,{
   gramophone: { name:'The Gramophone',     icon:'📻', collectible:false, desc:'The horn is warm. The crank turns one way only. There is no record on it, and nothing is playing, and yet the room is quieter when you are next to it.' },
   rockingchair:{ name:'The Rocking Chair', icon:'🪑', collectible:false, desc:'It rocks when the house is empty. You have never seen it start. You have never seen it stop. The seat is not dusty.' },
   looseboard: { name:'Loose Floorboard',   icon:'🪵', collectible:false, desc:'Under the board: a folded note. A child has drawn the house in careful pencil. Every window is a little square of yellow. One window has been crossed out so hard the paper tore.' },
-  dollhouse:  { name:'The Dollhouse',     icon:'🏠', collectible:false, desc:'A perfect miniature of the house, down to the stairs. In the tiny library, a shelf is built at the wrong angle on purpose. You count the windows against the real thing. It has one more than it should.' },
+  dollhouse:  { name:'The Dollhouse',     icon:'🏠', collectible:false, desc:'Tall as a wardrobe and both doors stand open, the way they were left. A perfect miniature of the house, down to the stairs. In the tiny library, a shelf is built at the wrong angle on purpose. You count the windows against the real thing. It has one more than it should.' },
   workbench:{ name:'Kitchen Workbench',  icon:'\ud83e\uded0', collectible:false, desc:'Flour worked into the grain of the wood, and older stains beneath it. Whoever kneads here rolls their sleeves down, not up. The rolling pin is worn thin in the middle, as if it is used for something narrower than dough.' },
   stonesink:{ name:'Stone Wash-Trough',  icon:'\ud83e\udeb3', collectible:false, desc:'A stone trough scrubbed pale grey. The jug beside it is full, though the well has been dry for a hundred years. The trough drains somewhere, and the pipe it drains into connects to nothing you could find on any plan of this house.' },
   preptable:{ name:"Butcher's Table", icon:'\u{1F52A}', collectible:false, desc:'Everything on this table is laid out in the order it gets used: block, knives, mortar, bowl. The block is scored deeper at one end than the other, and the cleavers stand where a hand would reach without looking. Whoever works here stands in the same place every time.' },
@@ -498,23 +498,203 @@ function makeLooseBoard(name,x,z,rotY){
 }
 
 // ── 21. the dollhouse ───────────────────────────────────────────────────────
+// A cabinet dollhouse the size of real furniture: stepped plinth, carcass, both
+// doors swung wide, three storeys inside, and the same pitched roof, gables and
+// chimney as the house it is a copy of. Six windows on the two door leaves where
+// the house has five on its front, which is what the card is counting.
 function makeDollhouse(name,x,z,rotY){
   const node=new BABYLON.TransformNode(name,scene); node.position.set(x,0,z); node.rotation.y=rotY;
-  const wM=_m(name+'_m',0.19,0.12,0.09);
-  const g1=BABYLON.MeshBuilder.CreateBox(name+'_g1',{width:0.52,height:0.24,depth:0.40},scene);
-  g1.parent=node; g1.position.y=0.12; g1.material=wM;
-  const g2=BABYLON.MeshBuilder.CreateBox(name+'_g2',{width:0.44,height:0.20,depth:0.34},scene);
-  g2.parent=node; g2.position.y=0.34; g2.material=wM;
-  for(const s of [-1,1]){ const roof=BABYLON.MeshBuilder.CreateBox(name+'_r'+(s<0?'L':'R'),{width:0.30,height:0.02,depth:0.38},scene);
-    roof.parent=node; roof.position.set(s*0.115,0.50,0); roof.rotation.z=s*0.62; roof.material=wM; }
-  const winM=mat(name+'_wm'); winM.diffuseColor=new BABYLON.Color3(0.4,0.3,0.1); winM.emissiveColor=new BABYLON.Color3(0.85,0.65,0.25); winM.backFaceCulling=false;
-  let wi=0;
-  for(const wy of [0.13,0.35]){ for(const wx of [-0.13,0.13]){ const win=BABYLON.MeshBuilder.CreatePlane(name+'_w'+wi,{width:0.05,height:0.06},scene);
-    win.parent=node; win.position.set(wx,wy,0.201); win.material=winM; wi++; } }
-  const darkW=BABYLON.MeshBuilder.CreatePlane(name+'_wdark',{width:0.05,height:0.06},scene);
-  darkW.parent=node; darkW.position.set(0.13,0.35,0.201);
-  const dwM=mat(name+'_dwm'); dwM.diffuseColor=new BABYLON.Color3(0.02,0.02,0.02); dwM.backFaceCulling=false; darkW.material=dwM;
-  interactables.set(name+'_g1','dollhouse'); interactables.set(name+'_g2','dollhouse');
+  const W=1.16,D=0.56,HW=W/2,HD=D/2,T=0.04;
+  const Y0=0.12,Y1=0.55,Y2=0.97,Y3=1.42,PK=1.78;      // plinth top, three floors, eaves, ridge
+  const carcM=pbr(name+'_cM',TEX.darkwood_d,TEX.darkwood_n,2,2,new BABYLON.Color3(0.42,0.28,0.16));
+  const floM =pbr(name+'_fM',TEX.wood_d,   TEX.wood_n,   2,2,new BABYLON.Color3(0.36,0.26,0.16));
+  const roofM=_m(name+'_rM',0.11,0.095,0.10); roofM.emissiveColor=new BABYLON.Color3(0.035,0.032,0.038);
+  const paintM=_m(name+'_pM',0.19,0.22,0.19);          // dull green joinery
+  const inM=pbr(name+'_iM',TEX.plaster_d,TEX.plaster_n,3,3,new BABYLON.Color3(0.46,0.37,0.27));  // interior plaster
+  const darkM=_m(name+'_dM',0.03,0.028,0.03);
+  const brassM=_m(name+'_bM',0.55,0.42,0.16); brassM.specularColor=new BABYLON.Color3(0.85,0.72,0.35);
+  const clothM=_m(name+'_clM',0.30,0.11,0.11);
+  const rugM=_m(name+'_rgM',0.26,0.13,0.12); rugM.backFaceCulling=false;
+  const glowM=mat(name+'_gM'); glowM.diffuseColor=new BABYLON.Color3(0.55,0.38,0.12);
+  glowM.emissiveColor=new BABYLON.Color3(0.95,0.72,0.34); glowM.backFaceCulling=false;
+  const hot=[];                                        // the parts a click can land on
+
+  const bx=(n,w,h,d,px,py,pz,m,p)=>{ const b=BABYLON.MeshBuilder.CreateBox(name+'_'+n,{width:w,height:h,depth:d},scene);
+    b.parent=p||node; b.position.set(px,py,pz); b.material=m; b.isPickable=false; return b; };
+  const flat=(n,w,d,px,py,pz,m,p)=>{ const b=BABYLON.MeshBuilder.CreatePlane(name+'_'+n,{width:w,height:d},scene);
+    b.parent=p||node; b.position.set(px,py,pz); b.rotation.x=-Math.PI/2; b.material=m; b.isPickable=false; return b; };
+  const pl=(n,w,h,px,py,pz,m,p)=>{ const b=BABYLON.MeshBuilder.CreatePlane(name+'_'+n,{width:w,height:h},scene);
+    b.parent=p||node; b.position.set(px,py,pz); b.material=m; b.isPickable=false; return b; };
+  const cyl=(n,db,dt,h,px,py,pz,m,p)=>{ const b=BABYLON.MeshBuilder.CreateCylinder(name+'_'+n,{diameterBottom:db,diameterTop:dt,height:h,tessellation:10},scene);
+    b.parent=p||node; b.position.set(px,py,pz); b.material=m; b.isPickable=false; return b; };
+
+  // ── plinth and carcass ──────────────────────────────────────────────────
+  hot.push(bx('base',W+0.10,0.10,D+0.06,0,0.05,0,carcM));
+  hot.push(bx('baseLip',W+0.14,0.022,D+0.10,0,0.111,0,carcM));
+  hot.push(bx('back',W,Y3-Y0,T,0,(Y0+Y3)/2,-HD+T/2,inM));
+  hot.push(bx('sideL',T,Y3-Y0,D,-HW+T/2,(Y0+Y3)/2,0,carcM));
+  hot.push(bx('sideR',T,Y3-Y0,D, HW-T/2,(Y0+Y3)/2,0,carcM));
+  hot.push(bx('ceil',W,T,D,0,Y3-T/2,0,carcM));
+  // floors: the ground floor is whole, the first floor is cut round the stairwell
+  hot.push(bx('flo0',W-2*T,0.035,D-T,0,Y0+0.0175,T/2,floM));
+  hot.push(bx('flo1L',0.39,0.035,D-T,-0.345,Y1-0.0175,T/2,floM));
+  hot.push(bx('flo1R',0.39,0.035,D-T, 0.345,Y1-0.0175,T/2,floM));
+  hot.push(bx('flo1H',0.30,0.035,0.26,0,Y1-0.0175,0.15,floM));
+  hot.push(bx('flo2',W-2*T,0.035,D-T,0,Y2-0.0175,T/2,floM));
+  // partitions: a hall between two rooms below, a landing between two rooms above
+  hot.push(bx('hallL',T,Y1-Y0,D-T,-0.15,(Y0+Y1)/2,T/2,inM));
+  hot.push(bx('hallR',T,Y1-Y0,D-T, 0.15,(Y0+Y1)/2,T/2,inM));
+  hot.push(bx('landL',T,Y2-Y1,D-T,-0.20,(Y1+Y2)/2,T/2,inM));
+  hot.push(bx('landR',T,Y2-Y1,D-T, 0.20,(Y1+Y2)/2,T/2,inM));
+
+  // ── the two door leaves, standing open ──────────────────────────────────
+  // Each leaf carries three windows and three raised panels, so the facade is
+  // readable from the side of the room while the inside stays open.
+  for(const side of [-1,1]){
+    const h=new BABYLON.TransformNode(name+'_hinge'+(side<0?'L':'R'),scene);
+    h.parent=node; h.position.set(side*HW,Y0,HD); h.rotation.y=side*1.92;
+    const leaf=bx('g'+(side<0?'1':'2'),HW,Y3-Y0,0.035,-side*HW/2,(Y3-Y0)/2,0,carcM,h);
+    leaf.isPickable=true; hot.push(leaf);
+    const lx=-side*HW/2;                               // centre of this leaf, in hinge space
+    const rows=[(Y0+Y1)/2-Y0,(Y1+Y2)/2-Y0,(Y2+Y3)/2-Y0];   // three storeys up the leaf
+    rows.forEach((ry,ri)=>{
+      // window, on the outward face
+      const w=0.15,hh=0.17;
+      bx('wfT'+ri,0.19,0.014,0.012,lx,ry+hh/2+0.008,0.020,paintM,h);
+      bx('wfB'+ri,0.19,0.014,0.012,lx,ry-hh/2-0.008,0.020,paintM,h);
+      bx('wfL'+ri,0.014,hh+0.016,0.012,lx-w/2-0.008,ry,0.020,paintM,h);
+      bx('wfR'+ri,0.014,hh+0.016,0.012,lx+w/2+0.008,ry,0.020,paintM,h);
+      pl('wp'+ri,w,hh,lx,ry,0.019,glowM,h);
+      bx('wmV'+ri,0.010,hh,0.010,lx,ry,0.022,paintM,h);
+      bx('wmH'+ri,w,0.010,0.010,lx,ry,0.022,paintM,h);
+      bx('ws'+ri,0.20,0.014,0.026,lx,ry-hh/2-0.020,0.024,paintM,h);   // sill
+      // raised panel on the inward face
+      const px=lx,pz=-0.019;
+      bx('pnu'+ri,0.20,0.010,0.008,px,ry+0.115,pz,paintM,h);
+      bx('pnd'+ri,0.20,0.010,0.008,px,ry-0.115,pz,paintM,h);
+      bx('pnl'+ri,0.010,0.24,0.008,px-0.095,ry,pz,paintM,h);
+      bx('pnr'+ri,0.010,0.24,0.008,px+0.095,ry,pz,paintM,h);
+    });
+    const knob=cyl('knob',0.016,0.016,0.022,side*-0.03,0.70,0.032,brassM,h);
+    knob.rotation.x=Math.PI/2;
+    cyl('hingeA',0.020,0.020,0.09,0,(Y3-Y0)-0.06,0.018,brassM,h);
+    cyl('hingeB',0.020,0.020,0.09,0,0.10,0.018,brassM,h);
+  }
+
+  // ── roof: two slopes, a ridge, two gables, chimney with pots ────────────
+  const ra=Math.atan2(PK-Y3,HD), slope=Math.sqrt((PK-Y3)*(PK-Y3)+HD*HD)+0.03;
+  const rf=bx('roofF',W+0.06,0.035,slope,0,(Y3+PK)/2,HD/2,roofM); rf.rotation.x=ra; hot.push(rf);
+  const rb=bx('roofB',W+0.06,0.035,slope,0,(Y3+PK)/2,-HD/2,roofM); rb.rotation.x=-ra; hot.push(rb);
+  hot.push(bx('ridge',W+0.10,0.05,0.075,0,PK+0.012,0,roofM));
+  for(const sx of [-1,1]){
+    const g=new BABYLON.Mesh(name+'_gable'+(sx<0?'L':'R'),scene); g.parent=node;
+    const P=[sx*HW,Y3,-HD, sx*HW,Y3,HD, sx*HW,PK,0], I=[0,1,2], N=[];
+    BABYLON.VertexData.ComputeNormals(P,I,N);
+    const vd=new BABYLON.VertexData(); vd.positions=P; vd.indices=I; vd.normals=N; vd.applyToMesh(g);
+    const gm=carcM.clone(name+'_gm'+(sx<0?'L':'R')); gm.backFaceCulling=false; g.material=gm;
+    g.isPickable=false; hot.push(g);
+  }
+  hot.push(bx('chim',0.13,0.52,0.13,0.34,1.70,-0.10,carcM));
+  hot.push(bx('chimCap',0.19,0.03,0.19,0.34,1.965,-0.10,roofM));
+  cyl('chimPot1',0.055,0.048,0.10,0.30,2.03,-0.10,darkM);
+  cyl('chimPot2',0.055,0.048,0.10,0.38,2.03,-0.10,darkM);
+
+  // ── ground floor: hall, stairs, living room, kitchen ────────────────────
+  const NST=10, rise=(Y1-Y0)/NST, run=0.05;
+  for(let s=0;s<NST;s++){
+    bx('st'+s,0.26,0.014,run,0,Y0+(s+1)*rise,0.26-s*run,floM);
+    bx('rs'+s,0.26,rise,0.010,0,Y0+s*rise+rise/2,0.26-s*run-run/2,inM);
+  }
+  bx('banister',0.012,0.055,0.66,-0.128,0.557,0.035,carcM).rotation.x=0.71;
+  flat('hallRug',0.20,0.10,0,Y0+0.038,0.17,rugM);
+
+  // living room, left
+  bx('fireSur',0.22,0.17,0.045,-0.35,Y0+0.085,-HD+T+0.023,carcM);
+  bx('fireBox',0.13,0.10,0.02,-0.35,Y0+0.055,-HD+T+0.048,darkM);
+  pl('fireGlow',0.11,0.08,-0.35,Y0+0.055,-HD+T+0.058,glowM);
+  flat('hearth',0.22,0.10,-0.35,Y0+0.035,-HD+T+0.11,darkM);
+  bx('sofaSeat',0.11,0.05,0.10,-0.45,Y0+0.055,0.05,clothM);
+  bx('sofaBack',0.11,0.09,0.02,-0.45,Y0+0.115,0.005,clothM);
+  bx('sofaArmL',0.02,0.06,0.10,-0.505,Y0+0.085,0.05,clothM);
+  bx('sofaArmR',0.02,0.06,0.10,-0.395,Y0+0.085,0.05,clothM);
+  cyl('tabLeg',0.012,0.012,0.09,-0.28,Y0+0.045,0.11,carcM);
+  cyl('tabTop',0.10,0.10,0.012,-0.28,Y0+0.096,0.11,floM);
+  cyl('tabCand',0.012,0.012,0.05,-0.28,Y0+0.127,0.11,darkM);
+  cyl('tabFlame',0.012,0.004,0.016,-0.28,Y0+0.158,0.11,glowM);
+  flat('livRug',0.26,0.16,-0.35,Y0+0.038,-0.02,rugM);
+
+  // kitchen, right
+  bx('range',0.18,0.15,0.07,0.35,Y0+0.075,-HD+T+0.035,darkM);
+  bx('rangeTop',0.19,0.014,0.08,0.35,Y0+0.157,-HD+T+0.035,brassM);
+  pl('rangeFire',0.05,0.04,0.35,Y0+0.075,-HD+T+0.072,glowM);
+  bx('ktabTop',0.19,0.012,0.11,0.35,Y0+0.105,0.05,floM);
+  for(const lx of [-0.075,0.075]) for(const lz of [-0.038,0.038]) bx('ktabLeg'+lx+'_'+lz,0.012,0.10,0.012,0.35+lx,Y0+0.05,0.05+lz,carcM);
+  cyl('stool1',0.045,0.045,0.012,0.44,Y0+0.05,0.16,floM);
+  cyl('stool1L',0.014,0.014,0.05,0.44,Y0+0.025,0.16,carcM);
+  cyl('stool2',0.045,0.045,0.012,0.26,Y0+0.05,0.17,floM);
+  cyl('stool2L',0.014,0.014,0.05,0.26,Y0+0.025,0.17,carcM);
+  bx('kshelf',0.26,0.012,0.07,0.35,Y0+0.24,-HD+T+0.04,floM);
+  for(let j=0;j<3;j++) cyl('jar'+j,0.028,0.024,0.05,0.27+j*0.08,Y0+0.27,-HD+T+0.04,glowM);
+
+  // ── first floor: landing, the tiny library, the tiny bathroom ───────────
+  flat('landRug',0.22,0.12,0,Y1+0.038,0.10,rugM);
+  // chandelier over the landing
+  cyl('chChain',0.006,0.006,0.09,0,Y2-0.045,0.08,brassM);
+  cyl('chBody',0.05,0.02,0.04,0,Y2-0.105,0.08,brassM);
+  for(let k=0;k<4;k++){ const a=k/4*Math.PI*2;
+    cyl('chArm'+k,0.008,0.008,0.05,Math.cos(a)*0.055,Y2-0.085,0.08+Math.sin(a)*0.055,brassM);
+    cyl('chFlame'+k,0.010,0.004,0.018,Math.cos(a)*0.055,Y2-0.055,0.08+Math.sin(a)*0.055,glowM); }
+
+  // the tiny library, left bay, with the shelf that is built at the wrong angle
+  bx('bcBack',0.26,0.27,0.012,-0.375,Y1+0.135,-HD+T+0.006,carcM);
+  bx('bcSideL',0.012,0.27,0.075,-0.502,Y1+0.135,-HD+T+0.038,carcM);
+  bx('bcSideR',0.012,0.27,0.075,-0.248,Y1+0.135,-HD+T+0.038,carcM);
+  for(let s=0;s<4;s++){
+    const sh=bx('bcSh'+s,0.24,0.010,0.070,-0.375,Y1+0.025+s*0.075,-HD+T+0.038,floM);
+    if(s===2) sh.rotation.z=0.20;                      // wrong on purpose
+    for(let b2=0;b2<7;b2++){
+      const bh=0.030+((s*7+b2)%3)*0.008, bw=0.020+((s*5+b2)%2)*0.006;
+      bx('bk'+s+'_'+b2,bw,bh,0.048,-0.475+b2*0.032,Y1+0.030+s*0.075+bh/2,-HD+T+0.040,
+         (s+b2)%2?clothM:paintM);
+    }
+  }
+  bx('bcDesk',0.13,0.010,0.075,-0.34,Y1+0.095,0.10,floM);
+  for(const lx of [-0.055,0.055]) for(const lz of [-0.028,0.028]) bx('bcLeg'+lx+'_'+lz,0.010,0.09,0.010,-0.34+lx,Y1+0.048,0.10+lz,carcM);
+  bx('bcChair',0.06,0.012,0.055,-0.34,Y1+0.055,0.17,clothM);
+  bx('bcChairB',0.06,0.07,0.012,-0.34,Y1+0.09,0.145,clothM);
+
+  // the tiny bathroom, right bay
+  const enamelM=_m(name+'_enM',0.52,0.49,0.43); enamelM.specularColor=new BABYLON.Color3(0.35,0.35,0.35);
+  const tub=cyl('tub',0.11,0.11,0.10,0.38,Y1+0.05,0.02,enamelM); tub.scaling.x=1.5;
+  const tubW=cyl('tubW',0.09,0.09,0.01,0.38,Y1+0.092,0.02,darkM); tubW.scaling.x=1.5;
+  bx('bsinPed',0.05,0.09,0.05,0.30,Y1+0.045,-HD+T+0.06,carcM);
+  const bas=cyl('bsin',0.09,0.09,0.03,0.30,Y1+0.100,-HD+T+0.06,enamelM); bas.scaling.z=0.85;
+  pl('bmirror',0.07,0.09,0.30,Y1+0.175,-HD+T+0.010,glowM);
+  bx('bmirFrame',0.08,0.10,0.010,0.30,Y1+0.175,-HD+T+0.005,carcM);
+
+  // ── attic: a cot, a chair, a chest and three candles ───────────────────
+  bx('cot',0.24,0.045,0.11,-0.30,Y2+0.055,-0.02,carcM);
+  bx('cotMatt',0.22,0.020,0.10,-0.30,Y2+0.088,-0.02,clothM);
+  bx('cotPillow',0.06,0.024,0.07,-0.39,Y2+0.105,-0.02,inM);
+  bx('atChair',0.06,0.012,0.055,0.10,Y2+0.055,0.12,carcM);
+  bx('atChairB',0.06,0.075,0.012,0.10,Y2+0.095,0.095,carcM);
+  bx('atChest',0.13,0.085,0.08,0.40,Y2+0.043,-HD+T+0.05,carcM);
+  bx('atChestLid',0.14,0.014,0.09,0.40,Y2+0.092,-HD+T+0.05,darkM);
+  for(let c2=0;c2<3;c2++){
+    cyl('atCand'+c2,0.012,0.012,0.045+c2*0.012,0.26+c2*0.045,Y2+0.022+(0.045+c2*0.012)/2,0.06,darkM);
+    cyl('atFlame'+c2,0.012,0.004,0.016,0.26+c2*0.045,Y2+0.052+(0.045+c2*0.012),0.06,glowM);
+  }
+  flat('atRug',0.22,0.12,0.16,Y2+0.038,0.02,rugM);
+
+  // ── it is lit from inside, the way a dollhouse is ───────────────────────
+  node.computeWorldMatrix(true);
+  const wm=node.getWorldMatrix();
+  const lp=(v)=>BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(v[0],v[1],v[2]),wm);
+  const lamp=new BABYLON.PointLight(name+'_lamp',lp([0,1.02,0.46]),scene);
+  lamp.diffuse=new BABYLON.Color3(1.0,0.78,0.46); lamp.intensity=0.72; lamp.range=2.8;
+  elAnim(node,(dt,t)=>{ lamp.intensity=0.72+0.05*Math.sin(t*2.7)+0.03*Math.sin(t*6.9); });
+
+  hot.forEach(m=>{ m.isPickable=true; interactables.set(m.name,'dollhouse'); });
   return node;
 }
 
