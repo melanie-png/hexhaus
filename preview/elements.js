@@ -5,6 +5,10 @@
 
 // New examineables — same voice as the rest of the house.
 Object.assign(ITEMS,{
+  keyboard:   { name:'Key Board',          icon:'\u{1F5DD}\u{FE0F}', collectible:false, desc:'Twelve hooks, nine keys, and three hooks with nothing on them. The labels are in her hand and they are all rooms you have already been in. The empty hooks are labelled too.' },
+  linenpress: { name:'Linen Press',        icon:'\u{1F9FA}', collectible:false, desc:'Sheets, folded and folded again until the creases went soft. The bottom shelf holds small clothes, and the stack has not been added to. Lavender between the layers, dead a long time.' },
+  landing_frames:{ name:'Four Frames',     icon:'\u{1F5BC}\u{FE0F}', collectible:false, desc:'The same four people in every frame, and older in each. The smallest one stops changing in the third frame and is still a child in the fourth.' },
+
   witchhat:   { name:"Witch's Hat",       icon:'🎩', collectible:false, desc:'Slouched, patched, still warm. It hangs at exactly the height of a standing woman. You check the hook. The hook is lower than the hat.' },
   potions:    { name:'Green Potions',      icon:'🧪', collectible:false, desc:'Three flasks, thick as syrup, lit from inside. The labels are centuries of the same word in three different dead languages. The colour is not a colour you should drink.' },
   greatcauldron:{ name:"Helga's Great Cauldron", icon:'🫕', collectible:false, desc:'Big enough to bathe in. She does not bathe in it. The brew has been simmering longer than anyone can remember and, by the smell of it, it still needs three more days.' },
