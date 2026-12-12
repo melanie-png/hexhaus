@@ -171,8 +171,66 @@ function buildLivingRoom(){
   cyl('lr_teaSaucer',0.23,0.018,-3.54,0.795,0.87,chinaM);
   cyl('lr_teaCup',0.13,0.14,-3.54,0.87,0.87,chinaM);
   const cupHandle=BABYLON.MeshBuilder.CreateTorus('lr_cupHandle',{diameter:0.12,thickness:0.023,tessellation:12},scene);cupHandle.position.set(-3.46,0.87,0.87);cupHandle.rotation.x=Math.PI/2;cupHandle.material=chinaM;cupHandle.isPickable=false;
-  ball('lr_teaPot',0.29,-4.08,0.91,0.9,chinaM,1,0.82,1);cyl('lr_teaLid',0.17,0.025,-4.08,1.03,0.9,brassM);
-  const spout=cyl('lr_teaSpout',0.048,0.20,-3.91,0.95,0.9,chinaM);spout.rotation.z=-0.86;
+  // tea in the cup, and the pot that lifts off the tray to pour it
+  const teaSurfM=mat('lr_teaSurfM'); teaSurfM.diffuseColor=new BABYLON.Color3(0.17,0.095,0.04);
+  teaSurfM.emissiveColor=new BABYLON.Color3(0.06,0.03,0.012); teaSurfM.specularColor=new BABYLON.Color3(0.30,0.24,0.14); teaSurfM.specularPower=64;
+  const teaSurf=BABYLON.MeshBuilder.CreateDisc('lr_teaSurface',{radius:0.055,tessellation:20},scene);
+  teaSurf.position.set(-3.54,0.9415,0.87); teaSurf.rotation.x=-Math.PI/2; teaSurf.material=teaSurfM; teaSurf.isPickable=false;
+
+  // The pot hangs on a pivot at its own centre, so it can rise and tip as one piece.
+  const potPivot=new BABYLON.TransformNode('lr_teaPotPivot',scene);
+  potPivot.position.set(-4.08,0.91,0.90);
+  const potBody=ball('lr_teaPot',0.29,0,0,0,chinaM,1,0.82,1); potBody.parent=potPivot;
+  const potLid=cyl('lr_teaLid',0.17,0.025,0,0.118,0,brassM); potLid.parent=potPivot;
+  const potKnob=ball('lr_teaKnob',0.05,0,0.142,0,brassM); potKnob.parent=potPivot;
+  const potHandle=BABYLON.MeshBuilder.CreateTorus('lr_teaHandle',{diameter:0.15,thickness:0.022,tessellation:18},scene);
+  potHandle.position.set(-0.155,0.05,0); potHandle.rotation.x=Math.PI/2; potHandle.material=chinaM; potHandle.isPickable=false; potHandle.parent=potPivot;
+  const spout=cyl('lr_teaSpout',0.048,0.20,0.17,0.04,0,chinaM); spout.rotation.z=-0.86; spout.parent=potPivot;
+  const spoutTip=new BABYLON.TransformNode('lr_teaSpoutTip',scene); spoutTip.parent=spout; spoutTip.position.set(0,0.10,0);
+
+  const streamM=mat('lr_teaStreamM'); streamM.diffuseColor=new BABYLON.Color3(0.24,0.14,0.05);
+  streamM.emissiveColor=new BABYLON.Color3(0.10,0.05,0.02); streamM.alpha=0; streamM.specularColor=new BABYLON.Color3(0,0,0);
+  const stream=cyl('lr_teaStream',0.015,1,0,0,0,streamM); stream.setEnabled(false);
+
+  // rest -> rise -> hover -> tip over the cup -> pour -> right itself -> settle
+  const teaKeys=[
+    [0.00,-4.08,0.910,0.90, 0.00],
+    [0.12,-4.05,1.175,0.90, 0.02],
+    [0.46,-4.05,1.215,0.90,-0.02],
+    [0.56,-3.77,1.300,0.88,-1.05],
+    [0.78,-3.77,1.288,0.88,-1.02],
+    [0.88,-4.05,1.175,0.90, 0.02],
+    [1.00,-4.08,0.910,0.90, 0.00],
+  ];
+  const tsm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  let teaT=0;
+  scene.registerBeforeRender(()=>{
+    teaT=(teaT+engine.getDeltaTime()*0.001/11)%1;
+    let i=0; while(i<teaKeys.length-2 && teaT>teaKeys[i+1][0]) i++;
+    const a=teaKeys[i], b=teaKeys[i+1];
+    const u=tsm((teaT-a[0])/(b[0]-a[0]));
+    const bob=Math.sin(teaT*Math.PI*2*2)*0.012;
+    potPivot.position.set(a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u+bob, a[3]+(b[3]-a[3])*u);
+    potPivot.rotation.z=a[4]+(b[4]-a[4])*u;
+    // the slow sway stops while it pours, so the spout aims straight into the cup
+    const sway=1-tsm((teaT-0.50)/0.05)*(1-tsm((teaT-0.80)/0.05));
+    potPivot.rotation.y=Math.sin(teaT*Math.PI*2)*0.18*sway;
+    const pour=Math.min(1,Math.max(0,(teaT-0.565)/0.03))*(1-Math.min(1,Math.max(0,(teaT-0.755)/0.03)));
+    if(pour>0.002){
+      spoutTip.computeWorldMatrix(true);
+      const tip=spoutTip.getAbsolutePosition();
+      const rim=0.945, len=Math.max(0.03,tip.y-rim);
+      stream.setEnabled(true);
+      stream.position.set(tip.x,(tip.y+rim)/2,tip.z);
+      stream.scaling.set(1,len,1);
+      streamM.alpha=pour*0.85;
+      const rip=1+0.10*Math.sin(teaT*Math.PI*2*22)*pour;
+      teaSurf.scaling.set(rip,1,rip);
+    } else {
+      if(stream.isEnabled()) stream.setEnabled(false);
+      teaSurf.scaling.set(1,1,1);
+    }
+  });
 
   // Crystal ball (glowing)
   const cbM=mat('lr_cbM'); cbM.diffuseColor=new BABYLON.Color3(0.08,0.12,0.2); cbM.emissiveColor=new BABYLON.Color3(0.06,0.1,0.18); cbM.specularColor=new BABYLON.Color3(0.3,0.4,0.6); cbM.specularPower=64; cbM.alpha=0.7;
