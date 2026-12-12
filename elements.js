@@ -41,6 +41,7 @@ Object.assign(ITEMS,{
   sheeted:    { name:'Sheeted Furniture', icon:'🛋️', collectible:false, desc:'Under the sheet: an armchair, or something the shape of one. The sheet was changed recently. It is not dust that made her cover it.' },
   rat:        { name:'A Rat',             icon:'🐀', collectible:false, desc:'It stops when it sees you. It has seen the house for longer than the house has seen you. Then it decides you are furniture, and moves on.' },
   herbs:      { name:'Hanging Herbs',     icon:'🌿', collectible:false, desc:'Tied in bundles from the beams. Rosemary, sage, something without a common name. They turn slowly. There is no draught.' },
+  brokenbird: { name:'The Broken Bird',   icon:'\ud83d\udc26', collectible:false, desc:'A starling, and it should have died. One wing bends where there is no joint. It drags itself round the boards in a slow circle and gets no further than it was, and it has been doing that since long before the dust settled. It stops when you come close. It starts again when you turn away, and it is always facing you when it starts. Its eye is bright and dry, and it never blinks.' },
 });
 
 // ── animation registry (re-attached per scene; scene is rebuilt per room) ──
@@ -914,4 +915,113 @@ function makeGlazing(name, x, y, z, rotY, w, h, cols, rows, colour){
     bar.parent = root; bar.position.set(0, by, 0.025); bar.material = bm;
   }
   return root;
+}
+
+// ── the broken bird ─────────────────────────────────────────────────────────
+// A starling on the library boards with a wing that bends where there is no
+// joint. It drags itself in a slow circle, and it stops when you get close,
+// which is worse than if it kept going. The loose feathers are placed in world
+// space, not parented: they stay where they fell while the bird moves on.
+function makeBrokenBird(name,x,z,rotY){
+  const node=new BABYLON.TransformNode(name,scene); node.position.set(x,0.072,z); node.rotation.y=rotY;
+  node.scaling.set(1.25,1.25,1.25);   // a big pigeon, so it still reads from across the room
+  // Plates, not spheres. From above — which is how you look at a floor — a bird
+  // reads by its outline: a long teardrop, a tail fan, a pointed head, and two
+  // flat wing plates with straight feather edges. Rounded blobs read as a pile.
+  const bodyM =_m(name+'_m',0.235,0.222,0.200,[0.026,0.024,0.021]); bodyM.specularColor=new BABYLON.Color3(0.30,0.29,0.26); bodyM.specularPower=30;
+  const breastM=_m(name+'_bm',0.560,0.530,0.470,[0.038,0.035,0.029]); breastM.specularColor=new BABYLON.Color3(0.12,0.11,0.10);
+  const wingM =_m(name+'_wm',0.215,0.200,0.180,[0.020,0.019,0.016]); wingM.specularColor=new BABYLON.Color3(0.36,0.34,0.30); wingM.specularPower=44;
+  const barM  =_m(name+'_barm',0.105,0.098,0.088,[0.012,0.011,0.010]);
+  const beakM =_m(name+'_km',0.190,0.155,0.085,[0.020,0.016,0.008]);
+  const eyeM  =_m(name+'_em',0.900,0.870,0.720,[0.90,0.84,0.66]);      // bright, dry, never blinks
+  const sockM =_m(name+'_sm',0.030,0.026,0.022);
+
+  // body: a teardrop, wide at the shoulder and drawn down to the tail
+  const body=BABYLON.MeshBuilder.CreateSphere(name+'_body',{diameter:0.140,segments:14},scene);
+  body.parent=node; body.scaling.set(0.85,0.74,1.85); body.material=bodyM;
+  const breast=BABYLON.MeshBuilder.CreateSphere(name+'_breast',{diameter:0.115,segments:12},scene);
+  breast.parent=node; breast.position.set(0,0.004,0.048); breast.scaling.set(0.88,0.72,1.10); breast.material=breastM;
+  // neck and head, carried forward so the front end is unmistakable
+  const neck=BABYLON.MeshBuilder.CreateCylinder(name+'_neck',{diameterTop:0.052,diameterBottom:0.075,height:0.055,tessellation:10},scene);
+  neck.parent=node; neck.position.set(0,0.088,0.098); neck.rotation.x=0.75; neck.material=bodyM;
+  const hd=BABYLON.MeshBuilder.CreateSphere(name+'_head',{diameter:0.088,segments:12},scene);
+  hd.parent=node; hd.position.set(0,0.122,0.138); hd.scaling.set(1.06,1.02,1.14); hd.material=bodyM;
+  const beak=BABYLON.MeshBuilder.CreateCylinder(name+'_beak',{diameterBottom:0.024,diameterTop:0.0015,height:0.075,tessellation:6},scene);
+  beak.parent=node; beak.position.set(0,0.114,0.204); beak.rotation.x=Math.PI/2; beak.material=beakM;
+  for(const s of [-1,1]){
+    const e=BABYLON.MeshBuilder.CreateSphere(name+'_ey'+(s<0?'L':'R'),{diameter:0.015,segments:6},scene);
+    e.parent=node; e.position.set(s*0.030,0.128,0.150); e.material=(s>0?eyeM:sockM);   // one eye gone
+  }
+  // folded left wing: one flat plate along the flank, straight leading edge
+  const wl=BABYLON.MeshBuilder.CreateBox(name+'_wl',{width:0.026,height:0.026,depth:0.200},scene);
+  wl.parent=node; wl.position.set(-0.050,0.068,-0.020); wl.rotation.z=0.10; wl.rotation.x=0.05; wl.material=wingM;
+  const wlb=BABYLON.MeshBuilder.CreateBox(name+'_wlb',{width:0.030,height:0.006,depth:0.150},scene);
+  wlb.parent=node; wlb.position.set(-0.050,0.055,-0.030); wlb.rotation.z=0.10; wlb.material=barM;
+  // the broken one: a flat plate lifted at an angle no wing lifts to, then
+  // doubled back on itself and down, primaries trailing on the boards
+  const wr1=BABYLON.MeshBuilder.CreateBox(name+'_wr1',{width:0.150,height:0.020,depth:0.080},scene);
+  wr1.parent=node; wr1.position.set(0.076,0.092,0.004); wr1.rotation.z=0.60; wr1.rotation.y=0.10; wr1.material=wingM;
+  const wr2=BABYLON.MeshBuilder.CreateBox(name+'_wr2',{width:0.085,height:0.016,depth:0.175},scene);
+  wr2.parent=node; wr2.position.set(0.140,0.028,-0.042); wr2.rotation.y=0.78; wr2.rotation.z=-0.26; wr2.material=wingM;
+  const tips=[];
+  for(let i=0;i<2;i++){
+    const p=BABYLON.MeshBuilder.CreateBox(name+'_prim'+i,{width:0.030,height:0.008,depth:0.115},scene);
+    p.parent=node; p.position.set(0.150+i*0.014,0.011,-0.156-i*0.010); p.rotation.y=0.30-i*0.12; p.material=barM; tips.push(p);
+  }
+  // tail: four flat feathers in a fan, one bent up out of it
+  for(let i=0;i<4;i++){
+    const tf=BABYLON.MeshBuilder.CreateBox(name+'_tail'+i,{width:0.030,height:0.007,depth:0.195},scene);
+    tf.parent=node; tf.position.set((i-1.5)*0.020,0.050,-0.185); tf.rotation.y=(i-1.5)*0.15; tf.rotation.x=(i===3?-0.60:0.06); tf.material=wingM;
+  }
+  // legs curled under it, feet closed
+  for(const s of [-1,1]){
+    const leg=BABYLON.MeshBuilder.CreateCylinder(name+'_leg'+(s<0?'L':'R'),{diameter:0.008,height:0.055,tessellation:5},scene);
+    leg.parent=node; leg.position.set(s*0.026,0.022,-0.024); leg.rotation.x=1.25; leg.material=beakM;
+    const toe=BABYLON.MeshBuilder.CreateCylinder(name+'_toe'+(s<0?'L':'R'),{diameter:0.006,height:0.036,tessellation:4},scene);
+    toe.parent=node; toe.position.set(s*0.026,0.008,0.002); toe.rotation.x=0.35; toe.material=beakM;
+  }
+  // A bird on the boards is a 25cm target and a thumb is not a laser. This
+  // invisible sphere is the thing you actually hit; visibility 0 keeps it out
+  // of the render but leaves it pickable.
+  const proxy=BABYLON.MeshBuilder.CreateSphere(name+'_hit',{diameter:0.44,segments:6},scene);
+  proxy.parent=node; proxy.position.set(0.05,0.04,0.01); proxy.visibility=0; proxy.isPickable=true;
+  interactables.set(name+'_hit','brokenbird');
+  interactables.set(name+'_body','brokenbird');
+  interactables.set(name+'_head','brokenbird');
+  interactables.set(name+'_wr1','brokenbird');
+  // feathers that came off it, lying where they fell
+  const featherCols=[[0.34,0.32,0.29],[0.48,0.45,0.39],[0.18,0.17,0.15]];
+  for(let i=0;i<8;i++){
+    const fm=_m(name+'_fm'+i,featherCols[i%3][0],featherCols[i%3][1],featherCols[i%3][2],[0.025,0.023,0.020]);
+    const f=BABYLON.MeshBuilder.CreateBox(name+'_fth'+i,{width:0.020,height:0.003,depth:0.080},scene);
+    const ang=i/8*Math.PI*2+(i%3)*0.4, rad=0.17+((i*37)%9)*0.040;
+    f.position.set(x+Math.cos(ang)*rad, 0.004, z+Math.sin(ang)*rad);
+    f.rotation.y=ang*1.7; f.material=fm; f.isPickable=false;
+  }
+  const x0=x, z0=z, baseRot=rotY;
+  let a=0, limp=0, twitch=2.2;
+  elAnim(node,(dt,t)=>{
+    const cam=scene.activeCamera;
+    const near=cam ? BABYLON.Vector3.Distance(cam.position,node.position)<2.4 : false;
+    if(!near){
+      // it drags itself round a circle it will never leave
+      a+=dt*0.55; limp+=dt;
+      node.position.x=x0+Math.cos(a)*0.17;
+      node.position.z=z0+Math.sin(a)*0.17;
+      node.rotation.y=baseRot-a;
+      node.position.y=0.072+Math.abs(Math.sin(limp*2.4))*0.009;
+    } else {
+      node.rotation.y=baseRot-a;   // stopped dead, facing where it stopped
+    }
+    // the head ticks round in steps, like the clock's stopped minute hand
+    const step=Math.floor(t/0.9)%4;
+    hd.rotation.y += ((near?0.62:[-0.55,-0.18,0.28,0.64][step])-hd.rotation.y)*Math.min(1,dt*9);
+    hd.rotation.z=Math.sin(t*0.7)*0.07;
+    // the broken wing twitches and settles
+    twitch+=dt;
+    if(twitch>2.6){ twitch=0; wr2.rotation.z=-0.26-0.32; }
+    wr2.rotation.z+= (-0.26-wr2.rotation.z)*Math.min(1,dt*3.5);
+    tips.forEach((p,i)=>{ p.rotation.y=0.30-i*0.12+Math.sin(t*1.3+i)*0.05; });
+  });
+  return node;
 }

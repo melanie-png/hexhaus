@@ -807,6 +807,20 @@ function handleInteract(key){
     }
     return;
   }
+  // The clock that stopped at 3:17, and the bird that cannot fly. Both answer
+  // with sound before the card: the mechanism tries to start, then three
+  // strikes, then it gives out; the bird is a dry rustle on the boards.
+  if(key==='clock'){
+    if(window.SFX&&SFX.clockStopped) SFX.clockStopped();
+    if(window._ckTwitch) window._ckTwitch();
+    openModal(key);
+    return;
+  }
+  if(key==='brokenbird'){
+    if(window.SFX&&SFX.rattle) SFX.rattle();
+    openModal(key);
+    return;
+  }
   // The iron gate into the yard has to be opened before you can pass.
   if(key==='gate_iron'){
     if(typeof openIronGate === 'function') openIronGate();

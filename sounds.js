@@ -323,6 +323,104 @@ const SFX = (() => {
     }
   }
 
-  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, gate, flutter, setWeather, stopWeather };
+  // ── the library clock: a long-case that stopped at 3:17 ─────────────────────
+  // A dead tick. Dry, wooden, and much too quiet for the size of the case.
+  function tick(){
+    note('tick');
+    if(!ready()) return;
+    const t0 = ctx.currentTime;
+    const n  = ctx.createBufferSource(); n.buffer = noiseBuf(0.03);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = 2600 + Math.random() * 700; bp.Q.value = 11;
+    const g  = ctx.createGain(); env(g, t0, 0.001, 0.035, 0.15);
+    n.connect(bp); bp.connect(g); g.connect(master); n.start(t0); n.stop(t0 + 0.05);
+    const o  = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(88, t0 + 0.05);
+    const og = ctx.createGain(); env(og, t0, 0.001, 0.05, 0.08);
+    o.connect(og); og.connect(master); o.start(t0); o.stop(t0 + 0.09);
+  }
+
+  // The gear train trying to start and failing: a low saw wobble under a rattle
+  // of slack teeth, then it gives out all at once instead of running down.
+  function clockGrind(dur){
+    dur = dur || 1.2;
+    note('clockGrind');
+    if(!ready()) return;
+    const t0 = ctx.currentTime;
+    const o  = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(46, t0); o.frequency.linearRampToValueAtTime(37, t0 + dur);
+    const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 7.5;
+    const lg  = ctx.createGain(); lg.gain.value = 9; lfo.connect(lg); lg.connect(o.frequency);
+    const lp  = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 430; lp.Q.value = 3;
+    const g   = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.18);
+    g.gain.exponentialRampToValueAtTime(0.09, t0 + dur * 0.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.05); lfo.start(t0); lfo.stop(t0 + dur + 0.05);
+    for(let i = 0; i < 7; i++){
+      const tt = t0 + 0.08 + i * (dur - 0.25) / 7 + Math.random() * 0.03;
+      const n  = ctx.createBufferSource(); n.buffer = noiseBuf(0.04);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 1500 + Math.random() * 1400; bp.Q.value = 6;
+      const ng = ctx.createGain(); env(ng, tt, 0.001, 0.05, 0.04 + Math.random() * 0.05);
+      n.connect(bp); bp.connect(ng); ng.connect(master); n.start(tt); n.stop(tt + 0.07);
+    }
+  }
+
+  // A cracked gong: inharmonic partials, one of them sharp, everything drifting
+  // flat as it dies. `bend` pushes each strike further out of tune than the last.
+  function chime(bend){
+    note('chime');
+    if(!ready()) return;
+    bend = bend || 0;
+    const t0 = ctx.currentTime;
+    const f  = 392 * (1 - bend * 0.012);
+    const parts = [[1,0.9,2.6],[2.02 + bend * 0.004,0.5,2.1],[2.97,0.32,1.5],[4.21,0.20,1.1],[5.63,0.12,0.8]];
+    for(const [mul, amp, dur] of parts){
+      const o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(f * mul, t0);
+      o.frequency.exponentialRampToValueAtTime(f * mul * (0.994 - bend * 0.002), t0 + dur);
+      const g = ctx.createGain(); env(g, t0, 0.004, dur, 0.19 * amp);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.1);
+    }
+    const n  = ctx.createBufferSource(); n.buffer = noiseBuf(0.06);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200;
+    const ng = ctx.createGain(); env(ng, t0, 0.001, 0.06, 0.09);
+    n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t0); n.stop(t0 + 0.09);
+  }
+
+  // The whole thing, in order: a tick that should not be happening, the gear
+  // train, three strikes for three o'clock, each worse than the last, then the
+  // mechanism gives out mid-note and the room is quieter than it was before.
+  function clockStopped(){
+    note('clockStopped');
+    if(!ready()) return;
+    tick();
+    setTimeout(() => { if(ready()) tick(); }, 430);
+    setTimeout(() => { if(ready()) clockGrind(1.25); }, 900);
+    const base = 2150;
+    for(let i = 0; i < 3; i++) setTimeout(() => { if(ready()) chime(i); }, base + i * 1250);
+    setTimeout(() => { if(ready()) click(); }, base + 3 * 1250 + 800);
+  }
+
+  // Feathers on boards. A dry rustle that stops the moment you look at it.
+  function rattle(){
+    note('rattle');
+    if(!ready()) return;
+    const t0 = ctx.currentTime;
+    for(let i = 0; i < 9; i++){
+      const tt = t0 + i * 0.055 + Math.random() * 0.03;
+      const n  = ctx.createBufferSource(); n.buffer = noiseBuf(0.05);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = 2600 + Math.random() * 2600; bp.Q.value = 1.8;
+      const g  = ctx.createGain(); env(g, tt, 0.002, 0.06, Math.max(0.03, 0.14 - i * 0.012));
+      n.connect(bp); bp.connect(g); g.connect(master); n.start(tt); n.stop(tt + 0.08);
+    }
+  }
+
+  return { unlock, creak, doorCreak, thud, slam, skitter, dropAnim, click, thunder, gate, flutter, setWeather, stopWeather,
+           tick, clockGrind, chime, clockStopped, rattle };
 })();
 window.SFX = SFX;

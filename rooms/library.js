@@ -25,6 +25,11 @@ function buildLibrary(){
   makeDust('el_lib_dust',4.8,2.7,-6.0);
   makeSheet('el_lib_sheet',-6.5,5.8,0.7,true);
   makeDollhouse('el_lib_doll',6.30,6.42,Math.PI);   // big, open-fronted, facing into the room
+  makeBrokenBird('el_lib_bird',7.30,3.40,-2.30);      // under the right-hand window, where it fell
+  // Moonlight spilling in over the right-hand window and pooling on the boards.
+  // Static and short-range: it lights the corner, not the room.
+  const birdLight=new BABYLON.PointLight('lib_birdL',new BABYLON.Vector3(7.55,1.15,3.45),scene);
+  birdLight.diffuse=new BABYLON.Color3(0.44,0.52,0.70); birdLight.intensity=0.80; birdLight.range=4.0;
   [-6,-3,0,3,6].forEach(bx=>{ const b=BABYLON.MeshBuilder.CreateBox('lib_beam'+bx,{width:0.3,height:0.28,depth:D},scene); b.position.set(bx,H-0.16,0); const bm=mat('lib_bm'+bx); bm.diffuseColor=new BABYLON.Color3(0.16,0.08,0.04); b.material=bm; });
 
   // ── Renovated Display Cases with Skulls (believable framed open glass cases) ──
@@ -485,6 +490,29 @@ function buildLibrary(){
   ckDialM.emissiveColor=new BABYLON.Color3(0.36,0.32,0.24); ckDial.material=ckDialM;
   const ckDialGlass=BABYLON.MeshBuilder.CreatePlane('lib_ckDialGlass',{width:0.30,height:0.30},scene);
   ckDialGlass.position.set(CKx,1.960,CKz-0.232); ckDialGlass.material=ckGlassM; ckDialGlass.isPickable=false;
+  // A single tick every seventeen seconds from a clock whose hands have not
+  // moved, and a pendulum that twitches once when you click it. Both die with
+  // the room: the interval is cleared on dispose, the twitch observer too.
+  const ckTickTimer=setInterval(()=>{
+    if(!scene||scene.isDisposed) return;
+    if(state.activeModal) return;
+    if(window.SFX&&SFX.tick) SFX.tick();
+  },17000);
+  scene.onDisposeObservable.add(()=>clearInterval(ckTickTimer));
+  window._ckTwitch=()=>{
+    if(!scene||scene.isDisposed) return;
+    const rod=scene.getMeshByName('lib_ckRod'), bob=scene.getMeshByName('lib_ckBob');
+    if(!rod||!bob) return;
+    const bx=bob.position.x, rz=rod.rotation.z;
+    let tt=0;
+    const obs=scene.onBeforeRenderObservable.add(()=>{
+      tt+=Math.min(scene.getEngine().getDeltaTime()/1000,0.1);
+      const damp=Math.max(0,1-tt/1.6);
+      rod.rotation.z=rz+Math.sin(tt*13)*0.055*damp;
+      bob.position.x=bx+Math.sin(tt*13)*0.030*damp;
+      if(tt>1.6){ rod.rotation.z=rz; bob.position.x=bx; scene.onBeforeRenderObservable.remove(obs); }
+    });
+  };
 
   // Floating magic wisps
   const wisps=[];
