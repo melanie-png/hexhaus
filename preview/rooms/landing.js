@@ -354,6 +354,89 @@ function buildLanding(){
   const ferrule = BABYLON.MeshBuilder.CreateCylinder('l_besomFerrule', {diameterTop:0.075, diameterBottom:0.095, height:0.10, tessellation:12}, scene);
   ferrule.parent = besom; ferrule.position.y = 0.66; ferrule.material = ashM;
 
+  // ── the armour in the corner ───────────────────────────────────────────────
+  // A full harness on a plinth: sabatons, greaves, cuisses, fauld, cuirass with
+  // a keel, pauldrons, arms hanging, gauntlets, gorget, visored helm. Empty, and
+  // polished, which is the part that should bother you.
+  const armour = new BABYLON.TransformNode('l_armourRoot', scene);
+  armour.position.set(5.95, 0, -4.02); armour.rotation.y = -0.35;
+  const steelM = mat('l_steelM'); steelM.diffuseColor = new BABYLON.Color3(0.50, 0.52, 0.56);
+  steelM.specularColor = new BABYLON.Color3(0.95, 0.95, 1.0); steelM.specularPower = 96;
+  const darkSteelM = mat('l_darkSteelM'); darkSteelM.diffuseColor = new BABYLON.Color3(0.26, 0.27, 0.30);
+  darkSteelM.specularColor = new BABYLON.Color3(0.6, 0.6, 0.65); darkSteelM.specularPower = 48;
+  const strapM = mat('l_strapM'); strapM.diffuseColor = new BABYLON.Color3(0.16, 0.11, 0.07);
+  function part(nm, kind, opts, x, y, z, m, rot) {
+    let b;
+    if (kind === 'box') b = BABYLON.MeshBuilder.CreateBox(nm, opts, scene);
+    else if (kind === 'cyl') b = BABYLON.MeshBuilder.CreateCylinder(nm, opts, scene);
+    else b = BABYLON.MeshBuilder.CreateSphere(nm, opts, scene);
+    b.parent = armour; b.position.set(x, y, z); b.material = m || steelM;
+    if (rot) { if (rot[0]) b.rotation.x = rot[0]; if (rot[1]) b.rotation.y = rot[1]; if (rot[2]) b.rotation.z = rot[2]; }
+    return b;
+  }
+  // plinth
+  const plinthM = pbr('l_armPlinthM', TEX.darkwood_d, TEX.darkwood_n, 2, 2, new BABYLON.Color3(0.28, 0.19, 0.11));
+  part('l_armPlinth', 'box', {width:0.66, height:0.07, depth:0.58}, 0, 0.035, 0, plinthM);
+  part('l_armPlinthTop', 'box', {width:0.60, height:0.03, depth:0.52}, 0, 0.085, 0, plinthM);
+  // legs
+  [-1, 1].forEach(sd => {
+    part('l_armSabaton' + sd, 'box', {width:0.12, height:0.085, depth:0.24}, sd*0.105, 0.145, 0.03, steelM);
+    part('l_armToe' + sd, 'box', {width:0.11, height:0.05, depth:0.09}, sd*0.105, 0.125, 0.16, darkSteelM);
+    part('l_armGreave' + sd, 'cyl', {diameterTop:0.115, diameterBottom:0.10, height:0.40, tessellation:10}, sd*0.105, 0.39, 0, steelM);
+    part('l_armKnee' + sd, 'sph', {diameter:0.135, segments:10}, sd*0.105, 0.605, 0.015, darkSteelM);
+    part('l_armCuisse' + sd, 'cyl', {diameterTop:0.155, diameterBottom:0.125, height:0.32, tessellation:10}, sd*0.105, 0.79, 0, steelM);
+  });
+  // waist and torso
+  part('l_armFauld', 'cyl', {diameterTop:0.36, diameterBottom:0.31, height:0.16, tessellation:14}, 0, 0.985, 0, darkSteelM);
+  const cuirass = part('l_armCuirass', 'cyl', {diameterTop:0.40, diameterBottom:0.34, height:0.44, tessellation:16}, 0, 1.27, 0, steelM);
+  cuirass.scaling.z = 0.74;
+  const keel = part('l_armKeel', 'box', {width:0.045, height:0.42, depth:0.045}, 0, 1.27, 0.128, steelM);
+  keel.rotation.z = Math.PI/4;
+  // shoulders and arms, hanging
+  [-1, 1].forEach(sd => {
+    const pa = part('l_armPauldron' + sd, 'sph', {diameter:0.21, segments:10}, sd*0.255, 1.455, 0, steelM);
+    pa.scaling.set(1, 0.85, 0.92);
+    part('l_armRerebrace' + sd, 'cyl', {diameterTop:0.10, diameterBottom:0.092, height:0.26, tessellation:10}, sd*0.285, 1.29, 0, steelM, [0, 0, sd*0.05]);
+    part('l_armCouter' + sd, 'sph', {diameter:0.115, segments:8}, sd*0.295, 1.135, 0, darkSteelM);
+    part('l_armVambrace' + sd, 'cyl', {diameterTop:0.095, diameterBottom:0.082, height:0.26, tessellation:10}, sd*0.30, 0.995, 0.012, steelM);
+    part('l_armGauntlet' + sd, 'box', {width:0.10, height:0.125, depth:0.10}, sd*0.30, 0.845, 0.028, darkSteelM);
+  });
+  // neck and head
+  part('l_armGorget', 'cyl', {diameterTop:0.19, diameterBottom:0.225, height:0.085, tessellation:14}, 0, 1.525, 0, darkSteelM);
+  const helm = part('l_armHelm', 'sph', {diameter:0.255, segments:14}, 0, 1.655, 0.005, steelM);
+  helm.scaling.set(1, 1.18, 1.06);
+  part('l_armComb', 'box', {width:0.028, height:0.075, depth:0.20}, 0, 1.775, -0.01, steelM);
+  part('l_armVisor', 'box', {width:0.205, height:0.055, depth:0.03}, 0, 1.695, 0.118, darkSteelM);
+  part('l_armSlit', 'box', {width:0.185, height:0.014, depth:0.02}, 0, 1.698, 0.132, strapM);
+  part('l_armBevor', 'box', {width:0.16, height:0.07, depth:0.05}, 0, 1.60, 0.095, steelM);
+  part('l_armPlumeSocket', 'cyl', {diameter:0.035, height:0.06, tessellation:8}, 0, 1.80, -0.075, darkSteelM);
+  interactables.set('l_armCuirass', 'armour'); interactables.set('l_armHelm', 'armour');
+  interactables.set('l_armPlinth', 'armour'); interactables.set('l_armPauldron-1', 'armour');
+  interactables.set('l_armPauldron1', 'armour'); interactables.set('l_armFauld', 'armour');
+  // a halberd leaning in the corner behind it
+  const halberd = new BABYLON.TransformNode('l_halberdRoot', scene);
+  halberd.position.set(0.34, 0, -0.22); halberd.rotation.z = -0.06; halberd.parent = armour;
+  const shaft = BABYLON.MeshBuilder.CreateCylinder('l_halberdShaft', {diameterTop:0.032, diameterBottom:0.038, height:1.95, tessellation:8}, scene);
+  shaft.parent = halberd; shaft.position.y = 0.975; shaft.material = ashM;
+  const bladeM = darkSteelM;
+  const axeblade = BABYLON.MeshBuilder.CreateBox('l_halberdBlade', {width:0.02, height:0.26, depth:0.20}, scene);
+  axeblade.parent = halberd; axeblade.position.set(0, 1.80, 0.10); axeblade.material = bladeM;
+  const spike = BABYLON.MeshBuilder.CreateCylinder('l_halberdSpike', {diameterTop:0.004, diameterBottom:0.03, height:0.22, tessellation:6}, scene);
+  spike.parent = halberd; spike.position.y = 2.02; spike.material = bladeM;
+  interactables.set('l_halberdShaft', 'armour');
+
+  // a candle stub left on the plinth, so the steel has something to catch
+  const armWaxM = mat('l_armWaxM'); armWaxM.diffuseColor = new BABYLON.Color3(0.72, 0.66, 0.52);
+  const armDish = BABYLON.MeshBuilder.CreateCylinder('l_armDish', {diameter:0.105, height:0.012, tessellation:14}, scene);
+  armDish.parent = armour; armDish.position.set(-0.235, 0.108, 0.16); armDish.material = brassM; armDish.isPickable = false;
+  const armCandle = BABYLON.MeshBuilder.CreateCylinder('l_armCandle', {diameter:0.05, height:0.11, tessellation:12}, scene);
+  armCandle.parent = armour; armCandle.position.set(-0.235, 0.17, 0.16); armCandle.material = armWaxM; armCandle.isPickable = false;
+  const armFlame = BABYLON.MeshBuilder.CreateSphere('l_armFlame', {diameter:0.028, segments:8}, scene);
+  armFlame.parent = armour; armFlame.position.set(-0.235, 0.248, 0.16); armFlame.scaling.y = 1.9;
+  armFlame.material = emitM('l_armFlameM', 1.0, 0.78, 0.42, 0.95); armFlame.isPickable = false;
+  const armL = new BABYLON.PointLight('l_armL', new BABYLON.Vector3(5.67, 0.30, -3.95), scene);
+  armL.diffuse = new BABYLON.Color3(1.0, 0.68, 0.34); armL.intensity = 1.9; armL.range = 4.4;
+
   // ── light ──────────────────────────────────────────────────────────────────
   const lamp = BABYLON.MeshBuilder.CreateSphere('l_lamp', {diameter:0.16, segments:8}, scene);
   lamp.material = emitM('l_lampM', 0.9, 0.68, 0.34, 0.85);
