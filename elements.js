@@ -423,8 +423,22 @@ function makeFlowers(name,x,z,y){
 }
 
 // ── 18. the gramophone ──────────────────────────────────────────────────────
-function makeGramophone(name,x,z,rotY){
-  const node=new BABYLON.TransformNode(name,scene); node.position.set(x,0,z); node.rotation.y=rotY;
+function makeGramophone(name,x,z,rotY,y){
+  const node=new BABYLON.TransformNode(name,scene); node.position.set(x,y||0,z); node.rotation.y=rotY;
+  // A gramophone is furniture, not floor dressing: when it is given a height it
+  // gets its own side table underneath, so it stands on something solid.
+  if(y>0.05){
+    const tblM=_m(name+'_tbm',0.20,0.13,0.07);
+    const top=BABYLON.MeshBuilder.CreateBox(name+'_tbTop',{width:0.66,height:0.05,depth:0.66},scene);
+    top.parent=node; top.position.y=-0.025; top.material=tblM;
+    const apron=BABYLON.MeshBuilder.CreateBox(name+'_tbApron',{width:0.58,height:0.09,depth:0.58},scene);
+    apron.parent=node; apron.position.y=-0.095; apron.material=tblM;
+    for(const sx of [-1,1]) for(const sz of [-1,1]){
+      const leg=BABYLON.MeshBuilder.CreateBox(name+'_tbLeg'+(sx<0?'L':'R')+(sz<0?'F':'B'),{width:0.06,height:0.67,depth:0.06},scene);
+      leg.parent=node; leg.position.set(sx*0.27,-0.385,sz*0.27); leg.material=tblM;
+    }
+    interactables.set(name+'_tbTop','gramophone');
+  }
   const woodM=_m(name+'_wm',0.16,0.10,0.05);
   const base=BABYLON.MeshBuilder.CreateBox(name+'_base',{width:0.46,height:0.30,depth:0.44},scene);
   base.parent=node; base.position.y=0.15; base.material=woodM;

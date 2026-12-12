@@ -133,7 +133,10 @@ function buildEntranceHall(){
   makeWax('el_entr_wax1',-0.4,4.72); makeWax('el_entr_wax2',0.55,4.6,0.10); makeWax('el_entr_wax3',-0.85,4.55,0.09);
   makeHat('el_entr_hat',5.6,1.72,5.88,Math.PI);
   makeLooseBoard('el_entr_board',5.0,-2.8,0);
-  makeGramophone('el_entr_gram',-7.8,4.8,2.2);
+  // The gramophone stood on the bare floor in the front-left corner, in front of
+  // the living-room doorway and the standing mirror. Moved out of the corner to
+  // the wall under the front-left window, on its own table, horn into the room.
+  makeGramophone('el_entr_gram',-4.4,5.5,-Math.PI/2,0.72);
   makeRat('el_entr_rat',[{x:-5.2,z:-5.35},{x:-1.5,z:-5.4},{x:1.6,z:-5.35},{x:-0.6,z:-5.4}],3);
   makeMoths('el_entr_moths',0.2,1.05,4.9);
 
