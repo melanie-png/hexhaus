@@ -994,6 +994,12 @@ function buildEntranceHall(){
   ambient.diffuse = new BABYLON.Color3(0.75, 0.67, 0.56);
   ambient.groundColor = new BABYLON.Color3(0.42, 0.34, 0.26);
 
+  // Chandelier light + its flames are created further down; declared here so the
+  // flicker loop can reach them.
+  const chFlames = [];
+  let chandLight = null;
+  const chFlameM = emitM('chFlameM', 1.0, 0.62, 0.18, 1.0);
+
   // ── FLICKERING ──────────────────────────────────────────────────────────────
   let ft = 0;
   function flk(base, amp, sp, off) {
@@ -1009,6 +1015,8 @@ function buildEntranceHall(){
     if (embers) embers.material.emissiveColor = new BABYLON.Color3(flk(0.7, 0.15, 3.7, 0.5), flk(0.22, 0.06, 3.7, 1.0), 0.02);
     // Flicker candle flame
     if (candleFlame) candleFlame.material.emissiveColor = new BABYLON.Color3(flk(1.0, 0.15, 4.1, 0.3), flk(0.65, 0.08, 4.1, 0.7), 0.12);
+    if (chandLight) chandLight.intensity = flk(1.00, 0.18, 2.6, 0.8);
+    if (chFlames.length) chFlameM.emissiveColor = new BABYLON.Color3(flk(1.0,0.16,3.3,0.4), flk(0.6,0.10,3.3,1.1), 0.16);
   });
 
   // ── INTERACTABLES ───────────────────────────────────────────────────────────
@@ -1048,8 +1056,136 @@ function buildEntranceHall(){
   // Fireplace model on back wall
   // Use the open procedural hearth; the imported solid mesh concealed its flames.
   
-  // Chandelier hanging from ceiling
-  loadModel('Light_Chandelier.glb', [0, H - 1.0, 0], 200, 0, null, 'ceiling');
+  // ── GRAND CHANDELIER (black iron, two tiers, sixteen candles) ───────────────
+  // Replaces the small stock Light_Chandelier.glb. Hangs from the centre beam at
+  // x=0, 2.9m across at the top tier, 3.35m off the floor at the bottom.
+  const chandIronM = fpIronM;
+  const chandWaxM = mat('chandWaxM'); chandWaxM.diffuseColor=new BABYLON.Color3(0.66,0.61,0.47);
+  chandWaxM.specularColor=new BABYLON.Color3(0.12,0.12,0.10);
+  const chandBoneM = mat('chandBoneM'); chandBoneM.diffuseColor=new BABYLON.Color3(0.60,0.56,0.46);
+  const chandCyl=(n,d,h,x,y,z,m,t=12)=>{const c=BABYLON.MeshBuilder.CreateCylinder(n,{diameter:d,height:h,tessellation:t},scene);
+    c.position.set(x,y,z); c.material=m; c.isPickable=false; return c;};
+  const chandSphere=(n,d,x,y,z,m,sg=10)=>{const sp=BABYLON.MeshBuilder.CreateSphere(n,{diameter:d,segments:sg},scene);
+    sp.position.set(x,y,z); sp.material=m; sp.isPickable=false; return sp;};
+
+  // ceiling plate and chain
+  chandCyl('chPlate', 0.30, 0.035, 0, H-0.30, 0, chandIronM, 12);
+  for(let i=0;i<8;i++){
+    const link = BABYLON.MeshBuilder.CreateTorus('chLink'+i,{diameter:0.115,tube:0.016,tessellation:8},scene);
+    link.position.set(0, H-0.36-i*0.05, 0);
+    link.rotation.set(Math.PI/2, (i%2)?Math.PI/2:0, 0);
+    link.material = chandIronM; link.isPickable=false;
+  }
+  // crown: discs, collars and a knop
+  chandCyl('chCrownTop', 0.30, 0.030, 0, 4.50, 0, chandIronM, 14);
+  chandCyl('chCollarA',  0.16, 0.045, 0, 4.455, 0, chandIronM, 12);
+  chandCyl('chColumn',   0.090,0.150, 0, 4.375, 0, chandIronM, 10);
+  chandSphere('chKnop',  0.175, 0, 4.285, 0, chandIronM);
+  chandCyl('chCollarB',  0.20, 0.040, 0, 4.195, 0, chandIronM, 12);
+  chandCyl('chCrownBot', 0.34, 0.035, 0, 4.155, 0, chandIronM, 14);
+
+  // one arm: iron tube from the crown, dipping then rising to a drip pan
+  function chandArm(idx, ang, R, endY, candleH, lit){
+    const cx = Math.cos(ang), sz = Math.sin(ang);
+    const p0 = new BABYLON.Vector3(0.11*cx, 4.16, 0.11*sz);
+    const p1 = new BABYLON.Vector3(0.60*cx, endY-0.30, 0.60*sz);
+    const p2 = new BABYLON.Vector3(R*cx, endY, R*sz);
+    const curve = BABYLON.Curve3.CreateQuadraticBezier(p0,p1,p2,12);
+    const arm = BABYLON.MeshBuilder.CreateTube('chArm'+idx,{path:curve.getPoints(),radius:0.026,tessellation:8,cap:BABYLON.Mesh.CAP_ALL},scene);
+    arm.material = chandIronM; arm.isPickable = false;
+    chandCyl('chPan'+idx, 0.19, 0.022, R*cx, endY+0.015, R*sz, chandIronM, 12);
+    chandCyl('chSock'+idx, 0.062, 0.050, R*cx, endY+0.050, R*sz, chandIronM, 10);
+    if(candleH > 0){
+      chandCyl('chCandle'+idx, 0.048, candleH, R*cx, endY+0.075+candleH/2, R*sz, chandWaxM, 10);
+      if(lit){
+        const fl = BABYLON.MeshBuilder.CreateSphere('chFlame'+idx,{diameter:0.045,segments:6},scene);
+        fl.position.set(R*cx, endY+0.115+candleH, R*sz);   // sits on the wick, not in the wax
+        fl.scaling.y = 2.3; fl.material = chFlameM; fl.isPickable=false;
+        chFlames.push(fl);
+      }
+    }
+  }
+  // upper tier: eight long arms, outer ring
+  const upH  = [0.26,0.22,0.14,0.30,0.18,0.24,0.00,0.20];
+  const upLit= [true,true,false,true,true,true,false,true];
+  for(let i=0;i<8;i++) chandArm(i, i/8*Math.PI*2, 1.45, 4.46, upH[i], upLit[i]);
+  // lower tier: eight shorter arms, offset half a step
+  const loH  = [0.18,0.12,0.20,0.16,0.09,0.22,0.15,0.00];
+  const loLit= [true,false,true,true,false,true,true,false];
+  for(let i=0;i<8;i++) chandArm(8+i, i/8*Math.PI*2 + Math.PI/8, 1.05, 3.94, loH[i], loLit[i]);
+
+  // finial spike and the cage hung under it
+  const chandSpike = BABYLON.MeshBuilder.CreateCylinder('chandSpike',{diameterTop:0.10,diameterBottom:0.012,height:0.34,tessellation:10},scene);
+  chandSpike.position.set(0,3.98,0); chandSpike.material=chandIronM; chandSpike.isPickable=false;
+  chandCyl('chCageTop', 0.28, 0.025, 0, 3.72, 0, chandIronM, 14);
+  chandCyl('chCageBot', 0.28, 0.025, 0, 3.40, 0, chandIronM, 14);
+  for(let i=0;i<8;i++){
+    const a=i/8*Math.PI*2;
+    chandCyl('chCageBar'+i, 0.012, 0.32, Math.cos(a)*0.132, 3.56, Math.sin(a)*0.132, chandIronM, 6);
+  }
+  chandCyl('chCageBase', 0.24, 0.018, 0, 3.385, 0, chandIronM, 14);
+  const chandSkull = chandSphere('chandSkull', 0.115, 0, 3.56, 0, chandBoneM, 10);
+  chandSkull.scaling.set(1, 0.92, 0.86);
+  const chandBeak = BABYLON.MeshBuilder.CreateCylinder('chandBeak',{diameterTop:0.012,diameterBottom:0.045,height:0.10,tessellation:6},scene);
+  chandBeak.position.set(0,3.52,-0.085); chandBeak.rotation.x = -1.25; chandBeak.material=chandBoneM; chandBeak.isPickable=false;
+  chandCyl('chandSkullEye', 0.028, 0.012, -0.038, 3.585, -0.040, mat('chandEyeM'), 6);
+
+  // cobwebs slung under the crown
+  const webTex = new BABYLON.DynamicTexture('chWebTex',{width:128,height:128},scene,false);
+  const wc = webTex.getContext();
+  wc.clearRect(0,0,128,128);
+  wc.strokeStyle='rgba(206,206,196,0.9)'; wc.lineWidth=1;
+  for(let i=0;i<14;i++){ const a=i/14*Math.PI*2;
+    wc.beginPath(); wc.moveTo(64,64); wc.lineTo(64+Math.cos(a)*63, 64+Math.sin(a)*63); wc.stroke(); }
+  for(let r=11;r<64;r+=10){
+    wc.beginPath();
+    for(let i=0;i<=14;i++){ const a=i/14*Math.PI*2; const x=64+Math.cos(a)*r, y=64+Math.sin(a)*r;
+      if(i) wc.lineTo(x,y); else wc.moveTo(x,y); }
+    wc.stroke();
+  }
+  webTex.update(); webTex.hasAlpha = true;
+  const chandWebM = mat('chandWebM'); chandWebM.diffuseTexture = webTex; chandWebM.opacityTexture = webTex;
+  chandWebM.diffuseColor = new BABYLON.Color3(0.55,0.55,0.52);
+  chandWebM.emissiveColor = new BABYLON.Color3(0.05,0.05,0.045);
+  chandWebM.backFaceCulling = false;
+  [[2.55,4.055,0.0],[1.70,4.145,1.1]].forEach(([d,y,ry],wi)=>{
+    const web = BABYLON.MeshBuilder.CreateDisc('chWeb'+wi,{radius:d/2,tessellation:28},scene);
+    web.rotation.x = Math.PI/2; web.rotation.y = ry;
+    web.position.set(0,y,0); web.material = chandWebM; web.isPickable = false;
+  });
+
+  // wax drips, dead moths and wired bones
+  const chandDripM = mat('chandDripM'); chandDripM.diffuseColor=new BABYLON.Color3(0.58,0.54,0.42);
+  [[0,4.44,1.44],[2,4.44,1.44],[4,4.44,1.44],[9,3.92,1.04],[12,3.92,1.04]].forEach(([ai,ty,R],k)=>{
+    const a = (ai<8 ? ai/8*Math.PI*2 : (ai-8)/8*Math.PI*2 + Math.PI/8);
+    const h = 0.06 + (k%3)*0.035;
+    const drip = BABYLON.MeshBuilder.CreateCylinder('chDrip'+k,{diameterTop:0.022,diameterBottom:0.006,height:h,tessellation:6},scene);
+    drip.position.set(Math.cos(a)*R, ty-h/2, Math.sin(a)*R);
+    drip.material = chandDripM; drip.isPickable=false;
+  });
+  const chandMothM = mat('chandMothM'); chandMothM.diffuseColor=new BABYLON.Color3(0.13,0.11,0.09);
+  for(let i=0;i<9;i++){
+    const a = (i*2.1)%(Math.PI*2), R = (i%2)? 1.45 : 1.05;
+    const y = (i%2)? 4.465 : 3.945;
+    const moth = chandSphere('chMoth'+i, 0.045, Math.cos(a)*R+0.03, y+0.02, Math.sin(a)*R, chandMothM, 6);
+    moth.scaling.set(1.5,0.35,1.0); moth.rotation.y = a;
+  }
+  [[1,3.96,1.02],[5,3.96,1.02],[11,4.44,1.42]].forEach(([ai,ty,R],k)=>{
+    const a = (ai<8 ? ai/8*Math.PI*2 : (ai-8)/8*Math.PI*2 + Math.PI/8);
+    const bx = Math.cos(a)*R, bz = Math.sin(a)*R;
+    chandSphere('chBoneK'+k, 0.05, bx, ty-0.03, bz, chandBoneM, 8);
+    chandSphere('chBoneE'+k, 0.05, bx+0.07, ty-0.03, bz+0.04, chandBoneM, 8);
+    const shaft = chandCyl('chBoneS'+k, 0.026, 0.11, bx+0.035, ty-0.03, bz+0.02, chandBoneM, 6);
+    shaft.rotation.z = 1.1; shaft.rotation.y = a;
+  });
+
+  // the light itself
+  chandLight = new BABYLON.PointLight('chandLight', new BABYLON.Vector3(0, 4.25, 0), scene);
+  chandLight.diffuse = new BABYLON.Color3(0.85, 0.58, 0.26);
+  chandLight.intensity = 1.00; chandLight.range = 14;
+  // The hall now runs nine lights (four sconces, fire, candle, moon, chandelier,
+  // hemi). Materials cap at 8 by default, which silently dropped one of them.
+  scene.materials.forEach(m => { if (m.maxSimultaneousLights !== undefined) m.maxSimultaneousLights = 10; });
   
   // Large carpet in center of room
   loadModel('Carpet_1.glb', [0, 0.02, 0], 150, 0, null);
