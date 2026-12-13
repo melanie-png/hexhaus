@@ -134,12 +134,6 @@ function buildLibrary(){
   // West wall north end bookcase (away from secret shelf at x=-7.74, z=-4.6)
   buildBookcase('lib_bcW', -W/2+0.25, 0, -1.2, 2.2, 4.2, 0.45, Math.PI/2, true);
 
-  // Diagonal staircase
-  const STS=10, SY=H*0.5/STS, SZ=0.35, SX=2.5;
-  const soX=-W/2+3, soZ=D/2-1;
-  for(let s=0;s<STS;s++){ const tread=BABYLON.MeshBuilder.CreateBox('lib_tread'+s,{width:SX,height:0.05,depth:SZ},scene); tread.position.set(soX+s*0.4,s*SY+0.05,soZ-s*SZ); tread.material=woodM;
-    const riser=BABYLON.MeshBuilder.CreateBox('lib_riser'+s,{width:SX,height:SY,depth:0.03},scene); riser.position.set(soX+s*0.4,s*SY+SY/2,soZ-s*SZ+SZ/2); riser.material=woodM; }
-
   // ── Renovated Oak Study Desk & Accessories ──
   // Positioned at x=2.7, z=-2.0 while keeping center x=0, z=0 unobstructed
   const deskX=2.7, deskZ=-2.0, deskH=0.76;
