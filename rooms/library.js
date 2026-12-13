@@ -652,10 +652,10 @@ function buildLibrary(){
   }
   const underM=mat('lib_underM');
   underM.diffuseTexture=underTex; underM.emissiveTexture=underTex;
-  underM.emissiveColor=new BABYLON.Color3(0.42,0.385,0.32);
+  underM.emissiveColor=new BABYLON.Color3(0.86,0.80,0.68);
   underM.specularColor=new BABYLON.Color3(0.03,0.03,0.02);
   const mapPlane=BABYLON.MeshBuilder.CreatePlane('lib_underMap',{width:MAPW,height:MAPH},scene);
-  mapPlane.position.set(MAPX,MAPY,MAPZ); mapPlane.rotation.y=-Math.PI/2; mapPlane.material=underM;
+  mapPlane.position.set(MAPX,MAPY,MAPZ); mapPlane.rotation.y=Math.PI/2; mapPlane.material=underM;
   const mapWoodM=mat('lib_mapWoodM'); mapWoodM.diffuseColor=new BABYLON.Color3(0.17,0.11,0.06);
   mapWoodM.emissiveColor=new BABYLON.Color3(0.07,0.045,0.025);
   const fr=(n,w,h,dx,dy)=>{ const m=BABYLON.MeshBuilder.CreateBox(n,{width:0.09,height:h,depth:w},scene);

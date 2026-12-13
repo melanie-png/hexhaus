@@ -299,31 +299,39 @@ function buildLanding(){
     const gl = c.createRadialGradient(64, 66, 8, 64, 80, 116);
     gl.addColorStop(0, 'rgba(126,108,66,0.30)'); gl.addColorStop(1, 'rgba(0,0,0,0.50)');
     c.fillStyle = gl; c.fillRect(0, 0, 128, 160);
-    const grey = [0.05, 0.14, 0.30, 0.46][idx];
-    const xs = [30, 60, 88, 112];
+    // The three adults grey a step in every frame. The child greys once and then
+    // holds: she is the same child in the third frame and in the fourth.
+    const adultGrey = [0.05, 0.16, 0.32, 0.50][idx];
+    const childGrey = [0.05, 0.12, 0.12, 0.12][idx];
+    const xs = [28, 58, 88, 110];
     xs.forEach((x, i) => {
-      const hy = 60 + (i%2)*7;
+      const child = (i === 3);
+      const grey = child ? childGrey : adultGrey;
+      const hy = child ? 66 : 60 + (i%2)*7;
+      const hw = child ? 8.5 : 11, hh = child ? 10.5 : 13;
       c.fillStyle = '#332c21';
       c.beginPath(); c.moveTo(x-17, 160); c.lineTo(x-11, hy+24); c.lineTo(x+11, hy+24); c.lineTo(x+17, 160); c.fill();
       c.fillStyle = '#b8a184';
-      c.beginPath(); c.ellipse(x, hy, 11, 13, 0, 0, Math.PI*2); c.fill();
+      c.beginPath(); c.ellipse(x, hy, hw, hh, 0, 0, Math.PI*2); c.fill();
       const g = Math.round(34 + grey*168);
       c.fillStyle = 'rgb(' + g + ',' + (g-5) + ',' + (g-12) + ')';
-      c.beginPath(); c.ellipse(x, hy-7, 11.5, 9.5, 0, Math.PI, Math.PI*2); c.fill();
-      if (i === 3) { c.beginPath(); c.ellipse(x, hy+2, 10, 8, 0, 0, Math.PI); c.fill(); }
+      c.beginPath(); c.ellipse(x, hy-hh*0.54, hw+0.5, hh*0.73, 0, Math.PI, Math.PI*2); c.fill();
+      if (child) { c.beginPath(); c.ellipse(x, hy+hh*0.55, hw-1, hh*0.62, 0, 0, Math.PI); c.fill(); }
       c.fillStyle = '#1d1710';
-      c.beginPath(); c.arc(x-4, hy+1, 1.3, 0, 7); c.arc(x+4, hy+1, 1.3, 0, 7); c.fill();
+      c.beginPath(); c.arc(x-3.6, hy+1, 1.3, 0, 7); c.arc(x+3.6, hy+1, 1.3, 0, 7); c.fill();
     });
     tex.update();
     const m = mat(nm + 'M'); m.diffuseTexture = tex; m.specularColor = new BABYLON.Color3(0.04, 0.04, 0.03);
     return m;
   }
   const giltM = mat('l_giltM'); giltM.diffuseColor = new BABYLON.Color3(0.34, 0.27, 0.12); giltM.specularColor = new BABYLON.Color3(0.6, 0.52, 0.26);
-  [-4.05, -3.45, -2.85].forEach((fz, fi) => {
-    const fr = BABYLON.MeshBuilder.CreateBox('l_frame'+fi, {width:0.045, height:0.52, depth:0.42}, scene);
+  // Four of them, not three: the card and the painting describe four, and the
+  // point of the sequence is that the child is still a child in the last one.
+  [-4.06, -3.64, -3.22, -2.80].forEach((fz, fi) => {
+    const fr = BABYLON.MeshBuilder.CreateBox('l_frame'+fi, {width:0.045, height:0.46, depth:0.34}, scene);
     fr.position.set(-W/2 + 0.03, 1.68, fz); fr.material = giltM;
     interactables.set('l_frame'+fi, 'landing_frames');
-    const cv = BABYLON.MeshBuilder.CreatePlane('l_canvas'+fi, {width:0.34, height:0.44}, scene);
+    const cv = BABYLON.MeshBuilder.CreatePlane('l_canvas'+fi, {width:0.28, height:0.36}, scene);
     cv.position.set(-W/2 + 0.056, 1.68, fz); cv.rotation.y = Math.PI/2;
     cv.material = miniPortrait('l_canvasM'+fi, fi); cv.isPickable = false;
   });
