@@ -528,11 +528,52 @@ function buildLibrary(){
   const candleLight=new BABYLON.PointLight('lib_cL',new BABYLON.Vector3(W/2-2,1.5,-2),scene);
   candleLight.diffuse=new BABYLON.Color3(0.7,0.5,0.2); candleLight.intensity=0.8; candleLight.range=8;
 
+  // ── the books that never land ──────────────────────────────────────────────
+  // Nine of them circling the room for as long as you are in it. Each one is two
+  // boards hinged on the spine with fanned sheets between, so the covers open and
+  // close like wings the whole time they are up.
+  const flyPageM=mat('lib_flyPageM');
+  flyPageM.diffuseColor=new BABYLON.Color3(0.86,0.80,0.66); flyPageM.specularColor=new BABYLON.Color3(0.06,0.05,0.04);
+  const flyRnd=(()=>{let s=20261213;return()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296;};})();
+  const flyBooks=[];
+  for(let i=0;i<9;i++){
+    const root=new BABYLON.TransformNode('lib_flyBook'+i,scene);
+    const S=0.24+flyRnd()*0.07, HW=0.085+flyRnd()*0.02, TH=0.026+flyRnd()*0.012;
+    const covM=shelfBookM[i%7];
+    const spine=BABYLON.MeshBuilder.CreateBox('lib_flyBook'+i+'_spine',{width:0.02,height:S,depth:TH*1.5},scene);
+    spine.position.set(0,0,-TH+TH*0.75); spine.material=covM; spine.parent=root; spine.isPickable=false;
+    const halves=[];
+    [-1,1].forEach(side=>{
+      const hinge=new BABYLON.TransformNode('lib_flyBook'+i+'_h'+(side<0?'L':'R'),scene); hinge.parent=root;
+      const cov=BABYLON.MeshBuilder.CreateBox('lib_flyBook'+i+'_c'+(side<0?'L':'R'),{width:HW,height:S,depth:0.007},scene);
+      cov.position.set(side*HW/2,0,-TH); cov.material=covM; cov.parent=hinge; cov.isPickable=false;
+      for(let s=0;s<2;s++){
+        const pg=BABYLON.MeshBuilder.CreateBox('lib_flyBook'+i+'_p'+(side<0?'L':'R')+s,{width:HW*0.92,height:S*0.91,depth:TH*0.55},scene);
+        pg.position.set(side*HW*0.48,0,-TH+0.013+s*0.009);
+        pg.rotation.y=-side*0.05*(s+1);
+        pg.material=flyPageM; pg.parent=hinge; pg.isPickable=false;
+      }
+      halves.push({hinge,side});
+    });
+    flyBooks.push({root,halves,
+      rx:2.6+flyRnd()*2.6, rz:2.2+flyRnd()*2.0, cy:1.5+flyRnd()*1.6,
+      sp:(0.14+flyRnd()*0.16)*(flyRnd()<0.5?-1:1), ph:flyRnd()*Math.PI*2,
+      bank:0.2+flyRnd()*0.45, tumble:0.15+flyRnd()*0.35, flap:1.5+flyRnd()*1.3});
+  }
   let ft=0;
   function flk(base,amp,sp,off){ return base+amp*(Math.sin(ft*sp+off)*0.5+Math.sin(ft*sp*2.3+off*1.7)*0.3+Math.sin(ft*sp*0.41+off*0.9)*0.2); }
   scene.registerBeforeRender(()=>{
     ft+=engine.getDeltaTime()*0.001;
     candleLight.intensity=flk(0.8,0.15,2.1,0);
+    flyBooks.forEach(b=>{
+      const t=ft*b.sp+b.ph;
+      b.root.position.set(b.rx*Math.cos(t), b.cy+0.42*Math.sin(t*2+b.ph), b.rz*Math.sin(t));
+      b.root.rotation.y=Math.atan2(-b.rx*Math.sin(t), b.rz*Math.cos(t));
+      b.root.rotation.z=b.bank*Math.sin(t*1.7+b.ph);
+      b.root.rotation.x=b.tumble*Math.sin(t*1.3+b.ph*1.7);
+      const open=0.12+0.46+0.46*Math.sin(ft*b.flap+b.ph);
+      b.halves.forEach(h=>{ h.hinge.rotation.y=-h.side*open; });
+    });
     wisps.forEach((w,i)=>{ w.position.y+=Math.sin(ft*0.5+i*2)*0.003; w.material.emissiveColor=new BABYLON.Color3(flk(0.2,0.1,0.7+i,0),flk(0.5,0.15,0.5+i,1),flk(0.3,0.1,0.6+i,2)); });
   });
 
