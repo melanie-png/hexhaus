@@ -521,6 +521,162 @@ function buildLibrary(){
   helgaLight.diffuse=new BABYLON.Color3(0.85,0.72,0.55); helgaLight.intensity=1.3; helgaLight.range=6;
   const candleLight=new BABYLON.PointLight('lib_cL',new BABYLON.Vector3(W/2-2,1.5,-2),scene);
   candleLight.diffuse=new BABYLON.Color3(0.7,0.5,0.2); candleLight.intensity=0.8; candleLight.range=8;
+  // ── the map of the underworld, hung on the east wall ───────────────────────
+  // One sheet, 3.2m across, painted as a hand-inked chart: nine circles narrowing
+  // to a frozen middle, four rivers running out of it, signed in the corner.
+  const MAPX=W/2-0.11, MAPY=2.16, MAPZ=-0.55, MAPW=3.20, MAPH=2.06;
+  const underTex=new BABYLON.DynamicTexture('lib_underTex',{width:1400,height:900},scene,false);
+  {
+    const c=underTex.getContext(), CW=1400, CH=900;
+    let sd=4711; const rnd=()=>{sd=(sd*1664525+1013904223)%4294967296;return sd/4294967296;};
+    const ink=(a)=>`rgba(50,33,20,${a})`;
+    // paper
+    c.fillStyle='#d6c197'; c.fillRect(0,0,CW,CH);
+    for(let i=0;i<170;i++){
+      const x=rnd()*CW,y=rnd()*CH,r=30+rnd()*250,g=c.createRadialGradient(x,y,0,x,y,r);
+      const col=rnd()<0.5?'118,90,50':'170,146,100';
+      g.addColorStop(0,`rgba(${col},${0.04+rnd()*0.08})`); g.addColorStop(1,`rgba(${col},0)`);
+      c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,6.2832); c.fill();
+    }
+    for(let i=0;i<900;i++){ c.fillStyle=`rgba(92,68,38,${0.03+rnd()*0.10})`; c.fillRect(rnd()*CW,rnd()*CH,1+rnd()*2,1); }
+    // burnt edges
+    const vg=c.createRadialGradient(CW/2,CH/2,CH*0.32,CW/2,CH/2,CH*0.86);
+    vg.addColorStop(0,'rgba(96,66,34,0)'); vg.addColorStop(1,'rgba(78,52,26,0.55)');
+    c.fillStyle=vg; c.fillRect(0,0,CW,CH);
+    const T=(str,x,y,size,o)=>{ o=o||{};
+      c.save(); c.translate(x,y); c.rotate(o.rot||0);
+      c.font=`${o.style||''} ${size}px Georgia, "Times New Roman", serif`;
+      c.fillStyle=ink(o.alpha===undefined?0.9:o.alpha); c.textBaseline='middle'; c.textAlign='left';
+      const ls=o.ls||0, ch=[...str];
+      let w=0; const ws=ch.map(k=>{const m=c.measureText(k).width; w+=m+ls; return m;});
+      w-=ls; let px=o.align==='center'?-w/2:o.align==='right'?-w:0;
+      ch.forEach((k,i)=>{ c.fillText(k,px,0); px+=ws[i]+ls; });
+      c.restore();
+    };
+    const wob=(x,y,amp)=>({x:x+(rnd()-0.5)*amp, y:y+(rnd()-0.5)*amp});
+    const circlePath=(cx,cy,r,amp)=>{ const p=new Path2D(), n=64;
+      for(let i=0;i<=n;i++){ const a=i/n*6.2832, q=wob(cx+Math.cos(a)*r,cy+Math.sin(a)*r,amp);
+        i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y); } p.closePath(); return p; };
+    // border
+    c.strokeStyle=ink(0.85); c.lineWidth=5; c.strokeRect(26,26,CW-52,CH-52);
+    c.lineWidth=1.6; c.strokeRect(42,42,CW-84,CH-84);
+    // title cartouche
+    c.fillStyle='rgba(214,193,151,0.92)'; c.fillRect(390,52,620,86);
+    c.strokeStyle=ink(0.8); c.lineWidth=2.4; c.strokeRect(390,52,620,86);
+    c.lineWidth=1; c.strokeRect(398,60,604,70);
+    T('THE UNDERWORLD',700,86,42,{align:'center',ls:15,alpha:0.92,style:'bold'});
+    T('a true chart of the nine circles, and the roads between them',700,120,19,{align:'center',ls:1.4,alpha:0.62,style:'italic'});
+    // the circles
+    const CX=690, CY=500, RAD=[318,282,248,214,182,152,124,98,74,52];
+    for(let i=0;i<RAD.length;i++){
+      const p=circlePath(CX,CY,RAD[i],i===0?7:4);
+      c.strokeStyle=ink(i===0?0.85:0.7); c.lineWidth=i===0?3.4:2.2; c.stroke(p);
+      if(i<RAD.length-1 && i%2===0){                        // light wash inside every other band
+        c.save(); c.clip(p);
+        c.fillStyle='rgba(120,92,52,0.055)'; c.fillRect(0,0,CW,CH);
+        c.strokeStyle=ink(0.13); c.lineWidth=1;
+        for(let k=-CH;k<CW;k+=9){ c.beginPath(); c.moveTo(k,CY+RAD[0]); c.lineTo(k+300,CY-RAD[0]); c.stroke(); }
+        c.restore();
+      }
+    }
+    // the frozen centre
+    c.save(); c.beginPath(); c.arc(CX,CY,RAD[9]-2,0,6.2832);
+    c.fillStyle='rgba(150,170,175,0.30)'; c.fill();
+    c.strokeStyle=ink(0.5); c.lineWidth=1; c.stroke(); c.restore();
+    c.strokeStyle=ink(0.55); c.lineWidth=1.3;                     // a small winged thing in the ice
+    for(const sx of [-1,1]){ c.beginPath(); c.moveTo(CX,CY-6); c.quadraticCurveTo(CX+sx*22,CY-26,CX+sx*30,CY+2); c.stroke(); }
+    c.beginPath(); c.moveTo(CX,CY-14); c.lineTo(CX,CY+16); c.stroke();
+    // the four rivers out of the middle
+    const river=(pts,label,alpha,rot)=>{
+      c.strokeStyle=ink(alpha); c.lineWidth=2.4; c.beginPath();
+      pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.stroke();
+      c.lineWidth=1; c.strokeStyle=ink(alpha*0.55); c.beginPath();
+      pts.forEach((q,i)=>{ const o=i?1:-1; i?c.lineTo(q[0]+o*5,q[1]):c.moveTo(q[0]+o*5,q[1]); }); c.stroke();
+      const m=pts[Math.floor(pts.length*0.55)];
+      T(label,m[0]+(rot>0?10:-10),m[1],17,{align:rot>0?'left':'right',rot:rot,ls:3,alpha:alpha,style:'italic'});
+    };
+    river([[CX,CY-52],[CX-16,440],[CX+14,380],[CX-10,318],[CX+8,250],[CX-6,196]],'ACHERON',0.72,0);
+    river([[CX-52,CY],[CX-120,516],[CX-186,494],[CX-244,522],[CX-300,502]],'STYX',0.72,0);
+    river([[CX-40,CY+38],[CX-110,560],[CX-180,584],[CX-250,572]],'PHLEGETHON',0.62,-0.06);
+    river([[CX+40,CY+38],[CX+116,556],[CX+196,588],[CX+268,600]],'COCYTUS',0.55,0.06);
+    // numbered discs down the left of the rings
+    const NUMS=['I','II','III','IV','V','VI','VII','VIII','IX'];
+    NUMS.forEach((n,i)=>{
+      const r=(RAD[i]+RAD[i+1])/2, x=CX-r*0.97, y=CY;
+      c.beginPath(); c.arc(x,y,15,0,6.2832); c.fillStyle='rgba(214,193,151,0.95)'; c.fill();
+      c.strokeStyle=ink(0.75); c.lineWidth=1.6; c.stroke();
+      T(n,x,y+1,n.length>2?13:16,{align:'center',alpha:0.9});
+    });
+    // the gate, top
+    c.strokeStyle=ink(0.85); c.lineWidth=2.6;
+    c.beginPath(); c.moveTo(CX-26,CY-RAD[0]-30); c.lineTo(CX-26,CY-RAD[0]-4); c.lineTo(CX+26,CY-RAD[0]-4); c.lineTo(CX+26,CY-RAD[0]-30); c.stroke();
+    c.beginPath(); c.moveTo(CX-34,CY-RAD[0]-30); c.lineTo(CX+34,CY-RAD[0]-30); c.stroke();
+    c.lineWidth=1.2; for(let i=1;i<5;i++){ c.beginPath(); c.moveTo(CX-26+i*10.4,CY-RAD[0]-28); c.lineTo(CX-26+i*10.4,CY-RAD[0]-6); c.stroke(); }
+    T('THE GATE',CX,CY-RAD[0]-46,17,{align:'center',ls:5,alpha:0.75});
+    // mountains round the rim
+    c.strokeStyle=ink(0.5); c.lineWidth=1.4;
+    for(let a=0.35;a<6.0;a+=0.13){ const r=RAD[0]+22+rnd()*16, x=CX+Math.cos(a)*r, y=CY+Math.sin(a)*r;
+      const h=9+rnd()*10, w=10+rnd()*8;
+      c.beginPath(); c.moveTo(x-w,y+h/2); c.lineTo(x,y-h/2); c.lineTo(x+w,y+h/2); c.stroke(); }
+    // right column: the legend
+    const LX=1052, LY=196, LW=290;
+    c.fillStyle='rgba(214,193,151,0.9)'; c.fillRect(LX,LY,LW,330);
+    c.strokeStyle=ink(0.7); c.lineWidth=2; c.strokeRect(LX,LY,LW,330); c.lineWidth=1; c.strokeRect(LX+6,LY+6,LW-12,318);
+    T('THE NINE CIRCLES',LX+LW/2,LY+34,19,{align:'center',ls:3,alpha:0.88,style:'bold'});
+    c.beginPath(); c.moveTo(LX+28,LY+52); c.lineTo(LX+LW-28,LY+52); c.strokeStyle=ink(0.5); c.lineWidth=1; c.stroke();
+    ['LIMBO','THE CARNAL','THE GLUTTONS','THE HOARDERS','THE WRATHFUL','THE HERETICS','THE VIOLENT','THE FRAUDS','THE TRAITORS']
+      .forEach((n,i)=>{
+        const y=LY+76+i*29;
+        T(NUMS[i],LX+30,y,15,{align:'center',alpha:0.85});
+        T(n,LX+58,y,16,{ls:1.6,alpha:0.72,style:'italic'});
+      });
+    // compass rose
+    const RX=1196, RY=760;
+    c.strokeStyle=ink(0.6); c.lineWidth=1.4; c.beginPath(); c.arc(RX,RY,64,0,6.2832); c.stroke();
+    c.beginPath(); c.arc(RX,RY,50,0,6.2832); c.lineWidth=0.8; c.stroke();
+    for(let i=0;i<8;i++){ const a=i*Math.PI/4, l=i%2?40:58;
+      c.beginPath(); c.moveTo(RX,RY); c.lineTo(RX+Math.sin(a)*l,RY-Math.cos(a)*l); c.stroke();
+      if(i%2===0){ c.save(); c.translate(RX,RY); c.rotate(a);
+        c.beginPath(); c.moveTo(0,-58); c.lineTo(7,-14); c.lineTo(0,0); c.closePath();
+        c.fillStyle=ink(0.16); c.fill(); c.restore(); } }
+    T('N',RX,RY-74,16,{align:'center',ls:1,alpha:0.8});
+    // signed, bottom left
+    const NX=76, NY=704;
+    c.fillStyle='rgba(214,193,151,0.86)'; c.fillRect(NX,NY,268,142);
+    c.strokeStyle=ink(0.55); c.lineWidth=1.2; c.strokeRect(NX,NY,268,142);
+    T('Here is the gate, and here',NX+134,NY+38,15,{align:'center',alpha:0.6,style:'italic'});
+    T('the way down. Nine circles,',NX+134,NY+60,15,{align:'center',alpha:0.6,style:'italic'});
+    T('and the last one is ice.',NX+134,NY+82,15,{align:'center',alpha:0.6,style:'italic'});
+    T('H. HEX',NX+134,NY+118,20,{align:'center',ls:5,alpha:0.8,style:'bold'});
+    underTex.update();
+  }
+  const underM=mat('lib_underM');
+  underM.diffuseTexture=underTex; underM.emissiveTexture=underTex;
+  underM.emissiveColor=new BABYLON.Color3(0.42,0.385,0.32);
+  underM.specularColor=new BABYLON.Color3(0.03,0.03,0.02);
+  const mapPlane=BABYLON.MeshBuilder.CreatePlane('lib_underMap',{width:MAPW,height:MAPH},scene);
+  mapPlane.position.set(MAPX,MAPY,MAPZ); mapPlane.rotation.y=-Math.PI/2; mapPlane.material=underM;
+  const mapWoodM=mat('lib_mapWoodM'); mapWoodM.diffuseColor=new BABYLON.Color3(0.17,0.11,0.06);
+  mapWoodM.emissiveColor=new BABYLON.Color3(0.07,0.045,0.025);
+  const fr=(n,w,h,dx,dy)=>{ const m=BABYLON.MeshBuilder.CreateBox(n,{width:0.09,height:h,depth:w},scene);
+    m.position.set(MAPX+0.02,MAPY+dy,MAPZ+dx); m.material=mapWoodM; return m; };
+  fr('lib_mapFrT',MAPW+0.24,0.13,0,MAPH/2+0.065);
+  fr('lib_mapFrB',MAPW+0.24,0.13,0,-MAPH/2-0.065);
+  const frV=(n,dz)=>{ const m=BABYLON.MeshBuilder.CreateBox(n,{width:0.09,height:MAPH+0.26,depth:0.13},scene);
+    m.position.set(MAPX+0.02,MAPY,MAPZ+dz); m.material=mapWoodM; return m; };
+  frV('lib_mapFrL',-MAPW/2-0.065); frV('lib_mapFrR',MAPW/2+0.065);
+  const mapBrassM=mat('lib_mapBrassM'); mapBrassM.diffuseColor=new BABYLON.Color3(0.52,0.40,0.18);
+  mapBrassM.emissiveColor=new BABYLON.Color3(0.16,0.12,0.05);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy],i)=>{
+    const st=BABYLON.MeshBuilder.CreateSphere('lib_mapStud'+i,{diameter:0.075,segments:8},scene);
+    st.position.set(MAPX-0.02,MAPY+sy*(MAPH/2+0.065),MAPZ+sx*(MAPW/2+0.065));
+    st.material=mapBrassM; st.scaling.x=0.5; st.isPickable=false;
+  });
+  const mapLight=new BABYLON.PointLight('lib_mapL',new BABYLON.Vector3(MAPX-1.5,MAPY+0.5,MAPZ),scene);
+  mapLight.diffuse=new BABYLON.Color3(0.95,0.80,0.55); mapLight.intensity=0.85; mapLight.range=7;
+  interactables.set('lib_underMap','underworld');
+  ['lib_mapFrT','lib_mapFrB','lib_mapFrL','lib_mapFrR'].forEach(n=>interactables.set(n,'underworld'));
+
 
   // ── the books that never land ──────────────────────────────────────────────
   // Nine of them circling the room for as long as you are in it. Each one is two
