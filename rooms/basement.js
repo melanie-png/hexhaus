@@ -163,10 +163,87 @@ function buildBasement(){
     for(let j=0;j<3;j++){ const jar=BABYLON.MeshBuilder.CreateCylinder('bs_nJar'+s+j,{diameterTop:0.06,diameterBottom:0.08,height:0.18,tessellation:8},scene); jar.position.set(-W/2+0.5-0.2+j*0.2,1.1+s*0.6,-2); const jm=mat('bs_njm'+s+j); jm.diffuseColor=new BABYLON.Color3(0.2+Math.random()*0.2,0.1+Math.random()*0.1,0.05+Math.random()*0.05); jar.material=jm; }
   }
 
-  // Hanging herbs
-  for(let h=0;h<4;h++){ const hz=-3+h*1.5;
-    const herb=BABYLON.MeshBuilder.CreateCylinder('bs_herb'+h,{diameterTop:0.03,diameterBottom:0.1,height:0.4,tessellation:6},scene); herb.position.set(-W/2+0.2,3.0,hz); const hm=mat('bs_hm'+h); hm.diffuseColor=new BABYLON.Color3(0.2,0.22,0.1); herb.material=hm;
+  // ─── Dead plants on the west wall ──────────────────────────────────────────
+  // What hung here was four tapered cones in olive green, which read as fresh
+  // bunches. These are bunches that died on the hook: black stems, shrivelled
+  // leaves, and most of the leaf already on the floor underneath.
+  const deadStemA=mat('bs_deadStemA'); deadStemA.diffuseColor=new BABYLON.Color3(0.300,0.250,0.180); deadStemA.emissiveColor=new BABYLON.Color3(0.085,0.070,0.048); deadStemA.specularColor=new BABYLON.Color3(0.02,0.02,0.02);
+  const deadStemB=mat('bs_deadStemB'); deadStemB.diffuseColor=new BABYLON.Color3(0.420,0.380,0.300); deadStemB.emissiveColor=new BABYLON.Color3(0.115,0.100,0.075); deadStemB.specularColor=new BABYLON.Color3(0.02,0.02,0.02);
+  const deadLeafM=mat('bs_deadLeafM'); deadLeafM.diffuseColor=new BABYLON.Color3(0.280,0.200,0.110); deadLeafM.emissiveColor=new BABYLON.Color3(0.080,0.056,0.030); deadLeafM.specularColor=new BABYLON.Color3(0.02,0.02,0.02); deadLeafM.backFaceCulling=false;
+  const deadLeafPale=mat('bs_deadLeafPale'); deadLeafPale.diffuseColor=new BABYLON.Color3(0.440,0.380,0.270); deadLeafPale.emissiveColor=new BABYLON.Color3(0.130,0.110,0.078); deadLeafPale.specularColor=new BABYLON.Color3(0.02,0.02,0.02); deadLeafPale.backFaceCulling=false;
+  const twineM=mat('bs_twineM'); twineM.diffuseColor=new BABYLON.Color3(0.135,0.105,0.070);
+  const deadUmbelM=mat('bs_deadUmbelM'); deadUmbelM.diffuseColor=new BABYLON.Color3(0.460,0.420,0.330); deadUmbelM.emissiveColor=new BABYLON.Color3(0.140,0.125,0.095); deadUmbelM.specularColor=new BABYLON.Color3(0.02,0.02,0.02); deadUmbelM.backFaceCulling=false;
+
+  const deadStemsA=[], deadStemsB=[], deadLeavesDark=[], deadLeavesPale=[], deadUmbels=[];
+  function deadBunch(name,x,z,seed,bare){
+    let s=seed; const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+    const ceilY=H, knotY=ceilY-0.30;
+    const hook=BABYLON.MeshBuilder.CreateTorus(name+'_hook',{diameter:0.055,thickness:0.012,tessellation:8},scene);
+    hook.position.set(x,ceilY-0.035,z); hook.rotation.x=Math.PI/2; hook.material=ironM; hook.isPickable=false;
+    const cord=BABYLON.MeshBuilder.CreateCylinder(name+'_cord',{diameter:0.009,height:0.24,tessellation:5},scene);
+    cord.position.set(x,ceilY-0.16,z); cord.material=twineM; cord.isPickable=false;
+    const knot=BABYLON.MeshBuilder.CreateSphere(name+'_knot',{diameter:0.075,segments:6},scene);
+    knot.position.set(x,knotY,z); knot.scaling.y=0.75; knot.material=twineM; knot.isPickable=false;
+    const up=new BABYLON.Vector3(0,1,0);
+    function aim(mesh,dx,dy,dz){
+      const dir=new BABYLON.Vector3(dx,dy,dz).normalize();
+      const axis=BABYLON.Vector3.Cross(up,dir);
+      if(axis.length()>1e-6){ mesh.rotationQuaternion=BABYLON.Quaternion.RotationAxis(axis.normalize(),Math.acos(BABYLON.Vector3.Dot(up,dir))); }
+    }
+    const nStems=bare?9:14;
+    for(let i=0;i<nStems;i++){
+      const ang=rnd()*Math.PI*2, lean=0.10+rnd()*0.55, len=(bare?0.26:0.34)+rnd()*0.30;
+      const dx=Math.abs(Math.cos(ang))*Math.sin(lean), dz=Math.sin(ang)*Math.sin(lean), dy=-Math.cos(lean);
+      const st=BABYLON.MeshBuilder.CreateCylinder(name+'_stem'+i,{diameterTop:0.013,diameterBottom:0.004,height:len,tessellation:5},scene);
+      st.position.set(x+dx*len*0.5, knotY+dy*len*0.5, z+dz*len*0.5);
+      aim(st,dx,dy,dz); st.isPickable=false;
+      (i%3===0?deadStemsB:deadStemsA).push(st);
+      if(!bare){
+        const nLeaf=Math.floor(rnd()*3);
+        for(let l=0;l<nLeaf;l++){
+          const t=0.35+rnd()*0.6;
+          const leaf=BABYLON.MeshBuilder.CreatePlane(name+'_leaf'+i+'_'+l,{width:0.026+rnd()*0.016,height:0.055+rnd()*0.04,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+          leaf.position.set(x+dx*len*t, knotY+dy*len*t, z+dz*len*t);
+          leaf.rotation.set((rnd()-0.5)*1.6, rnd()*Math.PI, (rnd()-0.5)*1.6);
+          leaf.isPickable=false;
+          (rnd()>0.72?deadLeavesPale:deadLeavesDark).push(leaf);
+        }
+      }
+    }
+    const nUmb=bare?1:3;
+    for(let u=0;u<nUmb;u++){
+      const ang=rnd()*Math.PI*2, lean=0.35+rnd()*0.55, len=0.26+rnd()*0.26;
+      const ux=Math.abs(Math.cos(ang))*Math.sin(lean), uz=Math.sin(ang)*Math.sin(lean), uy=-Math.cos(lean);
+      const umb=BABYLON.MeshBuilder.CreateDisc(name+'_umbel'+u,{radius:0.030+rnd()*0.022,tessellation:7,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+      umb.position.set(x+ux*len, knotY+uy*len, z+uz*len);
+      umb.rotation.set((rnd()-0.5)*2.2, rnd()*Math.PI*2, (rnd()-0.5)*2.2);
+      umb.isPickable=false; deadUmbels.push(umb);
+    }
+    const strag=BABYLON.MeshBuilder.CreateCylinder(name+'_straggler',{diameterTop:0.008,diameterBottom:0.003,height:0.66,tessellation:5},scene);
+    strag.position.set(x+0.05,knotY-0.30,z+0.02); strag.rotation.z=-0.22; strag.rotation.x=-0.12; strag.isPickable=false; deadStemsA.push(strag);
+    const nFallen=bare?4:7;
+    for(let i=0;i<nFallen;i++){
+      const fl=BABYLON.MeshBuilder.CreatePlane(name+'_fallen'+i,{width:0.024+rnd()*0.02,height:0.05+rnd()*0.035,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+      fl.rotation.x=Math.PI/2+(rnd()-0.5)*0.35; fl.rotation.y=rnd()*Math.PI*2;
+      fl.position.set(x-0.18+rnd()*0.44, 0.006+rnd()*0.012, z-0.22+rnd()*0.44);
+      fl.isPickable=false;
+      (rnd()>0.6?deadLeavesPale:deadLeavesDark).push(fl);
+    }
+    return knotY;
   }
+  deadBunch('bs_dead1',-W/2+0.22,-3.0,17,false);
+  deadBunch('bs_dead2',-W/2+0.22,-1.5,53,false);
+  deadBunch('bs_dead3',-W/2+0.22, 0.0,91,true);
+  deadBunch('bs_dead4',-W/2+0.22, 1.5,137,false);
+  // stems and leaves merged per material, so four dead bunches cost five draws
+  [[deadStemsA,'bs_deadStemsA',deadStemA],[deadStemsB,'bs_deadStemsB',deadStemB],[deadLeavesDark,'bs_deadLeavesDark',deadLeafM],[deadLeavesPale,'bs_deadLeavesPale',deadLeafPale],[deadUmbels,'bs_deadUmbels',deadUmbelM]].forEach(function(cfg){
+    if(!cfg[0].length) return;
+    const merged=BABYLON.Mesh.MergeMeshes(cfg[0],true,true,undefined,false,false);
+    if(merged){ merged.name=cfg[1]; merged.material=cfg[2]; merged.isPickable=false; }
+  });
+  // a dim warm catch on the wall so the dead bunches read, without lighting the room
+  const herbL=new BABYLON.PointLight('bs_herbL',new BABYLON.Vector3(-W/2+0.9,3.15,-0.75),scene);
+  herbL.diffuse=new BABYLON.Color3(0.88,0.66,0.38); herbL.intensity=0.55; herbL.range=3.2;
 
   // Lights
   const winLight=new BABYLON.PointLight('bs_wL',new BABYLON.Vector3(0,3,-D/2+1),scene);
