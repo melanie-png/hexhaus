@@ -219,32 +219,70 @@ function buildLibrary(){
     leg.position.set(chairX+lx,0.10,chairZ+lz); leg.material=woodM; leg.isPickable=false;
   });
 
-  // ── Renovated Patterned Victorian Reading Rug ──
+  // ── the rug, moved out into the middle of the floor and darkened ───────────
   // Retaining mesh name lib_rug and material lib_rugM
+  const RUGW = 6.4, RUGD = 7.8;
   let rugTex=null;
   if(typeof BABYLON.DynamicTexture !== 'undefined'){
-    const dt=new BABYLON.DynamicTexture('lib_rugTex',{width:256,height:256},scene,false);
+    // canvas matches the rug's proportions so the border is even on all four sides
+    const TW = 512, TH = 624;
+    const dt=new BABYLON.DynamicTexture('lib_rugTex',{width:TW,height:TH},scene,false);
     const ctx=dt.getContext();
-    // Rich burgundy base
-    ctx.fillStyle='#3a080c'; ctx.fillRect(0,0,256,256);
-    // Outer gold border frame
-    ctx.strokeStyle='#c89632'; ctx.lineWidth=10; ctx.strokeRect(12,12,232,232);
-    ctx.strokeStyle='#5a1218'; ctx.lineWidth=4; ctx.strokeRect(22,22,212,212);
-    // Inner filigree pattern & diamond medallion
-    ctx.strokeStyle='#d4a242'; ctx.lineWidth=3;
+    const cx = TW/2, cy = TH/2;
+    // near-black burgundy ground, mottled so it is not a flat slab
+    ctx.fillStyle='#330d12'; ctx.fillRect(0,0,TW,TH);
+    for(let i=0;i<2600;i++){
+      const px=Math.random()*TW, py=Math.random()*TH;
+      const v=Math.random();
+      ctx.fillStyle = v>0.6 ? 'rgba(92,28,26,0.30)' : 'rgba(0,0,0,0.35)';
+      ctx.fillRect(px,py,2,2);
+    }
+    // border: a dull gold band, an inner dark line, and a guard stripe
+    const m=26;
+    ctx.strokeStyle='#8f6d2b'; ctx.lineWidth=14; ctx.strokeRect(m,m,TW-m*2,TH-m*2);
+    ctx.strokeStyle='#a8853a'; ctx.lineWidth=3; ctx.strokeRect(m+13,m+13,TW-(m+13)*2,TH-(m+13)*2);
+    ctx.strokeStyle='#2b0a0d'; ctx.lineWidth=8; ctx.strokeRect(m+24,m+24,TW-(m+24)*2,TH-(m+24)*2);
+    // corner motifs
+    const cm=[[m+44,m+44],[TW-m-44,m+44],[m+44,TH-m-44],[TW-m-44,TH-m-44]];
+    ctx.strokeStyle='#9b7a30'; ctx.lineWidth=3;
+    cm.forEach(c=>{
+      ctx.beginPath(); ctx.arc(c[0],c[1],20,0,Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(c[0],c[1],9,0,Math.PI*2); ctx.stroke();
+    });
+    // field: a long central medallion, diamond inside it
+    ctx.strokeStyle='#8f6d2b'; ctx.lineWidth=4;
     ctx.beginPath();
-    ctx.moveTo(128,40); ctx.lineTo(216,128); ctx.lineTo(128,216); ctx.lineTo(40,128); ctx.closePath();
+    ctx.moveTo(cx,cy-TH*0.30); ctx.lineTo(cx+TW*0.30,cy); ctx.lineTo(cx,cy+TH*0.30); ctx.lineTo(cx-TW*0.30,cy); ctx.closePath();
     ctx.stroke();
-    ctx.beginPath(); ctx.arc(128,128,35,0,Math.PI*2); ctx.stroke();
-    ctx.fillStyle='#5a1218'; ctx.fill();
+    ctx.strokeStyle='#4a1a1e'; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy-TH*0.20); ctx.lineTo(cx+TW*0.20,cy); ctx.lineTo(cx,cy+TH*0.20); ctx.lineTo(cx-TW*0.20,cy); ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle='#a8853a'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.ellipse(cx,cy,TW*0.10,TH*0.085,0,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#3a1114'; ctx.beginPath(); ctx.ellipse(cx,cy,TW*0.10,TH*0.085,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#5a3f18'; ctx.lineWidth=2;
+    for(let i=-3;i<=3;i++){
+      const off=i*TH*0.075;
+      ctx.beginPath(); ctx.moveTo(cx-TW*0.13, cy+off); ctx.lineTo(cx+TW*0.13, cy+off); ctx.stroke();
+    }
+    // a worn patch where feet have crossed it for a hundred years
+    const wear=ctx.createRadialGradient(cx,cy+TH*0.12,10,cx,cy+TH*0.12,TW*0.34);
+    wear.addColorStop(0,'rgba(0,0,0,0.26)'); wear.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=wear; ctx.fillRect(0,0,TW,TH);
     dt.update(); rugTex=dt;
   }
   const rugM=mat('lib_rugM');
   if(rugTex) rugM.diffuseTexture=rugTex;
-  else rugM.diffuseColor=new BABYLON.Color3(0.32,0.06,0.04);
+  else rugM.diffuseColor=new BABYLON.Color3(0.16,0.03,0.03);
+  // the texture also drives the emissive, the way the library portrait does it, so the
+  // border and medallion stay legible on a rug this dark without lighting the floor with it
+  if(rugTex){ rugM.emissiveTexture=rugTex; rugM.emissiveColor=new BABYLON.Color3(0.46,0.40,0.36); }
+  else rugM.emissiveColor=new BABYLON.Color3(0.22,0.10,0.09);
+  rugM.specularColor=new BABYLON.Color3(0.02,0.02,0.02);
 
-  const rug=BABYLON.MeshBuilder.CreateGround('lib_rug',{width:3.6,height:4.8,subdivisions:2},scene);
-  rug.position.set(W/2-2,0.01,-1.5); rug.material=rugM;
+  const rug=BABYLON.MeshBuilder.CreateGround('lib_rug',{width:RUGW,height:RUGD,subdivisions:2},scene);
+  rug.position.set(0,0.012,0); rug.material=rugM;
 
   // ── THE MOUNTED OWL ─────────────────────────────────────────────────────────
   // It was two spheres with glowing eyes, and clicking it opened the Family
