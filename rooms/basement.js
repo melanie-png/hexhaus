@@ -20,40 +20,63 @@ function buildBasement(){
   const archM=mat('bs_archM'); archM.diffuseColor=new BABYLON.Color3(0.12,0.14,0.12);
   for(let a=0;a<7;a++){ const ang=(a/6)*Math.PI; const ax=Math.cos(ang)*0.9; const ay=3.75+Math.sin(ang)*0.4; const b=BABYLON.MeshBuilder.CreateBox('bs_arch'+a,{width:0.25,height:0.35,depth:0.3},scene); b.position.set(ax,ay,-D/2+0.1); b.material=archM; }
 
-  // ─── THE GREAT CAULDRON — ritual chamber centrepiece ───
+  // ─── THE GREAT CAULDRON — shrunk and hung from the ceiling on black chains ───
   const CXC=0, CZC=-2.6;                       // cauldron centre
-  const ironM=pbr('bs_ironM',TEX.rock_d,TEX.rock_n,2,2,new BABYLON.Color3(0.09,0.09,0.11)); ironM.specularColor=new BABYLON.Color3(0.25,0.25,0.28); ironM.specularPower=48;
+  const CR=0.73;                               // body radius (was 1.30)
+  const CY=1.95;                               // body centre height, clear of the floor
+  const CHH=CR*0.82;                           // body half-height
+  const rimY=CY+CHH-0.08;                      // rim just under the widest point
+  const ironM=pbr('bs_ironM',TEX.rock_d,TEX.rock_n,2,2,new BABYLON.Color3(0.115,0.115,0.135)); ironM.specularColor=new BABYLON.Color3(0.32,0.32,0.36); ironM.specularPower=40;
   // Bulbous body
-  const body=BABYLON.MeshBuilder.CreateSphere('bs_greatcauldron',{diameter:2.6,segments:20},scene); body.scaling.y=0.82; body.position.set(CXC,1.45,CZC); body.material=ironM;
+  const body=BABYLON.MeshBuilder.CreateSphere('bs_greatcauldron',{diameter:CR*2,segments:20},scene); body.scaling.y=0.82; body.position.set(CXC,CY,CZC); body.material=ironM;
   // Heavy rim
-  const rim=BABYLON.MeshBuilder.CreateTorus('bs_gcrim',{diameter:1.98,thickness:0.14,tessellation:28},scene); rim.position.set(CXC,2.38,CZC); rim.material=ironM;
-  // Belly bands
-  for(let bI=0;bI<2;bI++){ const band=BABYLON.MeshBuilder.CreateTorus('bs_gband'+bI,{diameter:2.35-bI*0.35,thickness:0.05,tessellation:24},scene); band.position.set(CXC,1.15-bI*0.55,CZC); band.material=ironM; }
-  // Tripod legs (quaternion tilt, deterministic)
-  for(let l=0;l<3;l++){ const la=l/3*Math.PI*2+0.5; const fx=Math.cos(la)*1.3, fz=Math.sin(la)*1.3;
-    const leg=BABYLON.MeshBuilder.CreateCylinder('bs_gleg'+l,{diameter:0.13,height:2.5,tessellation:10},scene);
-    leg.position.set(CXC+fx*0.55,1.2,CZC+fz*0.55);
-    const up=new BABYLON.Vector3(0,1,0); const dir=new BABYLON.Vector3(fx*0.45,2.4,fz*0.45).normalize();
-    const axis=BABYLON.Vector3.Cross(up,dir); const ang=Math.acos(Math.min(1,Math.max(-1,BABYLON.Vector3.Dot(up,dir))));
-    leg.rotationQuaternion=BABYLON.Quaternion.RotationAxis(axis.normalize(),ang);
-    leg.material=ironM; }
+  const rim=BABYLON.MeshBuilder.CreateTorus('bs_gcrim',{diameter:CR*1.52,thickness:0.078,tessellation:28},scene); rim.position.set(CXC,rimY,CZC); rim.material=ironM;
+  // Belly bands, sized off the shell so they sit proud of it
+  const srAt=dy=>Math.sqrt(Math.max(0.001,CR*CR-(dy/0.82)*(dy/0.82)));
+  [[-0.17,0.015],[-0.48,0.11]].forEach(([dy,out],bI)=>{ const band=BABYLON.MeshBuilder.CreateTorus('bs_gband'+bI,{diameter:(srAt(dy)+out)*2,thickness:0.028,tessellation:24},scene); band.position.set(CXC,CY+dy,CZC); band.material=ironM; });
+  // Black chains up to a ceiling hook — the cauldron hangs, it does not stand
+  const chainM=mat('bs_chainM'); chainM.diffuseColor=new BABYLON.Color3(0.028,0.028,0.033); chainM.specularColor=new BABYLON.Color3(0.20,0.20,0.24); chainM.specularPower=72;
+  const EYE=new BABYLON.Vector3(CXC,H-0.13,CZC);
+  const mount=BABYLON.MeshBuilder.CreateCylinder('bs_gmount',{diameter:0.17,height:0.05,tessellation:14},scene); mount.position.set(CXC,H-0.025,CZC); mount.material=ironM;
+  const eyeRing=BABYLON.MeshBuilder.CreateTorus('bs_geye',{diameter:0.14,thickness:0.026,tessellation:12},scene); eyeRing.position.copyFrom(EYE); eyeRing.material=chainM;
+  function makeChain(nm,from,to){
+    const d=to.subtract(from); const len=d.length(); const dir=d.normalize();
+    const n=Math.max(6,Math.round(len/0.062));
+    const ref=Math.abs(dir.y)>0.92?new BABYLON.Vector3(1,0,0):new BABYLON.Vector3(0,1,0);
+    const p1=BABYLON.Vector3.Cross(dir,ref).normalize(); const p2=BABYLON.Vector3.Cross(dir,p1).normalize();
+    const links=[];
+    for(let i=0;i<n;i++){
+      const t=(i+0.5)/n;
+      const link=BABYLON.MeshBuilder.CreateTorus(nm+'_l'+i,{diameter:0.094,thickness:0.022,tessellation:8},scene);
+      link.position.set(from.x+dir.x*len*t, from.y+dir.y*len*t, from.z+dir.z*len*t);
+      const axis=(i%2===0)?p1:p2; const zax=BABYLON.Vector3.Cross(dir,axis).normalize();
+      const bm=BABYLON.Matrix.Identity(); BABYLON.Matrix.FromXYZAxesToRef(dir,axis,zax,bm);
+      link.rotationQuaternion=BABYLON.Quaternion.FromRotationMatrix(bm);
+      link.scaling.set(1.55,1,1);
+      link.material=chainM;
+      links.push(link);
+    }
+    // one draw per chain, not twenty-three
+    const merged=BABYLON.Mesh.MergeMeshes(links,true,true,undefined,false,false);
+    if(merged){ merged.name=nm; merged.material=chainM; }
+  }
+  const rimR=CR*0.76;
+  for(let k=0;k<3;k++){ const ka=k/3*Math.PI*2+0.7;
+    const rx=CXC+Math.cos(ka)*rimR, rz=CZC+Math.sin(ka)*rimR;
+    const lug=BABYLON.MeshBuilder.CreateTorus('bs_glug'+k,{diameter:0.08,thickness:0.02,tessellation:10},scene); lug.position.set(rx,rimY+0.02,rz); lug.rotation.x=Math.PI/2; lug.material=chainM;
+    makeChain('bs_chain'+k, new BABYLON.Vector3(rx,rimY+0.04,rz), EYE);
+  }
   // Brew surface + bubbles
+  const BREWY=rimY+0.015, BRAD=0.48;
   const brewM=emitM('bs_brewM',0.10,0.42,0.16,0.9);
-  const brew=BABYLON.MeshBuilder.CreateDisc('bs_brew',{radius:0.86,tessellation:28},scene); brew.rotation.x=Math.PI/2; brew.position.set(CXC,2.42,CZC); brew.material=brewM;
+  const brew=BABYLON.MeshBuilder.CreateDisc('bs_brew',{radius:BRAD,tessellation:28},scene); brew.rotation.x=Math.PI/2; brew.position.set(CXC,BREWY,CZC); brew.material=brewM;
   const bubM=emitM('bs_bubM',0.2,0.65,0.25,1.0);
   const bubbles=[];
-  for(let bI=0;bI<3;bI++){ const bub=BABYLON.MeshBuilder.CreateSphere('bs_bub'+bI,{diameter:0.11,segments:8},scene); bub.material=bubM; bubbles.push(bub); }
-  // Fire beneath
-  const flameM=emitM('bs_gflameM',0.8,0.32,0.06,0.85);
-  const flames=[];
-  for(let f=0;f<3;f++){ const fa=f/3*Math.PI*2+1.0; const fl=BABYLON.MeshBuilder.CreateCylinder('bs_gfire'+f,{diameterTop:0.02,diameterBottom:0.26,height:0.55,tessellation:8},scene);
-    fl.position.set(CXC+Math.cos(fa)*0.5,0.3,CZC+Math.sin(fa)*0.5); fl.material=flameM; flames.push(fl); }
-  const emberM=emitM('bs_emberM',0.5,0.15,0.03,0.6);
-  const ember=BABYLON.MeshBuilder.CreateDisc('bs_gember',{radius:0.75,tessellation:20},scene); ember.rotation.x=Math.PI/2; ember.position.set(CXC,0.02,CZC); ember.material=emberM;
-  // Ladle leaning on the rim
+  for(let bI=0;bI<3;bI++){ const bub=BABYLON.MeshBuilder.CreateSphere('bs_bub'+bI,{diameter:0.06,segments:8},scene); bub.material=bubM; bubbles.push(bub); }
+  // Ladle hooked over the rim
   const ladleM=pbr('bs_ladleM',TEX.darkwood_d,TEX.darkwood_n,1,1,new BABYLON.Color3(0.2,0.14,0.08));
-  const ladle=BABYLON.MeshBuilder.CreateCylinder('bs_ladle',{diameter:0.05,height:1.5,tessellation:8},scene); ladle.position.set(CXC+1.15,2.0,CZC+0.55); ladle.rotation.z=0.85; ladle.rotation.x=0.25; ladle.material=ladleM;
-  const lcup=BABYLON.MeshBuilder.CreateSphere('bs_ladlecup',{diameter:0.2,segments:8},scene); lcup.position.set(CXC+1.68,2.72,CZC+0.85); lcup.scaling.y=0.6; lcup.material=ironM;
+  const ladle=BABYLON.MeshBuilder.CreateCylinder('bs_ladle',{diameter:0.028,height:0.84,tessellation:8},scene); ladle.position.set(CXC+0.60,rimY-0.08,CZC+0.30); ladle.rotation.z=0.85; ladle.rotation.x=0.25; ladle.material=ladleM;
+  const lcup=BABYLON.MeshBuilder.CreateSphere('bs_ladlecup',{diameter:0.11,segments:8},scene); lcup.position.set(CXC+0.92,rimY+0.20,CZC+0.47); lcup.scaling.y=0.6; lcup.material=ironM;
 
   // ─── Ritual circle around the cauldron ───
   const chalkM=mat('bs_chalkM'); chalkM.diffuseColor=new BABYLON.Color3(0.35,0.33,0.30); chalkM.emissiveColor=new BABYLON.Color3(0.12,0.11,0.10);
@@ -150,9 +173,11 @@ function buildBasement(){
   winLight.diffuse=new BABYLON.Color3(0.1,0.3,0.15); winLight.intensity=1.5; winLight.range=18;
   const stillLight=new BABYLON.PointLight('bs_sL',new BABYLON.Vector3(-3,1.5,-1),scene);
   stillLight.diffuse=new BABYLON.Color3(0.4,0.8,0.3); stillLight.intensity=1.0; stillLight.range=8;
-  const fireLight=new BABYLON.PointLight('bs_pL',new BABYLON.Vector3(CXC,0.5,CZC),scene);
-  fireLight.diffuse=new BABYLON.Color3(0.6,0.16,0.03); fireLight.intensity=1.1; fireLight.range=6;
-  const brewLight=new BABYLON.PointLight('bs_brewL',new BABYLON.Vector3(CXC,2.7,CZC),scene);
+  const spillLight=new BABYLON.PointLight('bs_pL',new BABYLON.Vector3(CXC,CY-CHH-0.12,CZC),scene);
+  spillLight.diffuse=new BABYLON.Color3(0.24,0.60,0.22); spillLight.intensity=1.5; spillLight.range=6;
+  const shellLight=new BABYLON.PointLight('bs_shellL',new BABYLON.Vector3(CXC,rimY+0.30,CZC+0.62),scene);
+  shellLight.diffuse=new BABYLON.Color3(0.30,0.72,0.28); shellLight.intensity=1.0; shellLight.range=4;
+  const brewLight=new BABYLON.PointLight('bs_brewL',new BABYLON.Vector3(CXC,BREWY+0.18,CZC),scene);
   brewLight.diffuse=new BABYLON.Color3(0.25,0.75,0.28); brewLight.intensity=1.0; brewLight.range=10;
   const lampLight=new BABYLON.PointLight('bs_lL',new BABYLON.Vector3(3.6,1.5,-3),scene);
   lampLight.diffuse=new BABYLON.Color3(0.7,0.4,0.1); lampLight.intensity=1.5; lampLight.range=10;
@@ -164,20 +189,20 @@ function buildBasement(){
   scene.registerBeforeRender(()=>{
     ft+=engine.getDeltaTime()*0.001;
     stillLight.intensity=flk(1.0,0.2,1.8,0.5);
-    fireLight.intensity=flk(1.1,0.3,3.2,1.5);
+    spillLight.intensity=flk(1.5,0.3,3.2,1.5);
+    shellLight.intensity=flk(1.0,0.18,1.3,0.8);
     brewLight.intensity=flk(1.0,0.25,0.9,2.5);
     lampLight.intensity=flk(1.5,0.2,2.1,2.0);
     if(heat) heat.material.emissiveColor=new BABYLON.Color3(flk(0.8,0.2,4,0),flk(0.3,0.1,4,1),0.02);
     // brew glow pulse
     brewM.emissiveColor=new BABYLON.Color3(flk(0.10,0.03,0.8,0.3),flk(0.42,0.08,0.8,0.3),flk(0.16,0.03,0.8,0.3));
-    bubbles.forEach((bub,bI)=>{ const ba=ft*0.7+bI*2.1; const br=0.45+0.25*Math.sin(bI*2.4);
-      bub.position.set(CXC+Math.cos(ba)*br, 2.42+0.06*Math.abs(Math.sin(ba*1.7)), CZC+Math.sin(ba)*br);
+    bubbles.forEach((bub,bI)=>{ const ba=ft*0.7+bI*2.1; const br=BRAD*(0.55+0.28*Math.sin(bI*2.4));
+      bub.position.set(CXC+Math.cos(ba)*br, BREWY+0.035*Math.abs(Math.sin(ba*1.7)), CZC+Math.sin(ba)*br);
       bub.scaling.setAll(0.7+0.5*Math.abs(Math.sin(ba*1.7))); });
-    flames.forEach((fl,fI)=>{ const s=0.85+0.25*Math.sin(ft*5.5+fI*2.0)+0.1*Math.sin(ft*9.1+fI); fl.scaling.x=s; fl.scaling.z=s; fl.scaling.y=0.9+0.2*Math.sin(ft*4.2+fI*1.3); });
   });
 
   interactables.set('bs_flask','still'); interactables.set('bs_bulb','still'); interactables.set('bs_tube','still');
-  interactables.set('bs_greatcauldron','greatcauldron'); interactables.set('bs_gcrim','greatcauldron'); interactables.set('bs_brew','greatcauldron'); interactables.set('bs_gleg0','greatcauldron');
+  interactables.set('bs_greatcauldron','hungcauldron'); interactables.set('bs_gcrim','hungcauldron'); interactables.set('bs_brew','hungcauldron'); for(let k=0;k<3;k++){ interactables.set('bs_chain'+k,'hungcauldron'); interactables.set('bs_glug'+k,'hungcauldron'); }
   interactables.set('bs_pent','pentagram'); interactables.set('bs_pline0','pentagram');
   interactables.set('bs_bone','bones'); interactables.set('bs_skull','bones');
   for(let hb=0;hb<5;hb++) interactables.set('bs_heapBone'+hb,'bones');
