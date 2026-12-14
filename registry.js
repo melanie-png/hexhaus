@@ -5,7 +5,7 @@ const ROOMS = {
   entrance: { name:'The Entrance Hall',    build:buildEntranceHall,    camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-8.3,x1:8.3,z0:-5.3,z1:5.3, block:[{x0:7.0,x1:9.0,z0:1.2,z1:4.8}]} },
   living:   { name:'The Living Room',       build:buildLivingRoom,      camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-7.3,x1:7.3,z0:-5.3,z1:5.3} },
   kitchen:  { name:'The Kitchen',          build:buildKitchen,         camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-6.3,x1:6.3,z0:-5.3,z1:5.3} },
-  landing:  { name:'The Landing',            build:buildLanding,         camPos:[-3.8,1.7,-1.5], camYaw:0, walk:{x0:-5.8,x1:5.8,z0:-3.8,z1:3.8, block:[{x0:-4.9,x1:-2.7,z0:-4.5,z1:-2.3}]} },
+  landing:  { name:'The Landing',            build:buildLanding,         camPos:[-3.8,1.7,-1.5], camYaw:0, walk:{x0:-5.8,x1:5.8,z0:-3.8,z1:3.8, block:[{x0:-5.05,x1:-2.5,z0:-4.5,z1:-2.1}]} },
   library:  { name:'The Library',           build:buildLibrary,        camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-7.3,x1:7.3,z0:-6.3,z1:6.3} },
   bathroom: { name:'The Bathroom',          build:buildBathroom,        camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-2.3,x1:2.3,z0:-1.8,z1:1.8} },
   pantry:   { name:'The Pantry',            build:buildPantry,          camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-4.3,x1:4.3,z0:-3.3,z1:3.3} },
