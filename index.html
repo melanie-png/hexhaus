@@ -75,6 +75,34 @@
   </div>
 </div>
 
+<script>
+/* Anything that goes wrong after a room builds used to be silent: the scene
+   cleared to its background colour and the room simply looked empty. This puts
+   the message on screen instead, on any device, including a lost WebGL context. */
+(function(){
+  var shown = {};
+  function bar(msg){
+    if (shown[msg]) return; shown[msg] = 1;
+    var el = document.getElementById('err-bar');
+    if (!el){
+      el = document.createElement('div'); el.id = 'err-bar';
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#3a0b0b;color:#ffb3b3;border-top:1px solid #a33;padding:8px 10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:34vh;overflow:auto';
+      document.body.appendChild(el);
+    }
+    el.textContent += (el.textContent ? '\n' : '') + msg;
+  }
+  window.addEventListener('error', function(e){
+    bar('ERROR: ' + (e.message || 'script error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    bar('ERROR: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+  });
+  window.addEventListener('DOMContentLoaded', function(){
+    var c = document.getElementById('game-canvas');
+    if (c) c.addEventListener('webglcontextlost', function(){ bar('WebGL context lost on this device.'); });
+  });
+})();
+</script>
 <script src="core.js?v=20261214release119"></script>
     <script src="sounds.js?v=20261212release110"></script>
 <script src="elements.js?v=20261214release118"></script><script src="rooms/woods.js?v=20261210release65"></script><script src="rooms/exterior.js?v=20261209release56"></script><script src="rooms/entrance.js?v=20261212release84"></script>
@@ -83,7 +111,7 @@
 <script src="rooms/landing.js?v=20261214release119"></script><script src="rooms/library.js?v=20261214release115c"></script>
 <script src="rooms/bathroom.js?v=20261212release106"></script>
 <script src="rooms/pantry.js?v=20261210release70"></script>
-<script src="rooms/basement.js?v=20261214release118"></script>
+<script src="rooms/basement.js?v=20261214release120"></script>
 <script src="rooms/attic.js?v=20261209release52"></script>
 <script src="apparitions.js?v=20260929release12"></script>
 <script src="registry.js?v=20261214release119"></script>

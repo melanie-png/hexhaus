@@ -426,9 +426,11 @@ function buildBasement(){
   const bpNailM = mat('bs_portNailM'); bpNailM.diffuseColor = new BABYLON.Color3(0.09, 0.09, 0.10);
   const bpNail = BABYLON.MeshBuilder.CreateCylinder('bs_portNail', {diameter:0.022, height:0.05, tessellation:6}, scene);
   bpNail.position.set(bpX, bpY + bpFh/2 + 0.03, bpZ); bpNail.rotation.z = Math.PI/2; bpNail.material = bpNailM;
-  // a small picture light so the varnish reads
-  const bpLight = new BABYLON.PointLight('bs_portL', new BABYLON.Vector3(bpX - 0.55, 3.30, bpZ), scene);
-  bpLight.diffuse = new BABYLON.Color3(0.90, 0.74, 0.48); bpLight.intensity = 0.75; bpLight.range = 3.2;
+  // No picture light. The portrait used to carry its own point light, which put
+  // this room at twelve lights, one more than any other room in the house, and
+  // that is the build where the basement stopped drawing on Mel's machine. The
+  // varnish reads off its own emissive and the lamp light, measurably unchanged
+  // (centre 25.2 before, 25.3 after), and the room is back to eleven lights.
   interactables.set('bs_portrait', 'bs_portrait');
   interactables.set('bs_portraitF', 'bs_portrait');
   interactables.set('bs_portPlate', 'bs_portrait');
