@@ -245,6 +245,194 @@ function buildBasement(){
   const herbL=new BABYLON.PointLight('bs_herbL',new BABYLON.Vector3(-W/2+0.9,3.15,-0.75),scene);
   herbL.diffuse=new BABYLON.Color3(0.88,0.66,0.38); herbL.intensity=0.55; herbL.range=3.2;
 
+  // ─── The portrait in the cellar ────────────────────────────────────────────
+  // Hung on the east wall, facing the cauldron: an oil portrait of a man in his
+  // sixties, varnished brown and never cleaned. Not Helga. The name on the plate
+  // is the first name cut into the wall opposite.
+  const bpX = W/2 - 0.10, bpY = 2.34, bpZ = 0.95;
+  const bpW = 0.92, bpH = 1.16;
+  const bpTex = new BABYLON.DynamicTexture('bs_portTex', {width:512, height:646}, scene, true);
+  (function paintPortrait(){
+    const c = bpTex.getContext(), w = 512, h = 646;
+    // ground: brown-black, warm behind the head
+    const bg = c.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#241c14'); bg.addColorStop(0.55, '#1b140f'); bg.addColorStop(1, '#120d09');
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    const glow = c.createRadialGradient(256, 290, 30, 256, 290, 300);
+    glow.addColorStop(0, 'rgba(120,92,58,0.55)'); glow.addColorStop(1, 'rgba(120,92,58,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, w, h);
+
+    // coat: broad shoulders, dark green-black wool
+    const coat = c.createLinearGradient(70, 470, 442, 646);
+    coat.addColorStop(0, '#1a1a17'); coat.addColorStop(0.45, '#26251f'); coat.addColorStop(1, '#111110');
+    c.fillStyle = coat;
+    c.beginPath();
+    c.moveTo(150, 646); c.lineTo(160, 520);
+    c.quadraticCurveTo(190, 470, 256, 462);
+    c.quadraticCurveTo(322, 470, 352, 520);
+    c.lineTo(362, 646); c.closePath(); c.fill();
+    // lapel shadows
+    c.strokeStyle = 'rgba(8,8,7,0.55)'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(214, 470); c.quadraticCurveTo(232, 540, 226, 646); c.stroke();
+    c.beginPath(); c.moveTo(300, 470); c.quadraticCurveTo(282, 540, 290, 646); c.stroke();
+
+    // neck
+    c.fillStyle = '#8d6a4e';
+    c.beginPath(); c.moveTo(216, 372); c.lineTo(296, 372); c.lineTo(306, 466); c.lineTo(206, 466); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(60,38,24,0.55)';
+    c.beginPath(); c.moveTo(216, 372); c.lineTo(250, 372); c.lineTo(246, 470); c.lineTo(206, 466); c.closePath(); c.fill();
+
+    // collar and stock
+    c.fillStyle = '#d8d0bd';
+    c.beginPath(); c.moveTo(198, 452); c.lineTo(256, 500); c.lineTo(314, 452); c.lineTo(330, 476); c.lineTo(256, 536); c.lineTo(182, 476); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(150,142,126,0.65)';
+    c.beginPath(); c.moveTo(256, 500); c.lineTo(314, 452); c.lineTo(330, 476); c.lineTo(256, 536); c.closePath(); c.fill();
+    c.fillStyle = '#b9ad96';
+    c.beginPath(); c.ellipse(256, 512, 40, 22, 0, 0, Math.PI * 2); c.fill();
+
+    // head
+    c.fillStyle = '#a67b58';
+    c.beginPath(); c.ellipse(256, 300, 96, 120, 0, 0, Math.PI * 2); c.fill();
+    // shadow side (light from the left)
+    c.fillStyle = 'rgba(74,48,30,0.42)';
+    c.beginPath(); c.ellipse(292, 306, 70, 112, 0, 0, Math.PI * 2); c.fill();
+    // ears
+    c.fillStyle = '#966c4c';
+    c.beginPath(); c.ellipse(162, 312, 15, 26, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(350, 312, 15, 26, 0, 0, Math.PI * 2); c.fill();
+
+    // hair: iron grey, receding, brushed back
+    c.fillStyle = '#8e8b84';
+    c.beginPath();
+    c.moveTo(162, 268); c.quadraticCurveTo(176, 168, 256, 158);
+    c.quadraticCurveTo(336, 168, 350, 268);
+    c.quadraticCurveTo(332, 216, 300, 206);
+    c.quadraticCurveTo(256, 226, 212, 206);
+    c.quadraticCurveTo(180, 216, 162, 268); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(190,186,178,0.45)'; c.lineWidth = 2;
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21, sx = 176 + t * 160;
+      c.beginPath(); c.moveTo(sx, 168 + Math.sin(t * 3) * 12); c.quadraticCurveTo(sx + 8, 196, sx + 4, 214); c.stroke();
+    }
+
+    // brows
+    c.strokeStyle = '#6d6a63'; c.lineWidth = 9; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(196, 274); c.quadraticCurveTo(222, 262, 246, 272); c.stroke();
+    c.beginPath(); c.moveTo(268, 272); c.quadraticCurveTo(294, 262, 318, 274); c.stroke();
+
+    // eyes: deep set, hooded
+    function eye(ex, ey, sc) {
+      c.fillStyle = '#cbbba2';
+      c.beginPath(); c.ellipse(ex, ey, 22 * sc, 11 * sc, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#5d4a33';
+      c.beginPath(); c.arc(ex, ey, 9 * sc, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#171310';
+      c.beginPath(); c.arc(ex, ey, 4.5 * sc, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(238,232,214,0.85)';
+      c.beginPath(); c.arc(ex - 3 * sc, ey - 3 * sc, 2.2 * sc, 0, Math.PI * 2); c.fill();
+      // upper lid
+      c.strokeStyle = 'rgba(50,32,20,0.9)'; c.lineWidth = 4 * sc;
+      c.beginPath(); c.moveTo(ex - 22 * sc, ey - 6 * sc); c.quadraticCurveTo(ex, ey - 16 * sc, ex + 22 * sc, ey - 6 * sc); c.stroke();
+      // lower bag
+      c.strokeStyle = 'rgba(70,46,30,0.5)'; c.lineWidth = 3 * sc;
+      c.beginPath(); c.moveTo(ex - 18 * sc, ey + 12 * sc); c.quadraticCurveTo(ex, ey + 18 * sc, ex + 18 * sc, ey + 12 * sc); c.stroke();
+    }
+    eye(222, 300, 1); eye(292, 300, 0.94);
+
+    // nose
+    c.strokeStyle = 'rgba(58,36,22,0.75)'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(250, 306); c.quadraticCurveTo(238, 342, 236, 356); c.stroke();
+    c.strokeStyle = 'rgba(214,178,140,0.5)'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(246, 306); c.quadraticCurveTo(238, 336, 240, 350); c.stroke();
+    c.fillStyle = 'rgba(46,28,18,0.8)';
+    c.beginPath(); c.ellipse(238, 362, 8, 5, 0.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(272, 362, 8, 5, -0.2, 0, Math.PI * 2); c.fill();
+
+    // mouth: closed, turned down
+    c.strokeStyle = 'rgba(66,34,26,0.9)'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(222, 398); c.quadraticCurveTo(256, 388, 292, 398); c.stroke();
+    c.strokeStyle = 'rgba(180,132,104,0.55)'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(228, 410); c.quadraticCurveTo(256, 418, 286, 410); c.stroke();
+    // nasolabial folds and chin
+    c.strokeStyle = 'rgba(72,44,28,0.4)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(230, 356); c.quadraticCurveTo(216, 384, 224, 404); c.stroke();
+    c.beginPath(); c.moveTo(284, 356); c.quadraticCurveTo(300, 384, 292, 404); c.stroke();
+    c.fillStyle = 'rgba(214,176,138,0.22)';
+    c.beginPath(); c.ellipse(256, 424, 26, 14, 0, 0, Math.PI * 2); c.fill();
+
+    // craquelure
+    c.strokeStyle = 'rgba(20,12,6,0.30)'; c.lineWidth = 1;
+    for (let i = 0; i < 190; i++) {
+      let x = Math.random() * w, y = Math.random() * h;
+      c.beginPath(); c.moveTo(x, y);
+      for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 26; y += (Math.random() - 0.5) * 26; c.lineTo(x, y); }
+      c.stroke();
+    }
+    // a long crack through the varnish
+    c.strokeStyle = 'rgba(200,190,170,0.20)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(96, 60); c.quadraticCurveTo(210, 210, 300, 330); c.quadraticCurveTo(390, 450, 470, 610); c.stroke();
+
+    // yellowed varnish and grime
+    c.fillStyle = 'rgba(126,92,34,0.13)'; c.fillRect(0, 0, w, h);
+    const vg = c.createRadialGradient(256, 300, 120, 256, 320, 400);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    c.fillStyle = vg; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = 'rgba(30,20,10,' + (0.05 + Math.random() * 0.12) + ')';
+      c.beginPath(); c.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 9, 0, Math.PI * 2); c.fill();
+    }
+  })();
+  bpTex.update();
+  const bpM = mat('bs_portM'); bpM.diffuseTexture = bpTex; bpM.emissiveTexture = bpTex;
+  bpM.emissiveColor = new BABYLON.Color3(0.62, 0.56, 0.46);
+  bpM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+  bpM.backFaceCulling = false;
+  const bpCanvas = BABYLON.MeshBuilder.CreatePlane('bs_portrait', {width:bpW, height:bpH}, scene);
+  bpCanvas.position.set(bpX, bpY, bpZ); bpCanvas.rotation.y = -Math.PI/2; bpCanvas.material = bpM;
+
+  // frame: dark gilt, hung a touch crooked
+  const bpFrameM = mat('bs_portFrameM');
+  bpFrameM.diffuseColor = new BABYLON.Color3(0.205, 0.145, 0.062);
+  bpFrameM.specularColor = new BABYLON.Color3(0.22, 0.17, 0.09); bpFrameM.specularPower = 22;
+  const bpFw = bpW + 0.24, bpFh = bpH + 0.24, bpFrt = 0.075, bpFd = 0.075, bpFx = bpX - 0.035;
+  [[0, bpFh/2 - bpFrt/2, bpFw, bpFrt], [0, -bpFh/2 + bpFrt/2, bpFw, bpFrt]].forEach(function(bar){
+    const b = BABYLON.MeshBuilder.CreateBox('bs_portraitF', {width:bpFd, height:bar[3], depth:bar[2]}, scene);
+    b.position.set(bpFx, bpY + bar[1], bpZ); b.material = bpFrameM;
+  });
+  [[bpFw/2 - bpFrt/2, 0, bpFrt, bpFh], [-bpFw/2 + bpFrt/2, 0, bpFrt, bpFh]].forEach(function(bar){
+    const b = BABYLON.MeshBuilder.CreateBox('bs_portraitF', {width:bpFd, height:bar[3], depth:bar[2]}, scene);
+    b.position.set(bpFx, bpY, bpZ + bar[0]); b.material = bpFrameM;
+  });
+  // brass plate with the name worn nearly smooth
+  const bpPlateTex = new BABYLON.DynamicTexture('bs_portPlateTex', {width:256, height:64}, scene, true);
+  (function(){
+    const c = bpPlateTex.getContext();
+    c.fillStyle = '#5d4a24'; c.fillRect(0, 0, 256, 64);
+    c.fillStyle = 'rgba(120,98,52,0.9)'; c.fillRect(4, 4, 248, 56);
+    c.fillStyle = 'rgba(38,30,16,0.85)'; c.font = 'bold 30px Georgia, serif'; c.textAlign = 'center';
+    c.fillText('ALDRIC', 128, 44);
+    for (let i = 0; i < 26; i++) {
+      c.strokeStyle = 'rgba(96,78,42,' + (0.25 + Math.random() * 0.35) + ')'; c.lineWidth = 1 + Math.random() * 2;
+      const y = Math.random() * 64;
+      c.beginPath(); c.moveTo(Math.random() * 256, y); c.lineTo(Math.random() * 256, y + (Math.random() - 0.5) * 6); c.stroke();
+    }
+  })();
+  bpPlateTex.update();
+  const bpPlateM = mat('bs_portPlateM'); bpPlateM.diffuseTexture = bpPlateTex; bpPlateM.emissiveTexture = bpPlateTex;
+  bpPlateM.emissiveColor = new BABYLON.Color3(0.30, 0.25, 0.14); bpPlateM.backFaceCulling = false;
+  const bpPlate = BABYLON.MeshBuilder.CreatePlane('bs_portPlate', {width:0.26, height:0.065}, scene);
+  bpPlate.position.set(bpFx - 0.045, bpY - bpFh/2 + 0.045, bpZ); bpPlate.rotation.y = -Math.PI/2; bpPlate.material = bpPlateM;
+  // the nail it hangs on
+  const bpNailM = mat('bs_portNailM'); bpNailM.diffuseColor = new BABYLON.Color3(0.09, 0.09, 0.10);
+  const bpNail = BABYLON.MeshBuilder.CreateCylinder('bs_portNail', {diameter:0.022, height:0.05, tessellation:6}, scene);
+  bpNail.position.set(bpX, bpY + bpFh/2 + 0.03, bpZ); bpNail.rotation.z = Math.PI/2; bpNail.material = bpNailM;
+  // a small picture light so the varnish reads
+  const bpLight = new BABYLON.PointLight('bs_portL', new BABYLON.Vector3(bpX - 0.55, 3.30, bpZ), scene);
+  bpLight.diffuse = new BABYLON.Color3(0.90, 0.74, 0.48); bpLight.intensity = 0.75; bpLight.range = 3.2;
+  interactables.set('bs_portrait', 'bs_portrait');
+  interactables.set('bs_portraitF', 'bs_portrait');
+  interactables.set('bs_portPlate', 'bs_portrait');
+
   // Lights
   const winLight=new BABYLON.PointLight('bs_wL',new BABYLON.Vector3(0,3,-D/2+1),scene);
   winLight.diffuse=new BABYLON.Color3(0.1,0.3,0.15); winLight.intensity=1.5; winLight.range=18;
