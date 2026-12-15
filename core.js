@@ -806,14 +806,16 @@ function syncWorld(){
 // Is there room for a pot here? Walls, floors and anything flat are ignored;
 // a merged run of trim bigger than half the room is skipped so it cannot veto
 // every wall position.
-function dpFree(x, z, r){
+function dpFree(x, z, r, skipPots){
+  if (skipPots === undefined) skipPots = true;
   const tb = new BABYLON.BoundingBox(new BABYLON.Vector3(x-r, 0.10, z-r), new BABYLON.Vector3(x+r, 0.66, z+r));
   const ms = scene.meshes;
   for (let i=0;i<ms.length;i++){
     const m = ms[i];
     if (!m || !m.isEnabled() || !m.getBoundingInfo) continue;
     const n = m.name;
-    if (n.indexOf('dp_') === 0) continue;
+    if (skipPots && n.indexOf('dp_') === 0) continue;
+    if (n.indexOf('candle') === 0) continue;
     if (/floor|wall|ceil|sky|rug|carpet|ground|walk|shadow/i.test(n)) continue;
     const bb = m.getBoundingInfo().boundingBox;
     if (!bb) continue;
@@ -848,6 +850,115 @@ function deadPlantScatter(cfg){
     if (cfg.block && cfg.block.some(b => x > b.x0-0.35 && x < b.x1+0.35 && z > b.z0-0.35 && z < b.z1+0.35)) continue;
     if (!dpFree(x, z, 0.34)) continue;
     deadPlant(x, z, 0.82 + ((placed*37)%13)/22, placed*97 + 11);
+    used.push([x,z]); placed++;
+  }
+}
+
+// ── candles ───────────────────────────────────────────────────────────────────
+// Wax and flame only. The house is on a strict light budget, so not one of these
+// is a light source: the flame is an unlit emissive cone and the wax carries a
+// trace emissive so a candle still reads in a dim room. Each cluster merges to
+// three meshes however many candles it holds.
+const CANDLES = { scene:null, flames:[] };
+
+function candleMats(){
+  if (CANDLES.scene === scene && CANDLES.wax) return CANDLES;
+  const wax = mat('candleWaxM');
+  wax.diffuseColor = new BABYLON.Color3(0.88, 0.84, 0.72);
+  wax.emissiveColor = new BABYLON.Color3(0.055, 0.048, 0.036);
+  wax.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
+
+  const wick = mat('candleWickM');
+  wick.diffuseColor = new BABYLON.Color3(0.09, 0.08, 0.07);
+  wick.emissiveColor = new BABYLON.Color3(0.02, 0.014, 0.008);
+
+  const flame = mat('candleFlameM');
+  flame.diffuseColor = new BABYLON.Color3(0, 0, 0);
+  flame.emissiveColor = new BABYLON.Color3(1.0, 0.58, 0.20);
+  flame.disableLighting = true;
+  flame.specularColor = new BABYLON.Color3(0, 0, 0);
+
+  CANDLES.scene = scene; CANDLES.wax = wax; CANDLES.wick = wick; CANDLES.flame = flame;
+  CANDLES.flames = [];
+
+  // One observer for the whole room, so a hundred flames cost one tick.
+  scene.onBeforeRenderObservable.add(() => {
+    if (!CANDLES.flames || !CANDLES.flames.length) return;
+    const t = performance.now() / 1000;
+    for (let i=0;i<CANDLES.flames.length;i++){
+      const f = CANDLES.flames[i];
+      const m = f.mesh;
+      if (!m || m.isDisposed()) continue;
+      const k = 1 + 0.15*Math.sin(t*7.3 + f.phase) + 0.08*Math.sin(t*13.7 + f.phase*2.1);
+      m.scaling.y = k;
+      m.scaling.x = m.scaling.z = 1 + (k-1)*0.45;
+    }
+  });
+  return CANDLES;
+}
+
+function candleCluster(x, z, y0, seed){
+  const M = candleMats();
+  let st = (seed*2654435761) % 2147483647; if (st <= 0) st += 2147483646;
+  const rnd = () => { st = (st*16807) % 2147483647; return st/2147483647; };
+
+  const n = 2 + Math.floor(rnd()*3);
+  const spread = 0.055 + rnd()*0.085;
+  const waxes = [], wicks = [], flames = [];
+  for (let i=0;i<n;i++){
+    const a = rnd()*Math.PI*2, d = rnd()*spread;
+    const cx = x + Math.cos(a)*d, cz = z + Math.sin(a)*d;
+    const h = 0.06 + Math.pow(rnd(), 1.5)*0.40;
+    const r = 0.020 + rnd()*0.030;
+    const body = BABYLON.MeshBuilder.CreateCylinder('candleWax', {diameterTop: r*2*(0.84+rnd()*0.16), diameterBottom: r*2, height: h, tessellation: 10}, scene);
+    body.position.set(cx, y0 + h/2, cz);
+    waxes.push(body);
+
+    const wk = BABYLON.MeshBuilder.CreateCylinder('candleWick', {diameter: 0.007, height: 0.022, tessellation: 4}, scene);
+    wk.position.set(cx, y0 + h + 0.009, cz);
+    wicks.push(wk);
+
+    const fl = BABYLON.MeshBuilder.CreateCylinder('candleFlame', {diameterTop: 0.001, diameterBottom: 0.026 + r*0.35, height: 0.055, tessellation: 6}, scene);
+    fl.position.set(cx, y0 + h + 0.020 + 0.0275, cz);
+    flames.push(fl);
+  }
+
+  const wm = BABYLON.Mesh.MergeMeshes(waxes, true, true, undefined, false, false);
+  if (wm){ wm.name = 'candlesWax'; wm.material = M.wax; wm.isPickable = false; }
+  const km = BABYLON.Mesh.MergeMeshes(wicks, true, true, undefined, false, false);
+  if (km){ km.name = 'candlesWick'; km.material = M.wick; km.isPickable = false; }
+  const fm = BABYLON.Mesh.MergeMeshes(flames, true, true, undefined, false, false);
+  if (fm){
+    fm.name = 'candlesFlame'; fm.material = M.flame; fm.isPickable = false;
+    CANDLES.flames.push({ mesh: fm, phase: rnd()*6.28 });
+  }
+}
+
+function candleScatter(cfg){
+  if (!cfg || cfg.candles === false) return;
+  syncWorld();
+  const want = cfg.candles || 7;
+  const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
+  const xm = (x0+x1)/2, zm = (z0+z1)/2;
+  const ix = 0.62, iz = 0.62;
+  const cands = [
+    [x0+ix, z0+iz], [x1-ix, z0+iz], [x0+ix, z1-iz], [x1-ix, z1-iz],
+    [x0+ix, zm], [x1-ix, zm], [xm, z0+iz], [xm, z1-iz],
+    [x0+ix, (z0+zm)/2], [x1-ix, (zm+z1)/2],
+    [(x0+xm)/2, z0+iz], [(xm+x1)/2, z1-iz],
+    [x0+ix, (zm+z1)/2], [x1-ix, (z0+zm)/2],
+    [(x0+xm)/2, z1-iz], [(xm+x1)/2, z0+iz],
+    [xm, zm]
+  ];
+  const used = [];
+  let placed = 0;
+  for (const c of cands){
+    if (placed >= want) break;
+    const x = c[0], z = c[1];
+    if (used.some(u => Math.hypot(u[0]-x, u[1]-z) < 1.0)) continue;
+    if (cfg.block && cfg.block.some(b => x > b.x0-0.35 && x < b.x1+0.35 && z > b.z0-0.35 && z < b.z1+0.35)) continue;
+    if (!dpFree(x, z, 0.26, false)) continue;
+    candleCluster(x, z, 0.02, placed*173 + 29);
     used.push([x,z]); placed++;
   }
 }
@@ -1175,6 +1286,8 @@ function installWalk(cfg){
   // Chipped paint, torn paper, cracks and damp on the walls. Same rule: it must
   // never be able to take a room down with it.
   try { wallWearScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('wall wear failed in ' + (state && state.currentRoom) + ': ' + e.message); }
+  // Candles all over the house, none of them a light source.
+  try { candleScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('candles failed in ' + (state && state.currentRoom) + ': ' + e.message); }
 
   // A line of salt across a threshold (walk.salt). It holds the player back, but
   // leaning on it scuffs it aside after a moment instead of blocking for good.
