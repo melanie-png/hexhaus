@@ -262,14 +262,14 @@ function buildDoor(name, wx, wz, rotY, dw, dh, y0=0){
 }
 
 // The swing: opens away from you, and you walk through as it passes halfway.
-function swingDoor(d, target){
+function swingDoor(d, target, spawn){
   if(window.SFX) SFX.doorCreak();   // the creak rides the swing
-  if(new URLSearchParams(location.search).has('qa')){ if(target) transitionToRoom(target); return; }   // QA asserts instantly
+  if(new URLSearchParams(location.search).has('qa')){ if(target) transitionToRoom(target, spawn); return; }   // QA asserts instantly
   const t0=performance.now(), T=650; let walked=false;
   const obs=scene.onBeforeRenderObservable.add(()=>{
     const k=Math.min(1,(performance.now()-t0)/T);
     d.hinge.rotation.y=1.9*(1-Math.pow(1-k,3));
-    if(target&&k>0.55&&!walked){walked=true;setTimeout(()=>{if(!state.activeModal)transitionToRoom(target)},60);}
+    if(target&&k>0.55&&!walked){walked=true;setTimeout(()=>{if(!state.activeModal)transitionToRoom(target, spawn)},60);}
     if(k>=1)scene.onBeforeRenderObservable.remove(obs);
   });
 }
@@ -946,7 +946,15 @@ function installWalk(cfg){
   });
 }
 
-function transitionToRoom(roomId){
+// Where a door puts you on the far side, when the room's own entry point is
+// nowhere near that door. Keyed by the room you are leaving and the door you
+// used, because several rooms share one door key.
+const EXIT_SPAWN = {
+  'entrance:door_exterior': { pos: [0, 1.7, 7.7],  yaw: Math.PI },   // out on the porch, facing the yard
+  'exterior:door_entrance': { pos: [0, 1.7, 4.9],  yaw: Math.PI }    // just inside the front door, facing the hall
+};
+
+function transitionToRoom(roomId, spawn){
   if(isTransitioning) return;
   if(!ROOMS[roomId]) { console.warn('Unknown room:', roomId); return; }
   if(recentreAnim){ clearInterval(recentreAnim); recentreAnim=null; }
@@ -966,14 +974,16 @@ function transitionToRoom(roomId){
     scene.fogColor   = new BABYLON.Color3(0.06,0.12,0.18);
     scene.fogDensity = 0.025;
     const r = ROOMS[roomId];
-    camera = new BABYLON.UniversalCamera('cam', new BABYLON.Vector3(r.camPos[0],r.camPos[1],r.camPos[2]), scene);
+    const sp = (spawn && spawn.pos) ? spawn.pos : r.camPos;
+    camera = new BABYLON.UniversalCamera('cam', new BABYLON.Vector3(sp[0],sp[1],sp[2]), scene);
     // FIX: use a valid forward target, not the camera's own position (degenerate → NaN rotation)
-    camera.setTarget(new BABYLON.Vector3(r.camPos[0],r.camPos[1],r.camPos[2]+1));
+    camera.setTarget(new BABYLON.Vector3(sp[0],sp[1],sp[2]+1));
     camera.minZ=0.1; camera.maxZ=60; camera.fov=1.1;
     camera.inputs.clear();
     // FIX: explicitly reset rotation before applyRot to clear any stale state
     camera.rotation = new BABYLON.Vector3(0,0,0);
-    camYaw=r.camYaw; camPitch=0; applyRot();
+    camYaw = (spawn && typeof spawn.yaw === 'number') ? spawn.yaw : r.camYaw;
+    camPitch=0; applyRot();
     // FIX: force view matrix recompute to discard any cached NaN
     camera.getViewMatrix(true);
     removeWalkStick();
@@ -1296,8 +1306,9 @@ function handleInteract(key){
       return;
     }
     const d=DOORS[key];
-    if(d && !d.open){ d.open=true; swingDoor(d, target); }
-    else transitionToRoom(target);
+    const spawn = EXIT_SPAWN[(state.currentRoom||'')+':'+key];
+    if(d && !d.open){ d.open=true; swingDoor(d, target, spawn); }
+    else transitionToRoom(target, spawn);
   } else {
     openModal(key);
   }
