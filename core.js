@@ -800,6 +800,60 @@ function transitionToRoom(roomId){
           : 'STILL NOTHING in ' + watchRoom + ' after the light budget was lowered');
       }, 2500);
     }, 4000);
+
+    // What the GPU actually put on the canvas, read back out of the frame itself.
+    // A room can be built, active and "drawing" while the picture in front of the
+    // player is one flat colour, and nothing above can see that. Nine samples
+    // across the frame settle it. A real room, however dark, is never flat.
+    const probeFrame = (attempt) => {
+      if (scene !== watchScene || !engine || scene.isDisposed) return;
+      let obs = null;
+      obs = scene.onAfterRenderObservable.add(() => {
+        if (obs) scene.onAfterRenderObservable.remove(obs);
+        let line = null, blank = false;
+        try {
+          const gl = engine._gl;
+          const w = engine.getRenderWidth(), h = engine.getRenderHeight();
+          const cw = canvas.clientWidth, chh = canvas.clientHeight;
+          if (!w || !h) {
+            blank = true;
+            line = 'CANVAS IS ' + w + 'x' + h + ' (css ' + cw + 'x' + chh + ') in ' + watchRoom;
+          } else {
+            const buf = new Uint8Array(4);
+            const pts = [[0.5,0.5],[0.22,0.22],[0.78,0.22],[0.22,0.78],[0.78,0.78],[0.5,0.22],[0.5,0.78],[0.22,0.5],[0.78,0.5]];
+            let mn = 255, mx = 0, sum = 0;
+            for (const pt of pts) {
+              gl.readPixels(Math.floor(pt[0]*w), Math.floor((1-pt[1])*h), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+              const l = (buf[0]+buf[1]+buf[2])/3;
+              if (l < mn) mn = l;
+              if (l > mx) mx = l;
+              sum += l;
+            }
+            const mean = sum/pts.length;
+            blank = (mx - mn) < 3 && mx < 45;
+            line = (blank ? 'FRAME IS FLAT ' : 'FRAME OK ') + watchRoom + ' ' + w + 'x' + h +
+              ' css ' + cw + 'x' + chh + ' dpr ' + (window.devicePixelRatio || 1) +
+              ' scaling ' + engine.getHardwareScalingLevel().toFixed(2) +
+              ' lum min ' + mn.toFixed(0) + ' max ' + mx.toFixed(0) + ' mean ' + mean.toFixed(0) +
+              ' active ' + (scene.getActiveMeshes ? scene.getActiveMeshes().length : -1) +
+              ' lights ' + scene.lights.length;
+            if (!blank) return;
+          }
+        } catch (e) { line = 'CANVAS PROBE FAILED: ' + e.message; }
+        window.__hexDiag && window.__hexDiag(line);
+        // A frame that is one flat colour while other rooms render is the render
+        // surface, not the room. Step the resolution down and look again: a
+        // window too large for the GPU to allocate silently draws nothing.
+        if (attempt < 2) {
+          try {
+            engine.setHardwareScalingLevel(attempt === 0 ? 1 : 2);
+            engine.resize(true);
+          } catch (e) {}
+          setTimeout(() => probeFrame(attempt + 1), 1400);
+        }
+      });
+    };
+    setTimeout(() => probeFrame(0), 3000);
   } catch(e) {
     console.error('Room build failed:', roomId, e);
     isTransitioning = false;
