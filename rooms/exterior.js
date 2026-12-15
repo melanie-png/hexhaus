@@ -4,11 +4,13 @@ function buildExterior(){
   // leads into the entrance hall. Rooms look toward +Z at camYaw = PI.
   const W=30, D=26, H=9;
 
-  // outside sky and thinner fog than the interiors
-  scene.clearColor = new BABYLON.Color4(0.015,0.025,0.055,1);
+  // The yard is the same night as the woods, not a brighter one. Mel wants the
+  // outside between the track and the house to stay as dark as the trees, so the
+  // clear colour, the fog and every fill light here are set to the woods' values.
+  scene.clearColor = new BABYLON.Color4(0.008, 0.012, 0.020, 1);
   scene.fogMode    = BABYLON.Scene.FOGMODE_EXP2;
-  scene.fogColor   = new BABYLON.Color3(0.04,0.06,0.11);
-  scene.fogDensity = 0.011;
+  scene.fogColor   = new BABYLON.Color3(0.020, 0.028, 0.040);
+  scene.fogDensity = 0.034;
 
   // ── the night sky: a gradient dome with a starfield and a moon ─────────────
   const SKYW = 2048, SKYH = 1024;
@@ -67,6 +69,10 @@ function buildExterior(){
   skyMat.disableLighting = true;
   skyMat.backFaceCulling = false;
   skyMat.fogEnabled = false;
+  // The dome is drawn with no lighting, so its brightness is the emissive tint
+  // alone. At full white it lit the yard like an overcast afternoon and broke the
+  // step out of the woods; the gradient, stars and moon are untouched, only dimmed.
+  skyMat.emissiveColor = new BABYLON.Color3(0.09, 0.10, 0.14);
 
   const skyDome = BABYLON.MeshBuilder.CreateSphere('ext_sky', {diameter: 480, segments: 32, sideOrientation: BABYLON.Mesh.BACKSIDE}, scene);
   skyDome.material = skyMat;
@@ -126,13 +132,13 @@ function buildExterior(){
   const groundM = mat('ext_gndM');
   groundM.diffuseTexture = seamlessTex('ext_gndTex', '#6a6456', 60, 12345);
   groundM.diffuseTexture.uScale = 26; groundM.diffuseTexture.vScale = 26;
-  groundM.diffuseColor = new BABYLON.Color3(0.34, 0.37, 0.27);
+  groundM.diffuseColor = new BABYLON.Color3(0.06, 0.065, 0.05);
   groundM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
 
   const pathM = mat('ext_pathM');
   pathM.diffuseTexture = seamlessTex('ext_pathTex', '#8a8072', 45, 777);
   pathM.diffuseTexture.uScale = 4; pathM.diffuseTexture.vScale = 68;
-  pathM.diffuseColor = new BABYLON.Color3(0.50, 0.44, 0.34);
+  pathM.diffuseColor = new BABYLON.Color3(0.10, 0.09, 0.07);
   pathM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.04);
 
   const wallM = pbr('ext_wallM', TEX.plaster_d, TEX.plaster_n, 4, 3, new BABYLON.Color3(0.66,0.66,0.58));
@@ -312,7 +318,7 @@ function buildExterior(){
   bLamp.material = emitM('ext_backlampM', 0.85, 0.62, 0.30, 0.8);
   bLamp.position.set(3.4, 2.72, 18.1);
   const bLampL = new BABYLON.PointLight('ext_backlampL', new BABYLON.Vector3(3.4, 2.6, 18.6), scene);
-  bLampL.diffuse = new BABYLON.Color3(0.95, 0.66, 0.32); bLampL.intensity = 2.4; bLampL.range = 14;
+  bLampL.diffuse = new BABYLON.Color3(0.95, 0.66, 0.32); bLampL.intensity = 1.2; bLampL.range = 14;
 
   // wall lanterns on both flanks and the rear corner, so the elevations read
   for (const [lx, lz, rx, rz] of [[-7.6, 12.6, 0, 0], [7.6, 12.6, 0, 0], [-4.2, 18.6, 0, 0]]) {
@@ -320,14 +326,14 @@ function buildExterior(){
     lantern.material = emitM('ext_lantM'+lx+'_'+lz, 0.92, 0.68, 0.34, 0.85);
     lantern.position.set(lx, 2.9, lz);
     const ll = new BABYLON.PointLight('ext_lantL'+lx+'_'+lz, new BABYLON.Vector3(lx*1.12, 2.85, lz), scene);
-    ll.diffuse = new BABYLON.Color3(0.95, 0.70, 0.36); ll.intensity = 2.0; ll.range = 12;
+    ll.diffuse = new BABYLON.Color3(0.95, 0.70, 0.36); ll.intensity = 1.0; ll.range = 12;
   }
 
   // a paved walkway round the house, so the way round is visible rather than guessed
   const walkM = mat('ext_walkM');
   walkM.diffuseTexture = seamlessTex('ext_walkTex', '#7a7266', 40, 4242);
   walkM.diffuseTexture.uScale = 2; walkM.diffuseTexture.vScale = 14;
-  walkM.diffuseColor = new BABYLON.Color3(0.42, 0.38, 0.31);
+  walkM.diffuseColor = new BABYLON.Color3(0.09, 0.085, 0.07);
   walkM.specularColor = new BABYLON.Color3(0.04, 0.04, 0.03);
   const WALKW = 2.3;
   const strips = [
@@ -1187,20 +1193,39 @@ function buildExterior(){
 
   // ── light ──────────────────────────────────────────────────────────────────
   const moon = new BABYLON.DirectionalLight('ext_moon', new BABYLON.Vector3(-0.35,-1,0.55), scene);
-  moon.diffuse = new BABYLON.Color3(0.52,0.62,0.88); moon.intensity = 3.4;
+  moon.diffuse = new BABYLON.Color3(0.46,0.56,0.82); moon.intensity = 0.55;
   const amb = new BABYLON.HemisphericLight('ext_amb', new BABYLON.Vector3(0,1,0), scene);
-  amb.intensity = 0.95; amb.diffuse = new BABYLON.Color3(0.30,0.38,0.55);
-  amb.groundColor = new BABYLON.Color3(0.12,0.13,0.10);
+  amb.intensity = 0.24; amb.diffuse = new BABYLON.Color3(0.24,0.30,0.46);
+  amb.groundColor = new BABYLON.Color3(0.06,0.07,0.06);
+
+  // The phone torch from the track, carried through the treeline. Without it the
+  // yard is now as black as the woods and there is nothing to walk by.
+  const torch = new BABYLON.SpotLight('ext_torch',
+    new BABYLON.Vector3(0, 0.02, 0.1), new BABYLON.Vector3(0, -0.20, 1),
+    1.16, 2.0, scene);
+  torch.parent = camera;
+  torch.diffuse  = new BABYLON.Color3(0.95, 0.91, 0.79);
+  torch.specular = new BABYLON.Color3(0.28, 0.26, 0.22);
+  torch.intensity = 3.2;
+  torch.range = 30;
 
   // lamp flicker, same idiom as the interiors
   let ft=0;
   scene.registerBeforeRender(()=>{
     ft += engine.getDeltaTime()*0.001;
-    lampL.intensity = 1.5 + 0.22*(Math.sin(ft*2.3)*0.6 + Math.sin(ft*5.1)*0.4);
+    lampL.intensity = 1.2 + 0.18*(Math.sin(ft*2.3)*0.6 + Math.sin(ft*5.1)*0.4);
   });
 
   const flood = new BABYLON.PointLight('ext_flood', new BABYLON.Vector3(0,4.5,4.5), scene);
-  flood.diffuse = new BABYLON.Color3(0.40,0.50,0.75); flood.intensity = 2.6; flood.range = 22;
+  flood.diffuse = new BABYLON.Color3(0.40,0.50,0.75); flood.intensity = 0.12; flood.range = 22;
+
+  // Even at the woods' own ambient, moon and fog, the yard still adds up brighter
+  // than the track: open ground instead of a black tunnel, a sky dome, and a house
+  // with its lamps on. One exposure trim on the final image closes the last of the
+  // gap, so walking out of the trees is not a step up in brightness.
+  scene.imageProcessingConfiguration.isEnabled = true;
+  scene.imageProcessingConfiguration.exposure = 0.42;
+  scene.imageProcessingConfiguration.contrast = 1.0;
 
   // ── weather: drifting cloud banks ──────────────────────────────────────────
   const cloudTex = new BABYLON.DynamicTexture('ext_cloudTex', {width:512, height:256}, scene, false);
@@ -1209,8 +1234,8 @@ function buildExterior(){
   for (let i = 0; i < 30; i++) {
     const cx = 50 + Math.random()*412, cy = 80 + Math.random()*110, r = 26 + Math.random()*62;
     const g2 = cc.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g2.addColorStop(0, 'rgba(126,142,178,0.30)');
-    g2.addColorStop(1, 'rgba(126,142,178,0)');
+    g2.addColorStop(0, 'rgba(30,36,48,0.30)');
+    g2.addColorStop(1, 'rgba(30,36,48,0)');
     cc.fillStyle = g2; cc.beginPath(); cc.arc(cx, cy, r, 0, Math.PI*2); cc.fill();
   }
   cloudTex.update();
@@ -1220,7 +1245,7 @@ function buildExterior(){
   cloudMat.emissiveTexture = cloudTex;
   cloudMat.opacityTexture  = cloudTex;
   cloudMat.diffuseColor = new BABYLON.Color3(0,0,0);
-  cloudMat.emissiveColor = new BABYLON.Color3(0.34,0.38,0.48);
+  cloudMat.emissiveColor = new BABYLON.Color3(0.10,0.11,0.14);
   cloudMat.disableLighting = true;
   cloudMat.backFaceCulling = false;
   cloudMat.fogEnabled = false;
@@ -1231,7 +1256,7 @@ function buildExterior(){
   cloudMatLow.emissiveTexture = cloudTex;
   cloudMatLow.opacityTexture  = cloudTex;
   cloudMatLow.diffuseColor = new BABYLON.Color3(0,0,0);
-  cloudMatLow.emissiveColor = new BABYLON.Color3(0.16,0.18,0.24);
+  cloudMatLow.emissiveColor = new BABYLON.Color3(0.06,0.07,0.09);
   cloudMatLow.disableLighting = true;
   cloudMatLow.backFaceCulling = false;
   cloudMatLow.fogEnabled = false;
@@ -1451,13 +1476,13 @@ function buildExterior(){
       flash = Math.max(0, flash - dt * 3.4);
       if (flashAgain > 0) { flashAgain -= dt; if (flashAgain <= 0) flash = Math.max(flash, 0.5); }
       const k = flash * flash;
-      amb.intensity  = 0.95 + k * 3.4;
-      moon.intensity = 3.4  + k * 2.8;
-      skyMat.emissiveColor = new BABYLON.Color3(0.32 + k*0.68, 0.36 + k*0.64, 0.46 + k*0.54);
+      amb.intensity  = 0.24 + k * 3.4;
+      moon.intensity = 0.55 + k * 2.8;
+      skyMat.emissiveColor = new BABYLON.Color3(0.09 + k*0.80, 0.10 + k*0.78, 0.14 + k*0.70);
       if (flash === 0) {
-        amb.intensity = 0.95;
-        moon.intensity = 3.4;
-        skyMat.emissiveColor = new BABYLON.Color3(1, 1, 1);
+        amb.intensity = 0.24;
+        moon.intensity = 0.55;
+        skyMat.emissiveColor = new BABYLON.Color3(0.09, 0.10, 0.14);
       }
     }
   });
