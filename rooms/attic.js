@@ -188,6 +188,43 @@ function buildAttic(){
   makeRoomSwitch('attic', 0.85, 1.35, D/2-0.06, Math.PI);
   interactables.set('door_landing','door_landing');
 
+  // ── the line of salt across the stair head ─────────────────────────────────
+  // Laid right where you come up. It holds for a moment, then scuffs aside: a
+  // warning rather than a wall. The movement side of it lives in core.js, keyed
+  // off walk.salt in registry.js.
+  const saltM = mat('a_saltM');
+  saltM.diffuseColor  = new BABYLON.Color3(0.88, 0.87, 0.82);
+  saltM.emissiveColor = new BABYLON.Color3(0.21, 0.21, 0.20);
+  saltM.specularColor = new BABYLON.Color3(0.34, 0.34, 0.33);
+  const saltZ = 0.75, saltW = 1.15;
+  const saltGrains = [];
+  for (let i = 0; i < 64; i++) {
+    const gx = -saltW + (2 * saltW) * (i / 63) + (Math.random() - 0.5) * 0.05;
+    const gz = saltZ + (Math.random() - 0.5) * 0.075;
+    const b = BABYLON.MeshBuilder.CreateBox('a_salt' + i,
+      {width: 0.03 + Math.random() * 0.055, height: 0.012 + Math.random() * 0.016, depth: 0.02 + Math.random() * 0.045}, scene);
+    b.position.set(gx, 0.009 + Math.random() * 0.008, gz);
+    b.rotation.y = Math.random() * 0.8;
+    b.isPickable = false;
+    saltGrains.push(b);
+  }
+  // a pinch kicked clear of the line on either side
+  for (let i = 0; i < 10; i++) {
+    const b = BABYLON.MeshBuilder.CreateBox('a_saltS' + i, {width: 0.022, height: 0.01, depth: 0.022}, scene);
+    b.position.set((Math.random() - 0.5) * 2.3, 0.006, saltZ + (Math.random() - 0.5) * 0.55);
+    b.isPickable = false;
+    saltGrains.push(b);
+  }
+  const saltLine = BABYLON.Mesh.MergeMeshes(saltGrains, true, true, undefined, false, false);
+  if (saltLine) {
+    saltLine.name = 'a_saltLine';
+    saltLine.material = saltM;
+    saltLine.isPickable = false;
+    if (state && state.saltCrossed) { saltLine.scaling.y = 0.42; saltLine.position.z += 0.06; saltM.alpha = 0.62; }
+    scene.metadata = scene.metadata || {};
+    scene.metadata.saltGrains = [saltLine];
+  }
+
   // ── her cauldron ───────────────────────────────────────────────────────────
   // A great iron pot set between the stair head and Helga, so you come up into
   // the green of it. Emissive brew plus one green light: the attic runs seven

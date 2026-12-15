@@ -702,6 +702,20 @@ function installWalk(cfg){
   const blocks = cfg.block || [];
   const inBlock = (x, z) => blocks.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
 
+  // A line of salt across a threshold (walk.salt). It holds the player back, but
+  // leaning on it scuffs it aside after a moment instead of blocking for good.
+  const salt = cfg.salt || null;
+  let saltPush = 0;
+  let saltGave = !!(state && state.saltCrossed);
+  function giveSalt(){
+    const grains = scene && scene.metadata && scene.metadata.saltGrains;
+    if (grains) grains.forEach(m => {
+      if (!m || m.isDisposed()) return;
+      m.scaling.y = 0.42; m.position.z += 0.06;
+      if (m.material) m.material.alpha = 0.62;
+    });
+  }
+
   // The carried light is one more than these rooms were built for, and Babylon
   // caps lights per material at 8 by default, which silently dropped it. The
   // caps go up just enough to include it.
@@ -744,6 +758,18 @@ function installWalk(cfg){
       let nz = camera.position.z + (fz * mz + rz * mx) * PACE * dt;
       nx = Math.max(cfg.x0, Math.min(cfg.x1, nx));
       nz = Math.max(cfg.z0, Math.min(cfg.z1, nz));
+      // The salt line stops a forward step until it has been pushed through.
+      if (salt && !saltGave && nz < salt.z && nz > salt.z - 1.2 &&
+          nx > salt.x0 && nx < salt.x1) {
+        nz = salt.z + 0.015;
+        saltPush += dt;
+        if (saltPush > (salt.hold || 1.1)) {
+          saltGave = true;
+          if (state) state.saltCrossed = true;
+          if (window.SFX && SFX.rattle) SFX.rattle();
+          giveSalt();
+        }
+      }
       // slide along a blocked edge rather than sticking to it
       if (!inBlock(nx, camera.position.z)) camera.position.x = nx;
       if (!inBlock(camera.position.x, nz)) camera.position.z = nz;
