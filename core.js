@@ -533,15 +533,24 @@ try { const v = parseInt(localStorage.getItem('hexLightCap'), 10); if (v > 0) li
 // from its own texture instead. Per room, not global: a GPU that chokes on one
 // room's light rig has no business flattening the other ten.
 let unlitRooms = [];
+let unlitAll = false;
 try {
   const raw = localStorage.getItem('hexUnlitRooms');
   if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) unlitRooms = a; }
   else if (localStorage.getItem('hexUnlit') === '1') unlitRooms = ['basement'];
+  unlitAll = localStorage.getItem('hexUnlitAll') === '1';
 } catch (e) {}
+function needsUnlit(id){ return unlitAll || unlitRooms.indexOf(id) >= 0; }
 function rememberUnlitRoom(id){
   if (unlitRooms.indexOf(id) >= 0) return;
   unlitRooms.push(id);
-  try { localStorage.setItem('hexUnlitRooms', JSON.stringify(unlitRooms)); localStorage.removeItem('hexUnlit'); } catch (e) {}
+  try {
+    localStorage.setItem('hexUnlitRooms', JSON.stringify(unlitRooms));
+    localStorage.removeItem('hexUnlit');
+    // Two rooms means it is the machine, not the room. Stop making her sit
+    // through the ladder in every doorway.
+    if (unlitRooms.length >= 2) { unlitAll = true; localStorage.setItem('hexUnlitAll', '1'); }
+  } catch (e) {}
 }
 function applyUnlitFallback(sc){
   sc.materials.forEach(m => {
@@ -763,7 +772,7 @@ function transitionToRoom(roomId){
     });
     state.currentRoom = roomId;
     state.roomsVisited[roomId] = true;
-    const alreadyUnlit = unlitRooms.indexOf(roomId) >= 0;
+    const alreadyUnlit = needsUnlit(roomId);
     if (alreadyUnlit) applyUnlitFallback(scene);
     // ── sound & animation pass: your step, the house's noises, one-shot drops ──
     if(window.SFX){
