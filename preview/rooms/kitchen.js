@@ -574,4 +574,16 @@ function buildKitchen(){
   rlPage.position.set(-6.30, 0.988, -0.75); rlPage.rotation.y = 0.18; rlPage.material = rlPageM;
   interactables.set('k_ledgerCover','remedy_ledger');
   interactables.set('k_ledgerPage','remedy_ledger');
+
+  // the switch by the door
+  makeRoomSwitch('kitchen', 1.05, 1.38, D/2 - 0.06, Math.PI);
+
+  // ── bones on the workbench, where she was working on them ─────────────────
+  const kPlateM = mat('k_skelPlateM'); kPlateM.diffuseColor = new BABYLON.Color3(0.48,0.45,0.39);
+  const kPlate = BABYLON.MeshBuilder.CreateCylinder('k_skelPlate', {diameter:0.24, height:0.010, tessellation:16}, scene);
+  kPlate.position.set(-6.30, 0.958, -1.50); kPlate.material = kPlateM; kPlate.isPickable = false;
+  makeSkeleton('k_skelFish', 'fish', -6.30, 0.968, -1.50, {s:0.90, rotY:1.57});
+  const kPlate2 = BABYLON.MeshBuilder.CreateCylinder('k_skelPlate2', {diameter:0.22, height:0.010, tessellation:16}, scene);
+  kPlate2.position.set(-6.30, 0.958, 0.45); kPlate2.material = kPlateM; kPlate2.isPickable = false;
+  makeSkeleton('k_skelHen', 'bird', -6.30, 0.966, 0.45, {s:1.00, rotY:2.2});
 }

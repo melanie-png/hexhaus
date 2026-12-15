@@ -575,6 +575,18 @@ function buildBasement(){
   }
   interactables.set('bs_namesWall','carved_names');
 
+  // ── what she wired back together ──────────────────────────────────────────
+  // A fox hanging at eye height off the stairs, a second one assembled on the
+  // floor, a rat, and fish bones left on the bench.
+  makeSkeleton('bs_skelFoxHang', 'quad', -2.60, 3.02, 3.40, {s:1.15, rotY:0.9, key:'wired_fox'});
+  specimenWire('bs_skelFoxWire', -2.60, 3.40, 4.0, 3.27);
+  makeSkeleton('bs_skelFoxFloor', 'quad', -4.30, 0.02, 3.10, {s:1.45, rotY:0.7});
+  makeSkeleton('bs_skelRat', 'quad', 4.60, 0.02, 3.70, {s:0.45, rotY:1.2});
+  const bsPlateM = mat('bs_skelPlateM'); bsPlateM.diffuseColor = new BABYLON.Color3(0.50,0.47,0.40);
+  const bsPlate = BABYLON.MeshBuilder.CreateCylinder('bs_skelPlate', {diameter:0.26, height:0.012, tessellation:16}, scene);
+  bsPlate.position.set(2.70, 0.936, -3.15); bsPlate.material = bsPlateM; bsPlate.isPickable = false;
+  makeSkeleton('bs_skelFish', 'fish', 2.70, 0.952, -3.15, {s:0.85, rotY:1.35});
+
   // ── what grows in a cellar that has been damp for two centuries ───────────
   // Clusters along the walls and in every corner, tight to the stone where the
   // damp collects. The big one in the far right corner carries her card.

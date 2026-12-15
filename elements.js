@@ -1297,3 +1297,197 @@ function makeCrystalCluster(name, x, z, opts){
 
   return rock;
 }
+
+// ── animal skeletons ────────────────────────────────────────────────────────
+// Wire-mounted specimens: a quadruped, a fish and a bird, built from vertebrae,
+// ribs and long bones rather than sculpted as one lump. Each animal is merged to
+// a single mesh, so a whole skeleton is one draw.
+function boneShared(){
+  let m = scene.getMaterialByName('boneSharedM');
+  if (m) return m;
+  m = mat('boneSharedM');
+  m.diffuseColor  = new BABYLON.Color3(0.58, 0.545, 0.45);
+  m.emissiveColor = new BABYLON.Color3(0.085, 0.080, 0.066);
+  m.specularColor = new BABYLON.Color3(0.10, 0.10, 0.09);
+  return m;
+}
+
+function boneSeg(nm, a, b, r){
+  const len = BABYLON.Vector3.Distance(a, b);
+  if (len < 1e-4) return null;
+  const m = BABYLON.MeshBuilder.CreateCylinder(nm, {diameterTop:r*2, diameterBottom:r*2, height:len, tessellation:5}, scene);
+  m.position.set((a.x+b.x)/2, (a.y+b.y)/2, (a.z+b.z)/2);
+  const dir = b.subtract(a).normalize();
+  const axis = BABYLON.Vector3.Cross(BABYLON.Axis.Y, dir);
+  const ang = Math.acos(Math.max(-1, Math.min(1, BABYLON.Vector3.Dot(BABYLON.Axis.Y, dir))));
+  if (axis.lengthSquared() > 1e-6) m.rotationQuaternion = BABYLON.Quaternion.RotationAxis(axis.normalize(), ang);
+  else if (ang > 1) m.rotationQuaternion = BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X, Math.PI);
+  return m;
+}
+
+function boneBall(nm, p, r){
+  const m = BABYLON.MeshBuilder.CreateSphere(nm, {diameter:r*2, segments:6}, scene);
+  m.position.copyFrom(p);
+  return m;
+}
+
+function skeletonQuadruped(nm, s){
+  const P = [];
+  const V = (x,y,z) => new BABYLON.Vector3(x*s, y*s, z*s);
+  // spine
+  for (let i=0;i<11;i++){
+    const z = -0.20 + i*0.038, y = 0.215 + Math.sin(i/10*Math.PI)*0.014;
+    const v = BABYLON.MeshBuilder.CreateBox(nm+'_v'+i, {size:0.026*s}, scene);
+    v.position.copyFrom(V(0,y,z)); P.push(v);
+  }
+  // ribs, two segments a side so they bow
+  for (let i=0;i<5;i++){
+    const z = -0.14 + i*0.05;
+    [-1,1].forEach(sd => {
+      P.push(boneSeg(nm+'_ra'+i+sd, V(0,0.215,z), V(sd*0.064,0.150,z-0.006), 0.0055*s));
+      P.push(boneSeg(nm+'_rb'+i+sd, V(sd*0.064,0.150,z-0.006), V(sd*0.038,0.092,z-0.014), 0.005*s));
+    });
+  }
+  // shoulder blades and pelvis
+  [-1,1].forEach(sd => {
+    const bl = BABYLON.MeshBuilder.CreateBox(nm+'_blade'+sd, {width:0.016*s, height:0.05*s, depth:0.055*s}, scene);
+    bl.position.copyFrom(V(sd*0.048, 0.185, 0.115)); bl.rotation.z = sd*0.25; P.push(bl);
+  });
+  const pel = BABYLON.MeshBuilder.CreateBox(nm+'_pelvis', {width:0.075*s, height:0.035*s, depth:0.05*s}, scene);
+  pel.position.copyFrom(V(0,0.205,-0.205)); P.push(pel);
+  // skull, snout, jaw
+  const sk = BABYLON.MeshBuilder.CreateBox(nm+'_skull', {width:0.048*s, height:0.044*s, depth:0.058*s}, scene);
+  sk.position.copyFrom(V(0,0.222,0.248)); P.push(sk);
+  const sn = BABYLON.MeshBuilder.CreateCylinder(nm+'_snout', {diameterTop:0.018*s, diameterBottom:0.034*s, height:0.048*s, tessellation:5}, scene);
+  sn.rotation.x = Math.PI/2; sn.position.copyFrom(V(0,0.214,0.292)); P.push(sn);
+  const jw = BABYLON.MeshBuilder.CreateBox(nm+'_jaw', {width:0.032*s, height:0.010*s, depth:0.072*s}, scene);
+  jw.position.copyFrom(V(0,0.196,0.272)); P.push(jw);
+  // four legs, three bones and a foot each
+  [[0.052,0.132],[ -0.052,0.132],[0.052,-0.168],[-0.052,-0.168]].forEach(([lx,lz],li) => {
+    const hip = V(lx, 0.200, lz), knee = V(lx*1.15, 0.105, lz + (li<2?0.020:-0.016)), ankle = V(lx*1.05, 0.030, lz + (li<2?0.004:-0.004));
+    P.push(boneSeg(nm+'_l'+li+'a', hip, knee, 0.0065*s));
+    P.push(boneSeg(nm+'_l'+li+'b', knee, ankle, 0.0052*s));
+    P.push(boneBall(nm+'_l'+li+'k', knee, 0.0085*s));
+    P.push(boneBall(nm+'_l'+li+'h', hip, 0.009*s));
+    const foot = BABYLON.MeshBuilder.CreateBox(nm+'_l'+li+'f', {width:0.020*s, height:0.010*s, depth:0.040*s}, scene);
+    foot.position.copyFrom(V(lx*1.05, 0.010, lz + (li<2?0.014:-0.014))); P.push(foot);
+  });
+  // tail
+  for (let i=0;i<6;i++){
+    const z = -0.225 - i*0.030, y = 0.205 + i*0.012;
+    const v = BABYLON.MeshBuilder.CreateBox(nm+'_t'+i, {size:(0.020 - i*0.002)*s}, scene);
+    v.position.copyFrom(V(0,y,z)); P.push(v);
+  }
+  return P;
+}
+
+function skeletonFish(nm, s){
+  const P = [];
+  const V = (x,y,z) => new BABYLON.Vector3(x*s, y*s, z*s);
+  // spine along x, head at +x, lying flat
+  for (let i=0;i<16;i++){
+    const x = -0.17 + i*0.023;
+    const v = BABYLON.MeshBuilder.CreateBox(nm+'_v'+i, {width:0.014*s, height:0.020*s, depth:0.030*s}, scene);
+    v.position.copyFrom(V(x, 0.012, 0)); P.push(v);
+  }
+  // ribs sweeping back and out
+  for (let i=0;i<9;i++){
+    const x = -0.10 + i*0.028;
+    [-1,1].forEach(sd => {
+      P.push(boneSeg(nm+'_r'+i+sd, V(x,0.012,0), V(x-0.030, 0.008, sd*0.030), 0.0035*s));
+      P.push(boneSeg(nm+'_r2'+i+sd, V(x-0.030,0.008,sd*0.030), V(x-0.052, 0.004, sd*0.044), 0.0030*s));
+    });
+  }
+  // skull and jaw
+  const sk = BABYLON.MeshBuilder.CreateCylinder(nm+'_skull', {diameterTop:0.020*s, diameterBottom:0.060*s, height:0.070*s, tessellation:6}, scene);
+  sk.rotation.z = -Math.PI/2; sk.position.copyFrom(V(0.215, 0.014, 0)); P.push(sk);
+  [-1,1].forEach(sd => {
+    const jw = BABYLON.MeshBuilder.CreateBox(nm+'_jaw'+sd, {width:0.060*s, height:0.008*s, depth:0.014*s}, scene);
+    jw.position.copyFrom(V(0.185, 0.006, sd*0.020)); P.push(jw);
+  });
+  const eye = boneBall(nm+'_eye', V(0.196, 0.026, 0.030), 0.011*s); P.push(eye);
+  // tail fin, two fans
+  [-1,1].forEach(sd => {
+    const fin = BABYLON.MeshBuilder.CreateBox(nm+'_fin'+sd, {width:0.055*s, height:0.006*s, depth:0.030*s}, scene);
+    fin.position.copyFrom(V(-0.205, 0.010, sd*0.028)); fin.rotation.y = sd*0.5; P.push(fin);
+  });
+  const fin2 = BABYLON.MeshBuilder.CreateBox(nm+'_finTop', {width:0.048*s, height:0.006*s, depth:0.024*s}, scene);
+  fin2.position.copyFrom(V(-0.060, 0.038, 0)); P.push(fin2);
+  return P;
+}
+
+function skeletonBird(nm, s){
+  const P = [];
+  const V = (x,y,z) => new BABYLON.Vector3(x*s, y*s, z*s);
+  for (let i=0;i<8;i++){
+    const z = -0.055 + i*0.017, y = 0.135 + Math.sin(i/7*Math.PI)*0.020;
+    const v = BABYLON.MeshBuilder.CreateBox(nm+'_v'+i, {size:0.012*s}, scene);
+    v.position.copyFrom(V(0,y,z)); P.push(v);
+  }
+  // ribs
+  for (let i=0;i<3;i++){
+    const z = -0.030 + i*0.022;
+    [-1,1].forEach(sd => {
+      P.push(boneSeg(nm+'_r'+i+sd, V(0,0.150,z), V(sd*0.030,0.120,z-0.006), 0.0030*s));
+    });
+  }
+  // wishbone
+  [-1,1].forEach(sd => {
+    P.push(boneSeg(nm+'_wish'+sd, V(0,0.148,0.052), V(sd*0.026,0.108,0.020), 0.0035*s));
+  });
+  // skull and beak
+  const sk = boneBall(nm+'_skull', V(0,0.180,0.070), 0.022*s); P.push(sk);
+  const bk = BABYLON.MeshBuilder.CreateCylinder(nm+'_beak', {diameterTop:0, diameterBottom:0.020*s, height:0.045*s, tessellation:5}, scene);
+  bk.rotation.x = Math.PI/2; bk.position.copyFrom(V(0,0.178,0.104)); P.push(bk);
+  // folded wings
+  [-1,1].forEach(sd => {
+    P.push(boneSeg(nm+'_wa'+sd, V(sd*0.030,0.148,0.030), V(sd*0.052,0.120,-0.010), 0.0045*s));
+    P.push(boneSeg(nm+'_wb'+sd, V(sd*0.052,0.120,-0.010), V(sd*0.040,0.100,-0.060), 0.0035*s));
+    P.push(boneBall(nm+'_wj'+sd, V(sd*0.052,0.120,-0.010), 0.006*s));
+  });
+  // legs and feet
+  [-1,1].forEach(sd => {
+    P.push(boneSeg(nm+'_la'+sd, V(sd*0.018,0.100,-0.020), V(sd*0.024,0.055,0.004), 0.0045*s));
+    P.push(boneSeg(nm+'_lb'+sd, V(sd*0.024,0.055,0.004), V(sd*0.022,0.006,0.000), 0.0035*s));
+    const ft = BABYLON.MeshBuilder.CreateBox(nm+'_ft'+sd, {width:0.026*s, height:0.006*s, depth:0.030*s}, scene);
+    ft.position.copyFrom(V(sd*0.022,0.004,0.010)); P.push(ft);
+  });
+  // tail feathers
+  [-1,1].forEach(sd => {
+    const tf = BABYLON.MeshBuilder.CreateBox(nm+'_tf'+sd, {width:0.012*s, height:0.006*s, depth:0.070*s}, scene);
+    tf.position.copyFrom(V(sd*0.014,0.120,-0.095)); tf.rotation.x = -0.35; tf.rotation.y = sd*0.18; P.push(tf);
+  });
+  return P;
+}
+
+// Build one animal and merge it to a single mesh.
+function makeSkeleton(nm, kind, x, y, z, opts){
+  const o = Object.assign({s:1, rotY:0, tiltX:0, tiltZ:0, key:null}, opts || {});
+  let parts;
+  if (kind === 'fish') parts = skeletonFish(nm, o.s);
+  else if (kind === 'bird') parts = skeletonBird(nm, o.s);
+  else parts = skeletonQuadruped(nm, o.s);
+  parts = parts.filter(Boolean);
+  parts.forEach(m => { m.bakeCurrentTransformIntoVertices(); m.isPickable = false; });
+  const one = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+  if (!one) return null;
+  one.name = nm;
+  one.material = boneShared();
+  one.position.set(x, y, z);
+  one.rotation.set(o.tiltX, o.rotY, o.tiltZ);
+  one.isPickable = !!o.key;
+  if (o.key) interactables.set(nm, o.key);
+  return one;
+}
+
+// The wire a specimen hangs from: from the ceiling to the scruff.
+function specimenWire(nm, x, z, topY, botY){
+  const len = Math.max(0.02, topY - botY);
+  const w = BABYLON.MeshBuilder.CreateCylinder(nm, {diameter:0.008, height:len, tessellation:4}, scene);
+  w.position.set(x, (topY+botY)/2, z);
+  const wm = mat(nm + '_m');
+  wm.diffuseColor = new BABYLON.Color3(0.22, 0.21, 0.19);
+  w.material = wm;
+  w.isPickable = false;
+  return w;
+}

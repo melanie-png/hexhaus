@@ -567,6 +567,15 @@ function buildPantry(){
   rabbitFoot('p_foot7',-3.20,1.75,-3.66,2.6,0.05,false);
   rabbitFoot('p_foot8',1.02,0.0,1.34,1.1,0.0,true);
 
+
+  // ── specimens that were never put in a jar ────────────────────────────────
+  makeSkeleton('p_skelBird', 'bird', -2.40, 3.00, 1.60, {s:1.10, rotY:0.5});
+  specimenWire('p_skelBirdWire', -2.40, 1.60, 3.8, 3.17);
+  makeSkeleton('p_skelRabbit', 'quad', -3.50, 0.02, -3.20, {s:0.90, rotY:0.4});
+  const pPlateM = mat('p_skelPlateM'); pPlateM.diffuseColor = new BABYLON.Color3(0.46,0.43,0.37);
+  const pPlate = BABYLON.MeshBuilder.CreateCylinder('p_skelPlate', {diameter:0.22, height:0.010, tessellation:16}, scene);
+  pPlate.position.set(4.42, 0.605, -2.55); pPlate.material = pPlateM; pPlate.isPickable = false;
+  makeSkeleton('p_skelFish', 'fish', 4.42, 0.618, -2.55, {s:0.70, rotY:1.57});
 }
 
 // ─── BASEMENT ──────────────────────────────────────────────────────────────────
