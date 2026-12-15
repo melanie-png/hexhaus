@@ -478,6 +478,11 @@ function buildBasement(){
   interactables.set('bs_bench','bsworkbench');
 
   makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the entrance hall
+  // The flight brings its own dim light. The cellar already carries ten sources
+  // and a desktop GPU that will not fit an eleventh into one shader draws the
+  // whole room empty, so this one is dropped and its 0.3 folded into the lamp.
+  const stairGlow = scene.getLightByName('door_entrance_L');
+  if (stairGlow) stairGlow.dispose();
 
   // Invisible surface over the stairwell opening, so the whole hole answers a tap.
   const entPick = BABYLON.MeshBuilder.CreateBox('bs_entPick', {width: 2.0, height: 0.02, depth: 2.7}, scene);

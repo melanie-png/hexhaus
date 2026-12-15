@@ -535,6 +535,18 @@ try { const v = parseInt(localStorage.getItem('hexLightCap'), 10); if (v > 0) li
 let unlitRooms = [];
 let unlitAll = false;
 try {
+  // A new build means the shader may compile now, so anything remembered about
+  // this machine from an older build is thrown away once and the lit path is
+  // tried again from scratch.
+  if (localStorage.getItem('hexRepairBuild') !== '127') {
+    localStorage.removeItem('hexUnlit');
+    localStorage.removeItem('hexUnlitRooms');
+    localStorage.removeItem('hexUnlitAll');
+    localStorage.removeItem('hexLightCap');
+    localStorage.setItem('hexRepairBuild', '127');
+  }
+} catch (e) {}
+try {
   const raw = localStorage.getItem('hexUnlitRooms');
   if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) unlitRooms = a; }
   else if (localStorage.getItem('hexUnlit') === '1') unlitRooms = ['basement'];
@@ -774,6 +786,7 @@ function transitionToRoom(roomId){
     state.roomsVisited[roomId] = true;
     const alreadyUnlit = needsUnlit(roomId);
     if (alreadyUnlit) applyUnlitFallback(scene);
+
     // ── sound & animation pass: your step, the house's noises, one-shot drops ──
     if(window.SFX){
       SFX.creak(0.7);                                   // your first step onto the boards
@@ -803,6 +816,24 @@ function transitionToRoom(roomId){
     }
     // The house's residents drift where they please.
     if (typeof spawnApparitions === 'function') spawnApparitions(roomId);
+    // No room may ask a material to compile more than ten lights. Eleven is where
+    // the lit shader stops compiling on some desktop GPUs, and a shader that will
+    // not compile draws the whole room empty with no error at all. The dimmest
+    // point lights go first; the player's own light always stays.
+    const capLights = (sc) => {
+      try {
+        if (sc !== scene || sc.isDisposed) return;
+        const MAXL = 10;
+        if (sc.lights.length <= MAXL) return;
+        const spare = sc.lights
+          .filter(l => l.getClassName() === 'PointLight' && l.name !== 'walk_glow')
+          .sort((a, b) => (a.intensity * (a.range || 1)) - (b.intensity * (b.range || 1)));
+        while (sc.lights.length > MAXL && spare.length) spare.shift().dispose();
+      } catch (e) {}
+    };
+    const capScene = scene;
+    capLights(capScene);
+    setTimeout(() => capLights(capScene), 1600);
     $('room-name').textContent = r.name;
     canvas.style.opacity = '1';
     isTransitioning = false;
@@ -913,6 +944,14 @@ function transitionToRoom(roomId){
               ' active ' + act.length + ' ready ' + ready +
               ' lights ' + scene.lights.length +
               ' try ' + attempt +
+              (function(){
+                try {
+                  const g = engine._gl;
+                  const dbg = g.getExtension('WEBGL_debug_renderer_info');
+                  const r = dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
+                  return ' gpu ' + String(r).slice(0, 44) + ' fvec ' + g.getParameter(g.MAX_FRAGMENT_UNIFORM_VECTORS);
+                } catch (e) { return ''; }
+              })() +
               (cold.length ? ' cold ' + cold.join(' ') : '');
           }
         } catch (e) { line = 'CANVAS PROBE FAILED: ' + e.message; }
