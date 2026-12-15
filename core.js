@@ -667,7 +667,23 @@ function installWalk(cfg){
     tick += dt;
     if (tick > 0.12) { tick = 0; near = nearestInteractable(); }
     const want = 0.55 + Math.min(1, Math.max(0, (3.4 - near) / 3.4)) * 2.10;
-    glow.intensity += (want - glow.intensity) * Math.min(1, dt * 4);
+    if (isFinite(want)) glow.intensity += (want - glow.intensity) * Math.min(1, dt * 4);
+
+    // Last line of defence. One NaN anywhere in the camera takes the whole room
+    // off the screen: every mesh fails the frustum test, nothing throws, and all
+    // that is left is the clear colour behind an otherwise normal HUD. Put the
+    // camera back on its feet and say it happened.
+    const bad = v => !isFinite(v);
+    if (bad(camYaw) || bad(camPitch) || bad(camera.fov) || camera.fov <= 0 ||
+        bad(camera.position.x) || bad(camera.position.y) || bad(camera.position.z) ||
+        bad(camera.minZ) || bad(camera.maxZ)) {
+      camYaw = ROOMS[state.currentRoom] ? ROOMS[state.currentRoom].camYaw : 0;
+      camPitch = 0; camera.fov = 1.1; camera.minZ = 0.1; camera.maxZ = 60;
+      const sp = ROOMS[state.currentRoom] ? ROOMS[state.currentRoom].camPos : [0, 1.7, 0];
+      camera.position.set(sp[0], sp[1], sp[2]);
+      applyRot();
+      if (window.__hexDiag) window.__hexDiag('CAMERA RECOVERED in ' + state.currentRoom + ': fov ' + camera.fov + ', yaw ' + camYaw);
+    }
   });
 }
 
@@ -744,6 +760,46 @@ function transitionToRoom(roomId){
     $('room-name').textContent = r.name;
     canvas.style.opacity = '1';
     isTransitioning = false;
+    // If a room builds but the camera draws none of it, the screen shows the
+    // scene's clear colour and nothing else, with no error anywhere. Watch for
+    // that once the room has settled and say what the camera looks like, so the
+    // failure names itself instead of looking like an empty room.
+    const watchRoom = roomId, watchScene = scene;
+    setTimeout(() => {
+      if (scene !== watchScene || !camera || scene.isDisposed) return;
+      const drawn = scene.getActiveMeshes ? scene.getActiveMeshes().length : -1;
+      const cold = [];
+      scene.meshes.forEach(m => {
+        const mm = m.material;
+        if (mm && mm.getEffect && !mm.isReady(m)) cold.push(m.name + ':' + mm.name);
+      });
+      if (drawn > 0) return;
+      const n = v => (typeof v === 'number' && isFinite(v)) ? v.toFixed(3) : String(v);
+      const report = 'DRAWS NOTHING in ' + watchRoom +
+        ': meshes ' + scene.meshes.length + ', drawn ' + drawn +
+        ', materials not ready ' + cold.length + (cold.length ? ' [' + cold.slice(0, 6).join(', ') + ']' : '') +
+        ', camera ' + camera.name + ' at ' + n(camera.position.x) + ',' + n(camera.position.y) + ',' + n(camera.position.z) +
+        ' rot ' + n(camera.rotation.x) + ',' + n(camera.rotation.y) + ',' + n(camera.rotation.z) +
+        ' fov ' + n(camera.fov) + ' z ' + n(camera.minZ) + '..' + n(camera.maxZ) +
+        ' yaw ' + n(camYaw) + ' pitch ' + n(camPitch) + ' lights ' + scene.lights.length;
+      window.__hexDiag && window.__hexDiag(report);
+      // The camera is sane and the room still draws nothing, which on a machine
+      // that chokes on the shader is a material that never compiled. Give every
+      // material a lighter light budget and rebuild its effect once.
+      try {
+        scene.materials.forEach(m => {
+          if (m.maxSimultaneousLights) m.maxSimultaneousLights = Math.min(m.maxSimultaneousLights, 6);
+          m.markAsDirty(BABYLON.Material.AllDirtyFlag);
+        });
+      } catch (e) {}
+      setTimeout(() => {
+        if (scene !== watchScene || scene.isDisposed) return;
+        const after = scene.getActiveMeshes ? scene.getActiveMeshes().length : -1;
+        window.__hexDiag && window.__hexDiag(after > 0
+          ? 'REPAIRED ' + watchRoom + ': drawing ' + after + ' meshes after a lighter light budget'
+          : 'STILL NOTHING in ' + watchRoom + ' after the light budget was lowered');
+      }, 2500);
+    }, 4000);
   } catch(e) {
     console.error('Room build failed:', roomId, e);
     isTransitioning = false;
@@ -948,7 +1004,11 @@ function initEngine(){
   $('game-canvas').addEventListener('touchmove', e => {
     if (e.touches.length === 2 && pinchStartDist !== null) {
       const dist = getTouchDist(e.touches);
-      camera.fov = Math.max(FOV_MIN, Math.min(FOV_MAX, pinchStartFov * (pinchStartDist / dist)));
+      // two fingers landing on the same pixel give 0/0, which is NaN, and a NaN
+      // fov makes the projection matrix NaN so the whole room stops drawing
+      if (!(dist > 0) || !(pinchStartDist > 0)) return;
+      const nextFov = pinchStartFov * (pinchStartDist / dist);
+      if (isFinite(nextFov)) camera.fov = Math.max(FOV_MIN, Math.min(FOV_MAX, nextFov));
     }
   }, { passive: true });
   $('game-canvas').addEventListener('touchend', e => { if (e.touches.length < 2) pinchStartDist = null; }, { passive: true });
