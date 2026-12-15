@@ -291,7 +291,7 @@ function buildBasement(){
   });
   // a dim warm catch on the wall so the dead bunches read, without lighting the room
   const herbL=new BABYLON.PointLight('bs_herbL',new BABYLON.Vector3(-W/2+0.9,3.15,-0.75),scene);
-  herbL.diffuse=new BABYLON.Color3(0.88,0.66,0.38); herbL.intensity=0.55; herbL.range=3.2;
+  herbL.diffuse=new BABYLON.Color3(0.88,0.66,0.38); herbL.intensity=1.00; herbL.range=4.0;
 
   // ─── The portrait in the cellar ────────────────────────────────────────────
   // Hung on the east wall, facing the cauldron: an oil portrait of a man in his
@@ -487,7 +487,7 @@ function buildBasement(){
   const winLight=new BABYLON.PointLight('bs_wL',new BABYLON.Vector3(0,3,-D/2+1),scene);
   winLight.diffuse=new BABYLON.Color3(0.1,0.3,0.15); winLight.intensity=1.5; winLight.range=18;
   const stillLight=new BABYLON.PointLight('bs_sL',new BABYLON.Vector3(-3,1.5,-1),scene);
-  stillLight.diffuse=new BABYLON.Color3(0.4,0.8,0.3); stillLight.intensity=1.0; stillLight.range=8;
+  stillLight.diffuse=new BABYLON.Color3(0.4,0.8,0.3); stillLight.intensity=1.8; stillLight.range=9;
   const spillLight=new BABYLON.PointLight('bs_pL',new BABYLON.Vector3(CXC,CY-CHH-0.12,CZC),scene);
   spillLight.diffuse=new BABYLON.Color3(0.24,0.60,0.22); spillLight.intensity=1.5; spillLight.range=6;
   const shellLight=new BABYLON.PointLight('bs_shellL',new BABYLON.Vector3(CXC,rimY+0.30,CZC+0.62),scene);
@@ -495,9 +495,9 @@ function buildBasement(){
   const brewLight=new BABYLON.PointLight('bs_brewL',new BABYLON.Vector3(CXC,BREWY+0.18,CZC),scene);
   brewLight.diffuse=new BABYLON.Color3(0.25,0.75,0.28); brewLight.intensity=1.0; brewLight.range=10;
   const lampLight=new BABYLON.PointLight('bs_lL',new BABYLON.Vector3(3.6,1.5,-3),scene);
-  lampLight.diffuse=new BABYLON.Color3(0.7,0.4,0.1); lampLight.intensity=1.5; lampLight.range=10;
+  lampLight.diffuse=new BABYLON.Color3(0.7,0.4,0.1); lampLight.intensity=2.6; lampLight.range=12;
   const ambient=new BABYLON.HemisphericLight('bs_amb',new BABYLON.Vector3(0,1,0),scene);
-  ambient.intensity=0.2; ambient.diffuse=new BABYLON.Color3(0.1,0.15,0.12); ambient.groundColor=new BABYLON.Color3(0.08,0.03,0.02);
+  ambient.intensity=0.55; ambient.diffuse=new BABYLON.Color3(0.1,0.15,0.12); ambient.groundColor=new BABYLON.Color3(0.08,0.03,0.02);
 
   let ft=0;
   function flk(base,amp,sp,off){ return base+amp*(Math.sin(ft*sp+off)*0.5+Math.sin(ft*sp*2.3+off*1.7)*0.3+Math.sin(ft*sp*0.41+off*0.9)*0.2); }
@@ -541,7 +541,7 @@ function buildBasement(){
   entPick.isPickable = true;
   interactables.set('bs_entPick', 'door_entrance');
 
-  makeRoomSwitch('basement', 1.0, 1.4, D/2-0.06, Math.PI);
+  makeRoomSwitch('basement', 1.70, 1.40, 5.80, Math.PI);
   interactables.set('door_entrance','door_entrance');
 
   // ── the names, cut into the brick, in the order they went ───────────────────

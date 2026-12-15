@@ -545,4 +545,7 @@ function buildLanding(){
   interactables.set('l_hansBowl','hans_bowl');
   interactables.set('l_hansWater','hans_bowl');
   interactables.set('l_hansCushion','hans_bowl');
+
+  // the switch by the stair head
+  makeRoomSwitch('landing', 2.05, 1.38, D/2 - 0.06, Math.PI);
 }

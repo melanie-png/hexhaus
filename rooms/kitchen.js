@@ -574,4 +574,7 @@ function buildKitchen(){
   rlPage.position.set(-6.30, 0.988, -0.75); rlPage.rotation.y = 0.18; rlPage.material = rlPageM;
   interactables.set('k_ledgerCover','remedy_ledger');
   interactables.set('k_ledgerPage','remedy_ledger');
+
+  // the switch by the door
+  makeRoomSwitch('kitchen', 1.05, 1.38, D/2 - 0.06, Math.PI);
 }

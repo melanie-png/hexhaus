@@ -703,35 +703,85 @@ function makeDollhouse(name,x,z,rotY){
 }
 
 // ── LIGHT SWITCHES ─────────────────────────────────────────────────────────────
-// The dark rooms each get a switch by the door: click it and the room comes to life.
+// Every room in the house starts dim: the lamps, sconces and pendants are dead
+// until the switch by the door is thrown. What stays lit is what a dark house
+// still has — the fire, the candle on the mantel, moonlight through the glass,
+// the brew in the pot — so a room with the switch off is dim rather than blind.
+//
+// The lights are killed by scaling their colour, never by zeroing intensity or
+// disabling them. Half the rooms run flicker loops that write intensity every
+// frame, and those would put the light straight back; a light with black diffuse
+// contributes nothing whatever its intensity is written to. It also keeps the
+// light count per scene fixed, so no material has to recompile its shader on a
+// switch and the frame does not hitch.
 const LIT = {
-  bathroom:{ amb:'b_amb',  off:0.25, on:0.62, offD:[0.20,0.25,0.30], onD:[0.52,0.48,0.40], lamp:[0,3.0,0],  li:1.0,  lr:7  },
-  pantry:  { amb:'p_amb',  off:0.42, on:0.75, offD:[0.30,0.33,0.34], onD:[0.58,0.52,0.42], lamp:[0,3.3,0],  li:1.25, lr:11 },
-  basement:{ amb:'bs_amb', off:0.20, on:0.60, offD:[0.10,0.15,0.12], onD:[0.48,0.44,0.38], lamp:[0,3.5,0],  li:1.5,  lr:16 },
-  attic:   { amb:'a_amb',  off:0.40, on:0.78, offD:[0.32,0.30,0.28], onD:[0.56,0.50,0.42], lamp:[0,2.55,0], li:1.3,  lr:11 }
+  entrance:{ amb:'ambient', off:0.16, on:0.95, offD:[0.30,0.34,0.44], onD:[0.50,0.45,0.40],
+             lights:['chandLight','sconceLight0','sconceLight1','sconceLight2','sconceLight3'] },
+  living:  { amb:'lr_amb', off:0.11, on:0.68, offD:[0.24,0.28,0.38], onD:[0.65,0.57,0.48],
+             lights:['lr_chanL'] },
+  kitchen: { amb:'k_amb', off:0.13, on:0.68, offD:[0.24,0.28,0.38], onD:[0.68,0.59,0.46],
+             lights:['k_ceilL','k_benchGlow','k_prepL','k_specL'] },
+  landing: { amb:'l_fill', off:0.16, on:1.15, offD:[0.28,0.32,0.42], onD:[0.62,0.62,0.66],
+             lights:['l_lampL','l_armL'] },
+  library: { amb:'lib_amb', off:0.12, on:0.95, offD:[0.22,0.26,0.36], onD:[0.35,0.42,0.50],
+             lights:['lib_deskL','lib_cL','lib_owlL','lib_birdL','lib_mapL'] },
+  bathroom:{ amb:'b_amb', off:0.15, on:1.05, offD:[0.20,0.25,0.30], onD:[0.60,0.58,0.55],
+             lights:['b_pend','b_sconce','b_sconce2'] },
+  pantry:  { amb:'p_amb', off:0.12, on:0.30, offD:[0.30,0.33,0.34], onD:[0.25,0.30,0.35],
+             lamp:[0,3.3,0], li:1.8, lr:11 },
+  basement:{ amb:'bs_amb', off:0.10, on:0.55, offD:[0.14,0.18,0.18], onD:[0.34,0.36,0.32],
+             lights:['bs_lL','bs_herbL','bs_sL'] },
+  // The attic is the exception: Mel set it dark and called it perfect, so its
+  // switch only ever adds light. Nothing here forces it dimmer than it was built.
+  attic:   { amb:'a_amb',  off:0.40, on:0.78, offD:[0.32,0.30,0.28], onD:[0.56,0.50,0.42], lamp:[0,2.55,0], li:1.3, lr:11, onlyOn:true }
 };
+
+// The colour each switchable light was built with, captured before anything is
+// dimmed, so switching on restores exactly what the room was designed with.
+const _LIT0 = new WeakMap();
+function _litBase(l){
+  let b = _LIT0.get(l);
+  if(!b){
+    b = { d:l.diffuse && l.diffuse.clone(),
+          s:l.specular && l.specular.clone(),
+          g:l.groundColor && l.groundColor.clone() };
+    _LIT0.set(l, b);
+  }
+  return b;
+}
+function scaleLight(l, k){
+  if(!l) return;
+  const b = _litBase(l);
+  if(b.d) l.diffuse     = new BABYLON.Color3(b.d.r*k, b.d.g*k, b.d.b*k);
+  if(b.s) l.specular    = new BABYLON.Color3(b.s.r*k, b.s.g*k, b.s.b*k);
+  if(b.g) l.groundColor = new BABYLON.Color3(b.g.r*k, b.g.g*k, b.g.b*k);
+}
+
 function applyRoomLight(room, on){
   const cfg = LIT[room]; if(!cfg || !scene) return;
+  // The room's own fittings, dead until the switch is thrown.
+  (cfg.lights || []).forEach(n => scaleLight(scene.getLightByName(n), on ? 1 : 0));
+  // The fill light: scaled, not replaced, so its own intensity stays put.
   const amb = scene.getLightByName(cfg.amb);
   if(amb){
-    amb.intensity = on ? cfg.on : cfg.off;
-    const d = on ? cfg.onD : cfg.offD;
+    const k = cfg.on > 0 ? Math.max(0, Math.min(1, (on ? cfg.on : cfg.off) / cfg.on)) : 0;
+    scaleLight(amb, k);
+    const d = on ? (cfg.onD || [0.5,0.45,0.4]) : (cfg.offD || [0.25,0.28,0.36]);
     amb.diffuse = new BABYLON.Color3(d[0], d[1], d[2]);
   }
-  let lamp = scene.getLightByName('sw_lamp_' + room);
-  if(on){
-    if(!lamp){
-      lamp = new BABYLON.PointLight('sw_lamp_' + room, new BABYLON.Vector3(cfg.lamp[0], cfg.lamp[1], cfg.lamp[2]), scene);
-      lamp.diffuse = new BABYLON.Color3(0.95, 0.8, 0.55);
-    }
-    lamp.intensity = cfg.li; lamp.range = cfg.lr;
-  } else if(lamp){ lamp.intensity = 0; }
-  const lever = scene.getMeshByName('sw_lever_' + room);
-  if(lever){
-    const target = on ? 0.022 : -0.022;
-    elAnim(lever, () => { lever.position.y += (target - lever.position.y) * 0.35; });
+  if(cfg.lamp){
+    let lamp = scene.getLightByName('sw_lamp_' + room);
+    if(on){
+      if(!lamp){
+        lamp = new BABYLON.PointLight('sw_lamp_' + room, new BABYLON.Vector3(cfg.lamp[0], cfg.lamp[1], cfg.lamp[2]), scene);
+        lamp.diffuse = new BABYLON.Color3(0.95, 0.8, 0.55);
+      }
+      lamp.intensity = cfg.li; lamp.range = cfg.lr;
+    } else if(lamp){ lamp.intensity = 0; }
   }
-  const bulb = scene.getMeshByName('a_bulb');   // the attic bulb glows warm when its switch is on
+  const lever = scene.getMeshByName('sw_lever_' + room);
+  if(lever) lever.position.y = on ? 0.022 : -0.022;
+  const bulb = scene.getMeshByName('a_bulb');
   if(room === 'attic' && bulb && bulb.material){
     bulb.material.emissiveColor = on ? new BABYLON.Color3(1.0, 0.88, 0.55) : new BABYLON.Color3(0.6, 0.5, 0.3);
   }
@@ -742,11 +792,16 @@ function makeRoomSwitch(room, x, y, z, ry){
   const pm = mat('sw_pm_' + room); pm.diffuseColor = new BABYLON.Color3(0.32, 0.24, 0.13); pm.specularColor = new BABYLON.Color3(0.35, 0.30, 0.20); plate.material = pm;
   const lever = BABYLON.MeshBuilder.CreateBox('sw_lever_' + room, {width:0.045, height:0.10, depth:0.025}, scene);
   lever.parent = plate; lever.position.set(0, (state.lightsOn && state.lightsOn[room]) ? 0.022 : -0.022, 0.026);
-  const lm = mat('sw_lm_' + room); lm.diffuseColor = new BABYLON.Color3(0.50, 0.42, 0.25); lm.specularColor = new BABYLON.Color3(0.50, 0.45, 0.30); lever.material = lm;
+  const lm = mat('sw_lm_' + room); lm.diffuseColor = new BABYLON.Color3(0.50, 0.42, 0.25); lm.specularColor = new BABYLON.Color3(0.50, 0.45, 0.30); lm.emissiveColor = new BABYLON.Color3(0.16, 0.13, 0.07); lever.material = lm;
   interactables.set('sw_plate_' + room, 'lightswitch_' + room);
   interactables.set('sw_lever_' + room, 'lightswitch_' + room);
-  // a revisit keeps the light you switched on
-  if(state.lightsOn && state.lightsOn[room]) applyRoomLight(room, true);
+  // The room is built at full brightness and the switch is the last thing in it,
+  // so this is the moment the fittings are still exactly as designed. Put the room
+  // into whichever state it was left in, on every visit.
+  const cfg = LIT[room];
+  const on = !!(state.lightsOn && state.lightsOn[room]);
+  if (cfg && cfg.onlyOn && !on) return;      // never dim a room that was built right
+  applyRoomLight(room, on);
 }
 
 // ── WINDOWS THAT ARE WINDOWS ─────────────────────────────────────────────────

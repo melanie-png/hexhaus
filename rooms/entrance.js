@@ -1831,4 +1831,7 @@ function buildEntranceHall(){
   vlSeal.position.set(-2.44, 0.878, 5.76); vlSeal.material = vlSealM;
   interactables.set('e_returnedLetter','village_letter');
   interactables.set('e_returnedSeal','village_letter');
+
+  // the switch by the front door
+  makeRoomSwitch('entrance', 1.05, 1.38, D/2 - 0.06, Math.PI);
 }
