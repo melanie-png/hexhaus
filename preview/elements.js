@@ -1197,3 +1197,103 @@ function makeBrokenBird(name,x,z,rotY){
   });
   return node;
 }
+
+// ── crystals ────────────────────────────────────────────────────────────────
+// Clusters of quartz growing out of the cellar floor, the way they do in a room
+// that has been damp for two hundred years. Each crystal is a prism with its own
+// pyramid tip, tilted off the vertical, and every cluster is merged down to one
+// mesh per colour so a corner full of them costs three draws, not forty.
+// No lights: a small emissive so they catch what little there is.
+const CRYSTAL_COLOURS = {
+  amethyst: { d:[0.30,0.16,0.42], e:[0.10,0.05,0.16] },
+  quartz:   { d:[0.52,0.53,0.50], e:[0.11,0.11,0.11] },
+  smoke:    { d:[0.17,0.15,0.16], e:[0.05,0.05,0.05] },
+  green:    { d:[0.16,0.32,0.22], e:[0.05,0.13,0.07] }
+};
+
+function crystalMat(kind){
+  const spec = CRYSTAL_COLOURS[kind] || CRYSTAL_COLOURS.quartz;
+  const m = mat('crystal_' + kind + 'M');
+  m.diffuseColor  = new BABYLON.Color3(spec.d[0], spec.d[1], spec.d[2]);
+  m.emissiveColor = new BABYLON.Color3(spec.e[0], spec.e[1], spec.e[2]);
+  m.specularColor = new BABYLON.Color3(0.55, 0.55, 0.60);
+  m.specularPower = 96;
+  m.backFaceCulling = false;
+  return m;
+}
+
+function makeCrystalCluster(name, x, z, opts){
+  const o = Object.assign({n:9, size:1, mix:'amethyst', rot:0, base:0.02, seed:7, y:null}, opts || {});
+  let s = o.seed;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+
+  const palettes = {
+    amethyst: ['amethyst','amethyst','amethyst','quartz','smoke'],
+    quartz:   ['quartz','quartz','quartz','smoke'],
+    mixed:    ['amethyst','quartz','green','smoke','quartz'],
+    green:    ['green','green','smoke','quartz']
+  };
+  const pal = palettes[o.mix] || palettes.amethyst;
+  const buckets = {};
+  const floorY = (o.y === null) ? 0.02 : o.y;
+
+  // the lump they are growing out of
+  const rockM = mat('crystal_rockM');
+  rockM.diffuseColor = new BABYLON.Color3(0.13, 0.11, 0.10);
+  const rock = BABYLON.MeshBuilder.CreateSphere(name + '_rock', {diameter: 0.34 * o.size, segments: 8}, scene);
+  rock.position.set(x, floorY + 0.02 * o.size, z);
+  rock.scaling.set(1.15, 0.55, 1.0);
+  rock.rotation.y = o.rot;
+  rock.material = rockM;
+  rock.isPickable = !!o.key;
+  if (o.key) interactables.set(rock.name, o.key);
+
+  for (let i = 0; i < o.n; i++){
+    const kind = pal[Math.floor(rnd() * pal.length)];
+    const ang = rnd() * Math.PI * 2;
+    const rad = rnd() * 0.15 * o.size;
+    const h = (0.14 + rnd() * 0.40) * o.size * (i === 0 ? 1.35 : 1);
+    const d = (0.045 + rnd() * 0.055) * o.size * (i === 0 ? 1.3 : 1);
+    const bx = x + Math.cos(ang) * rad;
+    const bz = z + Math.sin(ang) * rad;
+    const tiltA = (rnd() - 0.5) * 0.9;
+    const tiltD = rnd() * Math.PI * 2;
+
+    const body = BABYLON.MeshBuilder.CreateCylinder(name + '_c' + i, {
+      diameterTop: d * 0.92, diameterBottom: d * 1.12,
+      height: h * 0.74, tessellation: 6
+    }, scene);
+    const tip = BABYLON.MeshBuilder.CreateCylinder(name + '_t' + i, {
+      diameterTop: 0, diameterBottom: d * 0.92, height: h * 0.30, tessellation: 6
+    }, scene);
+
+    const pivot = new BABYLON.Vector3(bx, floorY, bz);
+    // tip sits on the body before the tilt, then both get the same rotation
+    body.position.set(0, h * 0.37, 0);
+    tip.position.set(0, h * 0.74 + h * 0.15, 0);
+    body.rotation.set(Math.cos(tiltD) * tiltA, rnd() * Math.PI, Math.sin(tiltD) * tiltA);
+    tip.rotation.copyFrom(body.rotation);
+
+    [body, tip].forEach(m => {
+      m.bakeCurrentTransformIntoVertices();
+      m.position.set(pivot.x, pivot.y, pivot.z);
+      m.isPickable = false;
+    });
+
+    const merged = BABYLON.Mesh.MergeMeshes([body, tip], true, true, undefined, false, false);
+    if (!merged) continue;
+    merged.name = name + '_x' + i;
+    (buckets[kind] = buckets[kind] || []).push(merged);
+  }
+
+  Object.keys(buckets).forEach(kind => {
+    const one = BABYLON.Mesh.MergeMeshes(buckets[kind], true, true, undefined, false, false);
+    if (!one) return;
+    one.name = name + '_' + kind;
+    one.material = crystalMat(kind);
+    one.isPickable = !!o.key;
+    if (o.key) interactables.set(one.name, o.key);
+  });
+
+  return rock;
+}

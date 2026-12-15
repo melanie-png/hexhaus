@@ -53,6 +53,7 @@ const ITEMS = {
   hans_bowl: { name:"Hans's Bowl", icon:'🥣', collectible:false, desc:'A shallow bowl of water and a cushion worn flat in the middle. Scratched into the stone beside it, in her hand: "He does not get older. I have checked every year since 1809."' },
   carved_names: { name:'The Names in the Wall', icon:'🕯️', collectible:false, desc:'Cut into the brick, a name for each of them, in the order they went. Candles at the foot of the wall, burned down and replaced many times over. There is no grave here and no door here. She has not tried to bring any of them back.' },
 
+  crystal_cluster: { name:'The Crystal She Grew', icon:'🔮', collectible:false, desc:'Not bought and not mined. Amethyst grown round a bent nail she left in the wet corner, because that is how it happens if you are patient and the house is damp enough. She has let it take the wall. The tallest point is as long as a forearm, and the base of it holds the shape of two fingers.' },
   tarot_moon: { name:'The Moon, from Her Deck', icon:'🌙', collectible:false, desc:'Hand-painted, and not well. The ink is the same brown as her ledger. A moon with one eye shut, two towers, and a path that does not go where it appears to. The corner is soft from being turned.' },
   tarot_death: { name:'The Thirteenth Card', icon:'💀', collectible:false, desc:'A rider in black, a fallen crown, the sun coming up behind. The varnish has worn through at the top corner, the way a card wears when one thumb keeps coming back to it. In a deck of seventy-eight, this is the one she has handled most.' },
 };

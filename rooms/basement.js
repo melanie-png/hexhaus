@@ -574,6 +574,23 @@ function buildBasement(){
     interactables.set('bs_cnFlame' + i, 'carved_names');
   }
   interactables.set('bs_namesWall','carved_names');
+
+  // ── what grows in a cellar that has been damp for two centuries ───────────
+  // Clusters along the walls and in every corner, tight to the stone where the
+  // damp collects. The big one in the far right corner carries her card.
+  makeCrystalCluster('bs_crystalHero', 5.85, -4.85, {n:16, size:1.35, mix:'mixed', rot:0.4, seed:11, key:'crystal_cluster'});
+  makeCrystalCluster('bs_crystalSE', 5.95, 4.75, {n:11, size:1.00, mix:'amethyst', rot:1.1, seed:23});
+  makeCrystalCluster('bs_crystalSW', -5.85, 4.70, {n:12, size:1.05, mix:'amethyst', rot:2.3, seed:31});
+  makeCrystalCluster('bs_crystalNW', -5.90, -4.95, {n:8, size:0.85, mix:'quartz', rot:0.8, seed:43});
+  makeCrystalCluster('bs_crystalE', 6.20, 2.30, {n:9, size:0.90, mix:'amethyst', rot:1.9, seed:57});
+  makeCrystalCluster('bs_crystalW', -6.20, 1.90, {n:7, size:0.75, mix:'mixed', rot:2.7, seed:61});
+  makeCrystalCluster('bs_crystalStill', -5.70, -2.90, {n:8, size:0.80, mix:'green', rot:0.2, seed:73});
+  makeCrystalCluster('bs_crystalBench', 1.90, -3.70, {n:7, size:0.70, mix:'quartz', rot:1.5, seed:83});
+  makeCrystalCluster('bs_crystalLectern', 4.90, 1.90, {n:8, size:0.80, mix:'amethyst', rot:2.1, seed:97});
+  makeCrystalCluster('bs_crystalFront', -2.40, 5.35, {n:9, size:0.90, mix:'mixed', rot:0.9, seed:101});
+  makeCrystalCluster('bs_crystalBack', -2.00, -5.35, {n:7, size:0.75, mix:'amethyst', rot:1.3, seed:113});
+  // one small cluster on the bench itself, where she works
+  makeCrystalCluster('bs_crystalOnBench', 4.35, -2.85, {n:6, size:0.55, mix:'amethyst', rot:0.6, seed:127, y:0.92});
 }
 
 // ─── ATTIC ────────────────────────────────────────────────────────────────────
