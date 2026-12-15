@@ -108,12 +108,12 @@ function buildAttic(){
   // A small old oil lantern gives the stored furniture a readable warm pool of light.
   const lanternX=4.05,lanternZ=0.30;
   const lanternBase=BABYLON.MeshBuilder.CreateCylinder('a_lanternBase',{diameter:0.17,height:0.035,tessellation:12},scene);lanternBase.position.set(lanternX,1.0675,lanternZ);lanternBase.material=iron;lanternBase.isPickable=false;
-  const lampGlassM=mat('a_lanternGlassM');lampGlassM.diffuseColor=new BABYLON.Color3(0.46,0.32,0.13);lampGlassM.emissiveColor=new BABYLON.Color3(0.4,0.21,0.055);lampGlassM.alpha=0.65;
+  const lampGlassM=mat('a_lanternGlassM');lampGlassM.diffuseColor=new BABYLON.Color3(0.20,0.17,0.12);lampGlassM.emissiveColor=new BABYLON.Color3(0.02,0.014,0.006);lampGlassM.alpha=0.72;
   const glass=BABYLON.MeshBuilder.CreateCylinder('a_lanternGlass',{diameter:0.105,height:0.18,tessellation:12},scene);glass.position.set(lanternX,1.175,lanternZ);glass.material=lampGlassM;glass.isPickable=false;
   for(let k=0;k<4;k++){const angle=k*Math.PI/2;const bar=BABYLON.MeshBuilder.CreateCylinder('a_lanternBar'+k,{diameter:0.012,height:0.22,tessellation:6},scene);bar.position.set(lanternX+Math.cos(angle)*0.062,1.195,lanternZ+Math.sin(angle)*0.062);bar.material=iron;bar.isPickable=false;}
   const cap=BABYLON.MeshBuilder.CreateCylinder('a_lanternCap',{diameterBottom:0.17,diameterTop:0.055,height:0.07,tessellation:12},scene);cap.position.set(lanternX,1.30,lanternZ);cap.material=iron;cap.isPickable=false;
-  const lantern=new BABYLON.PointLight('a_lanternL',new BABYLON.Vector3(lanternX,1.27,lanternZ),scene);lantern.diffuse=new BABYLON.Color3(1.0,0.72,0.40);lantern.intensity=1.2;lantern.range=8;
-  let lanternTime=0;scene.registerBeforeRender(()=>{lanternTime+=engine.getDeltaTime()*0.001;lantern.intensity=1.2+Math.sin(lanternTime*2.1+1.7)*0.065+Math.sin(lanternTime*5.3+0.4)*0.025;});
+  const lantern=new BABYLON.PointLight('a_lanternL',new BABYLON.Vector3(lanternX,1.27,lanternZ),scene);lantern.diffuse=new BABYLON.Color3(1.0,0.72,0.40);lantern.intensity=0.0;lantern.range=0.1;
+  let lanternTime=0;scene.registerBeforeRender(()=>{lanternTime+=engine.getDeltaTime()*0.001;});
 
   // Broken chair, three legs still attached and the fourth lying alongside it.
   const cx=-4.08,cz=-0.18;
@@ -158,17 +158,18 @@ function buildAttic(){
   for(let i=0;i<4;i++){ const web=BABYLON.MeshBuilder.CreatePlane('a_web'+i,{width:1.5,height:1.0},scene); const angles=[0,Math.PI/2,-Math.PI/2,Math.PI]; web.position.set(Math.cos(i*1.57)*(W/2-0.1),H-0.4,Math.sin(i*1.57)*(D/2-0.1)); web.rotation.y=angles[i]; const wm=mat('a_wm'+i); wm.diffuseColor=new BABYLON.Color3(0.2,0.18,0.15); wm.alpha=0.15; web.material=wm; }
 
   // Dim flickering bulb
-  const bulbM=emitM('a_bulbM',0.6,0.5,0.3,0.5);
+  // The bulb is dead: no filament, no light. Mel wants the attic unlit.
+  const bulbM=mat('a_bulbM'); bulbM.diffuseColor=new BABYLON.Color3(0.20,0.20,0.21); bulbM.specularColor=new BABYLON.Color3(0.06,0.06,0.06);
   const bulb=BABYLON.MeshBuilder.CreateSphere('a_bulb',{diameter:0.1,segments:8},scene); bulb.position.set(0,H-0.3,0); bulb.material=bulbM;
   const bulbLight=new BABYLON.PointLight('a_bL',new BABYLON.Vector3(0,H-0.4,0),scene);
-  bulbLight.diffuse=new BABYLON.Color3(0.9,0.74,0.50); bulbLight.intensity=0.9; bulbLight.range=10;
+  bulbLight.diffuse=new BABYLON.Color3(0.9,0.74,0.50); bulbLight.intensity=0.0; bulbLight.range=0.1;
   const ambient=new BABYLON.HemisphericLight('a_amb',new BABYLON.Vector3(0,1,0),scene);
-  ambient.intensity=0.40; ambient.diffuse=new BABYLON.Color3(0.32,0.30,0.28); ambient.groundColor=new BABYLON.Color3(0.12,0.09,0.065);
-  const moon=new BABYLON.PointLight('a_moonL',new BABYLON.Vector3(0,1.8,-3.55),scene);moon.diffuse=new BABYLON.Color3(0.40,0.49,0.65);moon.intensity=0.60;moon.range=9;
+  ambient.intensity=0.035; ambient.diffuse=new BABYLON.Color3(0.16,0.17,0.22); ambient.groundColor=new BABYLON.Color3(0.03,0.02,0.02);
+  const moon=new BABYLON.PointLight('a_moonL',new BABYLON.Vector3(0,1.8,-3.55),scene);moon.diffuse=new BABYLON.Color3(0.40,0.49,0.65);moon.intensity=0.0;moon.range=0.1;
   const cord=BABYLON.MeshBuilder.CreateCylinder('a_pendantCord',{diameter:0.012,height:0.22,tessellation:6},scene);cord.position.set(0,2.86,0);cord.material=iron;cord.isPickable=false;
 
   let ft=0;
-  scene.registerBeforeRender(()=>{ ft+=engine.getDeltaTime()*0.001; bulbLight.intensity=0.85+Math.sin(ft*8)*0.14+Math.random()*0.04; if(Math.random()<0.005) bulbLight.intensity=0.18; });
+  scene.registerBeforeRender(()=>{ ft+=engine.getDeltaTime()*0.001; });
 
   interactables.set('a_trunk','attic_box'); interactables.set('a_box','attic_box');
   interactables.set('a_broomHandle','broom');
@@ -244,7 +245,7 @@ function buildAttic(){
 
   const caLight = new BABYLON.PointLight('a_cauldronL', new BABYLON.Vector3(caX, 1.45, caZ), scene);
   caLight.diffuse = new BABYLON.Color3(0.20, 0.95, 0.35);
-  caLight.intensity = 3.4; caLight.range = 11;
+  caLight.intensity = 2.6; caLight.range = 5.2;
 
   // The brew disc is nearly edge-on from the stair head, so a flat surface alone
   // reads as a thin green line. This billboarded bloom always faces you.
@@ -293,7 +294,7 @@ function buildAttic(){
   scene.registerBeforeRender(() => {
     caT += engine.getDeltaTime() * 0.001;
     const pulse = 0.5 + 0.5 * Math.sin(caT * 1.6);
-    caLight.intensity = 2.2 + pulse * 0.9;
+    caLight.intensity = 1.9 + pulse * 0.7;
     caBrewM.emissiveColor.set(0.10 + pulse * 0.06, 0.78 + pulse * 0.14, 0.20 + pulse * 0.05);
     caHaloM.alpha = 0.34 + pulse * 0.22;
     caGlowM.alpha = 0.62 + pulse * 0.26;
@@ -325,12 +326,12 @@ function buildAttic(){
   interactables.set('a_helga', 'helga_final');
 
   const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(0, 1.50, -2.45), scene);
-  hpLight.diffuse = new BABYLON.Color3(0.95, 0.80, 0.60); hpLight.intensity = 1.5; hpLight.range = 7;
+  hpLight.diffuse = new BABYLON.Color3(0.95, 0.80, 0.60); hpLight.intensity = 0.40; hpLight.range = 3.4;
 
   let hft = 0;
   scene.registerBeforeRender(() => {
     hft += engine.getDeltaTime() * 0.001;
     hp.position.y = 0.86 + Math.sin(hft * 0.9) * 0.008;   // breathing, not hovering
-    hpLight.intensity = 1.5 + Math.sin(hft * 2.1) * 0.18;
+    hpLight.intensity = 0.40 + Math.sin(hft * 2.1) * 0.07;
   });
 }

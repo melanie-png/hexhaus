@@ -715,8 +715,12 @@ function installWalk(cfg){
   glow.parent = camera;
   glow.diffuse  = new BABYLON.Color3(1.00, 0.88, 0.66);
   glow.specular = new BABYLON.Color3(0.18, 0.16, 0.12);
-  glow.intensity = 0.55;
-  glow.range = 8.0;
+  // A room can ask for a dimmer carried light (walk.dim) when it is meant to be
+  // nearly unlit and a full lamp would flatten it.
+  const glowBase = cfg.dim ? 0.85 : 0.55;
+  const glowPeak = cfg.dim ? 1.90 : 2.10;
+  glow.intensity = glowBase;
+  glow.range = cfg.dim ? 7.0 : 8.0;
 
   let near = 99, tick = 0;
   scene.registerBeforeRender(() => {
@@ -748,7 +752,7 @@ function installWalk(cfg){
 
     tick += dt;
     if (tick > 0.12) { tick = 0; near = nearestInteractable(); }
-    const want = 0.55 + Math.min(1, Math.max(0, (3.4 - near) / 3.4)) * 2.10;
+    const want = glowBase + Math.min(1, Math.max(0, (3.4 - near) / 3.4)) * glowPeak;
     if (isFinite(want)) glow.intensity += (want - glow.intensity) * Math.min(1, dt * 4);
 
     // Last line of defence. One NaN anywhere in the camera takes the whole room

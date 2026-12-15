@@ -10,5 +10,5 @@ const ROOMS = {
   bathroom: { name:'The Bathroom',          build:buildBathroom,        camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-2.3,x1:2.3,z0:-1.8,z1:1.8} },
   pantry:   { name:'The Pantry',            build:buildPantry,          camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-4.3,x1:4.3,z0:-3.3,z1:3.3} },
   basement: { name:'The Basement',          build:buildBasement,        camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-6.3,x1:6.3,z0:-5.3,z1:5.3, block:[{x0:-0.88,x1:0.88,z0:-3.48,z1:-1.72}]} },
-  attic:    { name:'The Attic',             build:buildAttic,           camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-4.3,x1:4.3,z0:-3.3,z1:3.3} },
+  attic:    { name:'The Attic',             build:buildAttic,           camPos:[0,1.7,0],     camYaw:Math.PI, walk:{x0:-4.3,x1:4.3,z0:-3.3,z1:3.3,dim:1} },
 };
