@@ -695,12 +695,159 @@ function nearestInteractable(){
   return best;
 }
 
+// ── dead plants ───────────────────────────────────────────────────────────────
+// Pots of things that died and were never cleared away. One scatter call in
+// installWalk puts them in every room, pushed back against the walls and into
+// the corners where nothing else stands. Each plant merges to three draws: pot,
+// soil, foliage. No lights are added, so the light budget per room is unchanged.
+const DP = { pot:null, soil:null, foliageA:null, foliageB:null, n:0 };
+function dpMats(){
+  if (DP.pot) return DP;
+  DP.pot = mat('dp_potM');
+  DP.pot.diffuseColor  = new BABYLON.Color3(0.36, 0.20, 0.14);
+  DP.pot.emissiveColor = new BABYLON.Color3(0.075, 0.042, 0.028);
+  DP.pot.specularColor = new BABYLON.Color3(0.05, 0.04, 0.03);
+  DP.soil = mat('dp_soilM');
+  DP.soil.diffuseColor  = new BABYLON.Color3(0.085, 0.070, 0.052);
+  DP.soil.emissiveColor = new BABYLON.Color3(0.020, 0.016, 0.012);
+  DP.soil.specularColor = new BABYLON.Color3(0.01, 0.01, 0.01);
+  DP.soil.backFaceCulling = false;
+  DP.foliageA = mat('dp_foliageA');
+  DP.foliageA.diffuseColor  = new BABYLON.Color3(0.30, 0.235, 0.135);
+  DP.foliageA.emissiveColor = new BABYLON.Color3(0.080, 0.062, 0.034);
+  DP.foliageA.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+  DP.foliageA.backFaceCulling = false;
+  DP.foliageB = mat('dp_foliageB');
+  DP.foliageB.diffuseColor  = new BABYLON.Color3(0.44, 0.395, 0.285);
+  DP.foliageB.emissiveColor = new BABYLON.Color3(0.120, 0.105, 0.075);
+  DP.foliageB.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+  DP.foliageB.backFaceCulling = false;
+  return DP;
+}
+
+function deadPlant(x, z, s, seed){
+  const M = dpMats();
+  let st = ((seed || 1) * 16807) % 2147483647;
+  const rnd = () => { st = (st * 16807) % 2147483647; return st / 2147483647; };
+  const tag = 'dp_' + (++DP.n) + '_';
+  const potR = 0.145 * s, potH = 0.20 * s;
+  const potParts = [], soilParts = [], leafParts = [];
+
+  const pot = BABYLON.MeshBuilder.CreateCylinder(tag+'pot', {diameterTop:potR*2.0, diameterBottom:potR*1.5, height:potH, tessellation:12}, scene);
+  pot.position.set(x, potH/2, z); potParts.push(pot);
+  const rim = BABYLON.MeshBuilder.CreateCylinder(tag+'rim', {diameterTop:potR*2.18, diameterBottom:potR*2.06, height:potH*0.20, tessellation:12}, scene);
+  rim.position.set(x, potH*0.92, z); potParts.push(rim);
+  const soil = BABYLON.MeshBuilder.CreateCylinder(tag+'soil', {diameterTop:potR*1.86, height:0.02, tessellation:12}, scene);
+  soil.position.set(x, potH*0.90, z); soilParts.push(soil);
+
+  const up = new BABYLON.Vector3(0,1,0);
+  const aimTo = (m, dx, dy, dz) => {
+    const d = new BABYLON.Vector3(dx,dy,dz).normalize();
+    const ax = BABYLON.Vector3.Cross(up, d);
+    if (ax.length() > 1e-6) m.rotationQuaternion = BABYLON.Quaternion.RotationAxis(ax.normalize(), Math.acos(BABYLON.Vector3.Dot(up, d)));
+  };
+  const nStems = 4 + Math.floor(rnd()*4);
+  for (let i=0;i<nStems;i++){
+    const ang = rnd()*Math.PI*2;
+    const lean = 0.10 + rnd()*0.62;
+    const len = (0.26 + rnd()*0.42) * s;
+    const dx = Math.cos(ang)*Math.sin(lean), dz = Math.sin(ang)*Math.sin(lean), dy = Math.cos(lean);
+    const y0 = potH*0.92;
+    const st1 = BABYLON.MeshBuilder.CreateCylinder(tag+'st'+i+'a', {diameterTop:0.012*s, diameterBottom:0.016*s, height:len*0.6, tessellation:5}, scene);
+    st1.position.set(x + dx*len*0.3, y0 + dy*len*0.3, z + dz*len*0.3);
+    aimTo(st1, dx, dy, dz); leafParts.push(st1);
+    const n2 = new BABYLON.Vector3(dx*1.5 + (rnd()-0.5)*0.5, dy*0.55 - 0.45, dz*1.5 + (rnd()-0.5)*0.5).normalize();
+    const L2 = len*0.55;
+    const bx = x + dx*len*0.6, by = y0 + dy*len*0.6, bz = z + dz*len*0.6;
+    const st2 = BABYLON.MeshBuilder.CreateCylinder(tag+'st'+i+'b', {diameterTop:0.006*s, diameterBottom:0.012*s, height:L2, tessellation:5}, scene);
+    st2.position.set(bx + n2.x*L2*0.5, by + n2.y*L2*0.5, bz + n2.z*L2*0.5);
+    aimTo(st2, n2.x, n2.y, n2.z); leafParts.push(st2);
+    const nLeaf = 1 + Math.floor(rnd()*3);
+    for (let l=0;l<nLeaf;l++){
+      const t = 0.45 + rnd()*0.55;
+      const lf = BABYLON.MeshBuilder.CreatePlane(tag+'lf'+i+'_'+l, {width:(0.045+rnd()*0.045)*s, height:(0.075+rnd()*0.075)*s, sideOrientation:BABYLON.Mesh.DOUBLESIDE}, scene);
+      lf.position.set(bx + n2.x*L2*t + (rnd()-0.5)*0.05, by + n2.y*L2*t, bz + n2.z*L2*t + (rnd()-0.5)*0.05);
+      lf.rotation.set(-0.5 - rnd()*0.9, rnd()*Math.PI*2, (rnd()-0.5)*0.8);
+      leafParts.push(lf);
+    }
+  }
+  const nFallen = 3 + Math.floor(rnd()*4);
+  for (let f=0;f<nFallen;f++){
+    const a = rnd()*Math.PI*2, d = potR*1.5 + rnd()*0.42;
+    const fl = BABYLON.MeshBuilder.CreatePlane(tag+'fl'+f, {width:(0.05+rnd()*0.05)*s, height:(0.07+rnd()*0.06)*s, sideOrientation:BABYLON.Mesh.DOUBLESIDE}, scene);
+    fl.position.set(x + Math.cos(a)*d, 0.006 + rnd()*0.004, z + Math.sin(a)*d);
+    fl.rotation.set(-Math.PI/2 + (rnd()-0.5)*0.25, 0, rnd()*Math.PI*2);
+    soilParts.push(fl);
+  }
+  const merge = (parts, nm, m) => {
+    if (!parts.length) return;
+    parts.forEach(q => { q.isPickable = false; });
+    const mm = BABYLON.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
+    if (mm){ mm.name = nm; mm.material = m; mm.isPickable = false; }
+  };
+  merge(potParts,  tag+'potM',  M.pot);
+  merge(soilParts, tag+'soilM', M.soil);
+  merge(leafParts, tag+'folM',  (seed % 2 ? M.foliageB : M.foliageA));
+}
+
+// Is there room for a pot here? Walls, floors and anything flat are ignored;
+// a merged run of trim bigger than half the room is skipped so it cannot veto
+// every wall position.
+function dpFree(x, z, r){
+  const tb = new BABYLON.BoundingBox(new BABYLON.Vector3(x-r, 0.10, z-r), new BABYLON.Vector3(x+r, 0.66, z+r));
+  const ms = scene.meshes;
+  for (let i=0;i<ms.length;i++){
+    const m = ms[i];
+    if (!m || !m.isEnabled() || !m.getBoundingInfo) continue;
+    const n = m.name;
+    if (n.indexOf('dp_') === 0) continue;
+    if (/floor|wall|ceil|sky|rug|carpet|ground|walk|shadow/i.test(n)) continue;
+    const bb = m.getBoundingInfo().boundingBox;
+    if (!bb) continue;
+    if (bb.maximumWorld.y < 0.12) continue;
+    if (bb.maximumWorld.x - bb.minimumWorld.x > 4.5) continue;
+    if (bb.maximumWorld.z - bb.minimumWorld.z > 4.5) continue;
+    if (bb.intersectsMinMax(tb.minimumWorld, tb.maximumWorld)) return false;
+  }
+  return true;
+}
+
+function deadPlantScatter(cfg){
+  if (!cfg || cfg.plants === false) return;
+  const want = cfg.plants || 6;
+  const ix = 0.46, iz = 0.46;
+  const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
+  const xm = (x0+x1)/2, zm = (z0+z1)/2;
+  const cands = [
+    [x0+ix, z0+iz], [x1-ix, z0+iz], [x0+ix, z1-iz], [x1-ix, z1-iz],
+    [x0+ix, zm], [x1-ix, zm], [xm, z0+iz], [xm, z1-iz],
+    [x0+ix, (z0+zm)/2], [x1-ix, (z0+zm)/2], [x0+ix, (zm+z1)/2], [x1-ix, (zm+z1)/2],
+    [(x0+xm)/2, z0+iz], [(xm+x1)/2, z0+iz], [(x0+xm)/2, z1-iz], [(xm+x1)/2, z1-iz],
+    [x0+ix, (z0+zm)/2 + 0.5], [x1-ix, (zm+z1)/2 - 0.5]
+  ];
+  const used = [];
+  let placed = 0;
+  for (const c of cands){
+    if (placed >= want) break;
+    const x = c[0], z = c[1];
+    if (used.some(u => Math.hypot(u[0]-x, u[1]-z) < 1.05)) continue;
+    if (cfg.block && cfg.block.some(b => x > b.x0-0.35 && x < b.x1+0.35 && z > b.z0-0.35 && z < b.z1+0.35)) continue;
+    if (!dpFree(x, z, 0.34)) continue;
+    deadPlant(x, z, 0.82 + ((placed*37)%13)/22, placed*97 + 11);
+    used.push([x,z]); placed++;
+  }
+}
+
 function installWalk(cfg){
   bindWalkKeys();
   buildWalkStick();
   const PACE = 2.6;                       // indoors: slower than the yard's 6
   const blocks = cfg.block || [];
   const inBlock = (x, z) => blocks.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+
+  // A few dead plants, along the walls and into the corners. Decoration must
+  // never be able to take a room down with it.
+  try { deadPlantScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('dead plants failed in ' + (state && state.currentRoom) + ': ' + e.message); }
 
   // A line of salt across a threshold (walk.salt). It holds the player back, but
   // leaning on it scuffs it aside after a moment instead of blocking for good.
