@@ -464,7 +464,7 @@ function buildBathroom(){
   sconceL2.diffuse=new BABYLON.Color3(1.0,0.78,0.50); sconceL2.intensity=1.7; sconceL2.range=6.0;
 
   const moonL=new BABYLON.PointLight('b_moon',new V(0,2.25,-D/2+0.55),scene);
-  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=1.45; moonL.range=11.0;
+  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=0.45; moonL.range=8.0;
 
   // a cold spill into the corner, so the ivy is not growing in a black hole
   const ivyL=new BABYLON.PointLight('b_ivyLight',new V(2.40,1.55,-2.00),scene);

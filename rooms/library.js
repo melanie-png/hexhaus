@@ -169,7 +169,7 @@ function buildLibrary(){
 
   // Warm Desk Light (point light on desk)
   const deskLight=new BABYLON.PointLight('lib_deskL',new BABYLON.Vector3(deskX-0.75,deskH+0.32,deskZ-0.25),scene);
-  deskLight.diffuse=new BABYLON.Color3(0.9,0.65,0.35); deskLight.intensity=1.35; deskLight.range=6.5;
+  deskLight.diffuse=new BABYLON.Color3(0.9,0.65,0.35); deskLight.intensity=1.70; deskLight.range=7.0;
 
   // Inkwell & Quill
   const inkM=mat('lib_inkM'); inkM.diffuseColor=new BABYLON.Color3(0.05,0.05,0.06); inkM.specularPower=32;
@@ -554,11 +554,11 @@ function buildLibrary(){
   const ambient=new BABYLON.HemisphericLight('lib_amb',new BABYLON.Vector3(0,1,0),scene);
   ambient.intensity=0.95; ambient.diffuse=new BABYLON.Color3(0.35,0.42,0.5); ambient.groundColor=new BABYLON.Color3(0.16,0.09,0.08);
   const winLight=new BABYLON.PointLight('lib_wL',new BABYLON.Vector3(0,3,-D/2+1),scene);
-  winLight.diffuse=new BABYLON.Color3(0.25,0.35,0.55); winLight.intensity=2.2; winLight.range=20;
+  winLight.diffuse=new BABYLON.Color3(0.25,0.35,0.55); winLight.intensity=0.55; winLight.range=12;
   const helgaLight=new BABYLON.PointLight('lib_helgaL',new BABYLON.Vector3(hpX,hpY-0.1,hpZ+1.6),scene);
   helgaLight.diffuse=new BABYLON.Color3(0.85,0.72,0.55); helgaLight.intensity=1.3; helgaLight.range=6;
   const candleLight=new BABYLON.PointLight('lib_cL',new BABYLON.Vector3(W/2-2,1.5,-2),scene);
-  candleLight.diffuse=new BABYLON.Color3(0.7,0.5,0.2); candleLight.intensity=1.3; candleLight.range=9;
+  candleLight.diffuse=new BABYLON.Color3(0.7,0.5,0.2); candleLight.intensity=1.7; candleLight.range=10;
   // ── the map of the underworld, hung on the east wall ───────────────────────
   // One sheet, 3.2m across, painted as a hand-inked chart: nine circles narrowing
   // to a frozen middle, four rivers running out of it, signed in the corner.

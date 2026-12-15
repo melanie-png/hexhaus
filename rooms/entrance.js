@@ -1081,7 +1081,7 @@ function buildEntranceHall(){
   // Moonlight from window (cool blue)
   const moonLight = new BABYLON.PointLight('moonLight', new BABYLON.Vector3(4.5, 3, D/2 - 0.5), scene);
   moonLight.diffuse = new BABYLON.Color3(0.25, 0.35, 0.55);
-  moonLight.intensity = 0.8; moonLight.range = 12;
+  moonLight.intensity = 0.4; moonLight.range = 9;
 
   // Sconce lights (warm amber, flickering)
   const sconceLights = [];
