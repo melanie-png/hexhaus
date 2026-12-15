@@ -73,16 +73,83 @@ function dotTex(){
 }
 function _m(name,r,g,b,em){ const m=mat(name); m.diffuseColor=new BABYLON.Color3(r,g,b); if(em)m.emissiveColor=new BABYLON.Color3(em[0],em[1],em[2]); return m; }
 
-// ── 1. cobwebs — quarter fans of line-work, corners and over doorframes ────
+// ── 1. cobwebs — uneven line-work, corners and over doorframes ─────────────
+// Not a fan. A fan has evenly spaced spokes and rings that follow the arc, which
+// is exactly what this used to be. A cobweb is the opposite: spokes at whatever
+// angle the spider found, each a different length, cross threads sagging towards
+// the hub instead of running parallel to it, gaps where a thread has gone, and
+// loose ends hanging off the edge.
 function makeWeb(name,x,y,z,rotY,r=0.9){
-  const lines=[];
-  for(let i=0;i<7;i++){ const a=i/7*Math.PI/2; lines.push([new BABYLON.Vector3(0,0,0),new BABYLON.Vector3(Math.cos(a)*r,Math.sin(a)*r,0)]); }
-  for(let ring=1;ring<=3;ring++){ const rr=r*ring/3, poly=[];
-    for(let i=0;i<=7;i++){ const a=i/7*Math.PI/2; poly.push(new BABYLON.Vector3(Math.cos(a)*rr,Math.sin(a)*rr,0)); }
-    lines.push(poly); }
-  const web=BABYLON.MeshBuilder.CreateLineSystem(name,{lines},scene);
-  web.color=new BABYLON.Color3(0.62,0.60,0.55); web.alpha=0.75;
-  web.position.set(x,y,z); web.rotation.y=rotY; web.isPickable=false;
+  let st = 2166136261;
+  for (let i=0;i<name.length;i++){ st ^= name.charCodeAt(i); st = Math.imul(st, 16777619) >>> 0; }
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st/4294967296; };
+
+  const lines = [];
+  const nRad = 9 + Math.floor(rnd()*5);
+  const span = Math.PI/2 * (0.86 + rnd()*0.34);
+
+  // spokes at uneven angles, uneven lengths
+  const angs = [], lens = [];
+  for (let i=0;i<nRad;i++){
+    const base = span * (i/(nRad-1));
+    angs.push(base + (rnd()-0.5)*span*0.14);
+    lens.push(r*(0.55 + rnd()*0.50));
+  }
+  const order = angs.map((a,i)=>i).sort((p,q)=>angs[p]-angs[q]);
+  const A = order.map(i=>angs[i]), L = order.map(i=>lens[i]);
+
+  const hubx = (rnd()-0.5)*0.05, huby = (rnd()-0.5)*0.05;
+
+  // each spoke bows a little rather than running dead straight from the hub
+  A.forEach((ang, i) => {
+    const rl = L[i], bow = (rnd()-0.5)*0.16, pts = [];
+    for (let k=0;k<=5;k++){
+      const t = k/5, aa = ang + bow*t*t, rr = rl*t;
+      pts.push(new BABYLON.Vector3(hubx + Math.cos(aa)*rr, huby + Math.sin(aa)*rr, (rnd()-0.5)*0.012*t));
+    }
+    lines.push(pts);
+  });
+
+  // cross threads between neighbouring spokes: sagging, unevenly spaced, some gone
+  for (let i=0;i<A.length-1;i++){
+    const a0 = A[i], a1 = A[i+1], r0 = L[i], r1 = L[i+1];
+    if (a1 - a0 > span*0.30) continue;              // a wide gap: nothing strung across it
+    const rings = 3 + Math.floor(rnd()*4);
+    for (let j=1;j<=rings;j++){
+      if (rnd() < 0.16) continue;                   // thread broken or never made
+      const t = (j/(rings+1)) * (0.72 + rnd()*0.42);
+      if (t > 0.98) continue;
+      const sag = 0.05 + rnd()*0.11;
+      const pts = [];
+      for (let k=0;k<=5;k++){
+        const u = k/5;
+        const aa = a0 + (a1-a0)*u;
+        const rr = (r0 + (r1-r0)*u) * t * (1 - sag*Math.sin(Math.PI*u));
+        pts.push(new BABYLON.Vector3(Math.cos(aa)*rr, Math.sin(aa)*rr, (rnd()-0.5)*0.008));
+      }
+      lines.push(pts);
+    }
+  }
+
+  // loose ends: a few threads that broke and hang down off the web
+  const strays = 2 + Math.floor(rnd()*3);
+  for (let i=0;i<strays;i++){
+    const ang = A[Math.floor(rnd()*A.length)] + (rnd()-0.5)*0.25;
+    const rr = r*0.55 + rnd()*r*0.4;
+    const sx = Math.cos(ang)*rr, sy = Math.sin(ang)*rr;
+    const drop = 0.06 + rnd()*0.16, drift = (rnd()-0.5)*0.06;
+    const pts = [new BABYLON.Vector3(sx, sy, 0)];
+    for (let k=1;k<=3;k++){
+      const u = k/3;
+      pts.push(new BABYLON.Vector3(sx + drift*u*u, sy - drop*u*u, (rnd()-0.5)*0.02*u));
+    }
+    lines.push(pts);
+  }
+
+  const web = BABYLON.MeshBuilder.CreateLineSystem(name,{lines},scene);
+  web.color = new BABYLON.Color3(0.64, 0.62, 0.57);
+  web.alpha = 0.72;
+  web.position.set(x,y,z); web.rotation.y = rotY; web.isPickable = false;
   return web;
 }
 
