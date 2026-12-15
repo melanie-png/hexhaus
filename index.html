@@ -89,7 +89,10 @@
       el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#3a0b0b;color:#ffc9c9;border-bottom:2px solid #c33;padding:10px 12px;font:600 15px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';
       document.body.appendChild(el);
     }
-    el.textContent += (el.textContent ? '\n' : '') + msg;
+    var lines = el.textContent ? el.textContent.split('\n') : [];
+    lines.push(msg);
+    if (lines.length > 12) lines = lines.slice(lines.length - 12);
+    el.textContent = lines.join('\n');
   }
   // Babylon reports shader and texture failures through console.error rather
   // than by throwing, so those would never reach a window error handler.
@@ -104,6 +107,24 @@
   console.error = function(){ relay('CONSOLE', arguments); return _ce.apply(console, arguments); };
   console.warn  = function(){ relay('CONSOLE', arguments); return _cw.apply(console, arguments); };
   window.__hexDiag = function(msg){ bar(msg); };
+  // Babylon reports a shader that will not compile through these, not by throwing.
+  // The message is the driver's own, so it names what the GPU objected to.
+  function shaderErr(effect, errors){
+    try {
+      var t = String(errors || '').replace(/\s+/g, ' ').slice(0, 260);
+      if (t) bar('SHADER: ' + t);
+    } catch (e) {}
+  }
+  if (window.BABYLON){
+    try { BABYLON.Effect.OnCompileError = shaderErr; } catch (e) {}
+    try {
+      var _prev = BABYLON.Effect.prototype.onError;
+      BABYLON.Effect.prototype.onError = function(effect, errors){
+        shaderErr(effect, errors);
+        if (_prev) return _prev.call(this, effect, errors);
+      };
+    } catch (e) {}
+  }
   // A loud version, for the case where the game is drawing nothing and the only
   // useful thing on screen is the reason. Big enough to read on a photo.
   window.__hexBig = function(msg){
@@ -127,7 +148,7 @@
   });
 })();
 </script>
-<script src="core.js?v=20261215release124"></script>
+<script src="core.js?v=20261215release125"></script>
     <script src="sounds.js?v=20261212release110"></script>
 <script src="elements.js?v=20261214release118"></script><script src="rooms/woods.js?v=20261210release65"></script><script src="rooms/exterior.js?v=20261209release56"></script><script src="rooms/entrance.js?v=20261212release84"></script>
 <script src="rooms/living.js?v=20261212release88"></script>
@@ -139,7 +160,7 @@
 <script src="rooms/attic.js?v=20261209release52"></script>
 <script src="apparitions.js?v=20260929release12"></script>
 <script src="registry.js?v=20261214release119"></script>
-<div id="build-tag" style="position:fixed;left:50%;transform:translateX(-50%);bottom:5px;z-index:9997;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(232,212,248,0.30);pointer-events:none">r124</div>
+<div id="build-tag" style="position:fixed;left:50%;transform:translateX(-50%);bottom:5px;z-index:9997;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(232,212,248,0.30);pointer-events:none">r125</div>
 <div id="copyright">&copy; 2026 Melanie Mizzi. All rights reserved.</div>
 
 

@@ -529,11 +529,20 @@ let isTransitioning = false;
 // that works it is kept, for this session and for the next one.
 let lightCapFix = 0;
 try { const v = parseInt(localStorage.getItem('hexLightCap'), 10); if (v > 0) lightCapFix = v; } catch (e) {}
-// Set only if the lit shader cannot be compiled at all on this machine. Every
-// surface then paints itself from its own texture. Ugly, but the house is
-// walkable instead of empty.
-let unlitFix = false;
-try { unlitFix = localStorage.getItem('hexUnlit') === '1'; } catch (e) {}
+// Rooms whose lit shader this machine will not compile. They paint every surface
+// from its own texture instead. Per room, not global: a GPU that chokes on one
+// room's light rig has no business flattening the other ten.
+let unlitRooms = [];
+try {
+  const raw = localStorage.getItem('hexUnlitRooms');
+  if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) unlitRooms = a; }
+  else if (localStorage.getItem('hexUnlit') === '1') unlitRooms = ['basement'];
+} catch (e) {}
+function rememberUnlitRoom(id){
+  if (unlitRooms.indexOf(id) >= 0) return;
+  unlitRooms.push(id);
+  try { localStorage.setItem('hexUnlitRooms', JSON.stringify(unlitRooms)); localStorage.removeItem('hexUnlit'); } catch (e) {}
+}
 function applyUnlitFallback(sc){
   sc.materials.forEach(m => {
     try {
@@ -653,7 +662,7 @@ function installWalk(cfg){
     if (!m.maxSimultaneousLights) return;
     m.maxSimultaneousLights = lightCapFix ? Math.min(lightCapFix, 12) : Math.max(m.maxSimultaneousLights, 12);
   });
-  if (unlitFix) applyUnlitFallback(scene);
+
 
   const glow = new BABYLON.PointLight('walk_glow', new BABYLON.Vector3(0, 0, 0), scene);
   glow.parent = camera;
@@ -754,6 +763,8 @@ function transitionToRoom(roomId){
     });
     state.currentRoom = roomId;
     state.roomsVisited[roomId] = true;
+    const alreadyUnlit = unlitRooms.indexOf(roomId) >= 0;
+    if (alreadyUnlit) applyUnlitFallback(scene);
     // ── sound & animation pass: your step, the house's noises, one-shot drops ──
     if(window.SFX){
       SFX.creak(0.7);                                   // your first step onto the boards
@@ -866,8 +877,7 @@ function transitionToRoom(roomId){
                 try { localStorage.setItem('hexLightCap', String(pendingCap)); } catch (e) {}
                 window.__hexDiag && window.__hexDiag('REPAIRED ' + watchRoom + ': drawing again with a light cap of ' + pendingCap);
               } else if (pendingUnlit) {
-                unlitFix = true;
-                try { localStorage.setItem('hexUnlit', '1'); } catch (e) {}
+                rememberUnlitRoom(watchRoom);
                 window.__hexDiag && window.__hexDiag('REPAIRED ' + watchRoom + ': this GPU will not compile the lit shader, so surfaces now paint themselves unlit');
               }
               return;
@@ -926,7 +936,7 @@ function transitionToRoom(roomId){
         }
       });
     };
-    setTimeout(() => probeFrame(0, 0), 3000);
+    if (!alreadyUnlit) setTimeout(() => probeFrame(0, 0), 3000);
   } catch(e) {
     console.error('Room build failed:', roomId, e);
     isTransitioning = false;
