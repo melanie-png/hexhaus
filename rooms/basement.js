@@ -4,16 +4,64 @@ function buildBasement(){
   const floorM = pbr('bs_floorM', TEX.wood_d, TEX.wood_n, 4, 3, new BABYLON.Color3(0.15,0.1,0.06));
   const ceilM = pbr('bs_ceilM', TEX.stone_d, TEX.stone_n, 3, 2, new BABYLON.Color3(0.1,0.08,0.1));
 
-  // floor is cut around the stairwell mouth at the front wall
-  floorPiece('bs_floor',  W, 9.25, 0, -1.375, floorM, 4/14, 3/12);
-  floorPiece('bs_floorL', 6, 2.7, -4,  4.6,   floorM, 4/14, 3/12);
-  floorPiece('bs_floorR', 6, 2.7,  4,  4.6,   floorM, 4/14, 3/12);
+  // Solid floor throughout: the flight now climbs off it toward a doorway in the
+  // front wall, so there is no hole to cut around any more.
+  floorPiece('bs_floor', W, D, 0, 0, floorM, 4/14, 3/12);
   const ceil=BABYLON.MeshBuilder.CreatePlane('bs_ceil',{width:W,height:D},scene); ceil.position.y=H; ceil.rotation.x=Math.PI/2; ceilM.backFaceCulling=false; ceil.material=ceilM;
   function bsWall(n,w,h,pos,ry){ const m=BABYLON.MeshBuilder.CreatePlane(n,{width:w,height:h},scene); m.position.copyFrom(pos); m.rotation.y=ry; const wm=wallM.clone(n+'_m'); wm.backFaceCulling=false; m.material=wm; }
   bsWall('bs_wB',W,H,new BABYLON.Vector3(0,H/2,-D/2),0); bsWall('bs_wL',D,H,new BABYLON.Vector3(-W/2,H/2,0),Math.PI/2); bsWall('bs_wR',D,H,new BABYLON.Vector3(W/2,H/2,0),-Math.PI/2);
-  // Solid: the flight up to the entrance hall rises out of the floor opening,
-  // so there is no door here.
-  bsWall('bs_wF',W,H,new BABYLON.Vector3(0,H/2,D/2),Math.PI);
+  // The front wall carries two openings: the stair head, where the flight up to
+  // the entrance hall arrives at 1.19m, and the outside door at floor level,
+  // which is the way in from the bulkhead hatch in the yard.
+  const STAIR_TOP = 0.17*7;                 // matches the flight below
+  const DOOR_B = { x0: 3.3, x1: 5.1, y1: 2.2 };   // the way out to the yard
+  function wpiece(n, x0, x1, y0, y1){
+    const m = BABYLON.MeshBuilder.CreateBox(n, {width: x1-x0, height: y1-y0, depth: 0.14}, scene);
+    m.position.set((x0+x1)/2, (y0+y1)/2, D/2 - 0.07);
+    const wm = wallM.clone(n+'_m'); m.material = wm; return m;
+  }
+  wpiece('bs_wF', -W/2, -0.95, 0, H);
+  wpiece('bs_wF_a', -0.95, 0.95, 0, STAIR_TOP);
+  wpiece('bs_wF_b', -0.95, 0.95, STAIR_TOP + 2.0, H);
+  wpiece('bs_wF_c', 0.95, DOOR_B.x0, 0, H);
+  wpiece('bs_wF_d', DOOR_B.x0, DOOR_B.x1, DOOR_B.y1, H);
+  wpiece('bs_wF_e', DOOR_B.x1, W/2, 0, H);
+  // stone surrounds round both openings
+  const frameM = mat('bs_frameM'); frameM.diffuseColor = new BABYLON.Color3(0.20,0.19,0.18);
+  function surround(n, x0, x1, y0, y1){
+    const w = x1-x0;
+    const t = BABYLON.MeshBuilder.CreateBox(n+'_lintel', {width: w+0.26, height: 0.16, depth: 0.22}, scene);
+    t.position.set((x0+x1)/2, y1+0.08, D/2 - 0.11); t.material = frameM;
+    for (const sd of [-1, 1]) {
+      const j = BABYLON.MeshBuilder.CreateBox(n+'_jamb'+(sd<0?'L':'R'), {width: 0.13, height: y1-y0+0.16, depth: 0.22}, scene);
+      j.position.set((x0+x1)/2 + sd*(w/2+0.065), (y0+y1)/2 + 0.08, D/2 - 0.11); j.material = frameM;
+    }
+  }
+  surround('bs_stairdoor', -0.95, 0.95, STAIR_TOP, STAIR_TOP + 2.0);
+  surround('bs_outdoor', DOOR_B.x0, DOOR_B.x1, 0, DOOR_B.y1);
+  // the door at the stair head, up to the entrance hall
+  const stDoorM = mat('bs_stDoorM'); stDoorM.diffuseColor = new BABYLON.Color3(0.17,0.12,0.07);
+  const stDoor = BABYLON.MeshBuilder.CreateBox('bs_stairDoor', {width: 1.80, height: 1.96, depth: 0.08}, scene);
+  stDoor.position.set(0, STAIR_TOP + 1.0, D/2 - 0.12); stDoor.material = stDoorM;
+  stDoor.isPickable = true; interactables.set(stDoor.name, 'door_entrance');
+  // the outside door, and the bulkhead's underside sloping up over it
+  const outDoorM = mat('bs_outDoorM'); outDoorM.diffuseColor = new BABYLON.Color3(0.16,0.115,0.07);
+  const outDoor = BABYLON.MeshBuilder.CreateBox('bs_outDoor', {width: 1.72, height: 2.14, depth: 0.08}, scene);
+  outDoor.position.set((DOOR_B.x0+DOOR_B.x1)/2, 1.07, D/2 - 0.12); outDoor.material = outDoorM;
+  outDoor.isPickable = true; interactables.set(outDoor.name, 'door_exterior');
+  const hoodM = mat('bs_hoodM'); hoodM.diffuseColor = new BABYLON.Color3(0.13,0.10,0.07);
+  const hood = BABYLON.MeshBuilder.CreateBox('bs_bulkheadHood', {width: 1.9, height: 0.07, depth: 1.55}, scene);
+  hood.position.set((DOOR_B.x0+DOOR_B.x1)/2, 2.62, D/2 - 0.85);
+  hood.rotation.x = -0.42; hood.material = hoodM;
+  // daylight and wet air under the hatch, so the outside way in reads from inside.
+  // A self-lit seam rather than another light: the cellar's light budget is spent.
+  const seamM = mat('bs_outSeamM');
+  seamM.diffuseColor = new BABYLON.Color3(0.02,0.03,0.04);
+  seamM.emissiveColor = new BABYLON.Color3(0.30,0.38,0.52);
+  const seam = BABYLON.MeshBuilder.CreateBox('bs_outSeam', {width: 1.70, height: 0.035, depth: 0.03}, scene);
+  seam.position.set((DOOR_B.x0+DOOR_B.x1)/2, 0.02, D/2 - 0.155); seam.material = seamM;
+  const seam2 = BABYLON.MeshBuilder.CreateBox('bs_outSeam2', {width: 0.03, height: 2.10, depth: 0.03}, scene);
+  seam2.position.set(DOOR_B.x1 - 0.03, 1.06, D/2 - 0.155); seam2.material = seamM;
 
   // Domed leaded window
   makeWindow('bs_win', 0, 2.5, -D/2 + 0.02, 0, 2.0, 2.5, {seed:53, glow:0.46, cols:2, rows:3});
@@ -477,10 +525,12 @@ function buildBasement(){
   interactables.set('bs_specjar0','specimens'); interactables.set('bs_specjar1','specimens'); interactables.set('bs_specjar2','specimens');
   interactables.set('bs_bench','bsworkbench');
 
-  makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'downIn', steps:7, rise:0.17, run:0.30, width:1.7});   // the flight up to the entrance hall
-  // The flight brings its own dim light. The cellar already carries ten sources
-  // and a desktop GPU that will not fit an eleventh into one shader draws the
-  // whole room empty, so this one is dropped and its 0.3 folded into the lamp.
+  // The flight up to the entrance hall, climbing toward the doorway in the front
+  // wall rather than descending into a hole in the floor.
+  makeStairs('door_entrance', 0, D/2, Math.PI, {mode:'upIn', steps:7, rise:0.17, run:0.30, width:1.7});
+  // The flight brings its own dim light. The cellar carries a fixed light budget
+  // and a desktop GPU that will not fit one more source into a shader draws the
+  // whole room empty, so this one is dropped.
   const stairGlow = scene.getLightByName('door_entrance_L');
   if (stairGlow) stairGlow.dispose();
 

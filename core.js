@@ -356,6 +356,32 @@ function makeStairs(name, wx, wz, rotY, opts={}){
     }
     const glow=new BABYLON.PointLight(name+'_L',new BABYLON.Vector3(0,0.9,run*steps/2),scene);
     glow.parent=node; glow.diffuse=new BABYLON.Color3(0.8,0.6,0.4); glow.intensity=0.32; glow.range=3.5;
+  } else if(mode==='upIn'){
+    // A flight that climbs away from the room floor toward the wall, for a cellar
+    // whose only way out is up. Tread 0 is the bottom step, nearest the room.
+    for(let i=0;i<steps;i++){
+      const t=BABYLON.MeshBuilder.CreateBox(name+'_tread'+i,{width:width,height:0.06,depth:run},scene);
+      t.parent=node; t.position.set(0,rise*(i+1),run*(steps-i-0.5)+0.15); t.material=stM;
+      interactables.set(t.name,clickKey);
+      const r=BABYLON.MeshBuilder.CreateBox(name+'_riser'+i,{width:width,height:rise,depth:0.03},scene);
+      r.parent=node; r.position.set(0,rise*(i+1)-rise/2,run*(steps-i-1)+0.15); r.material=stM;
+      interactables.set(r.name,clickKey);
+      const s2=BABYLON.MeshBuilder.CreateBox(name+'_side'+i,{width:0.05,height:rise+0.04,depth:run},scene);
+      s2.parent=node; s2.position.set(width/2+0.03,rise*(i+1)-rise/2,run*(steps-i-0.5)+0.15); s2.material=railM;
+      const s3=BABYLON.MeshBuilder.CreateBox(name+'_sideL'+i,{width:0.05,height:rise+0.04,depth:run},scene);
+      s3.parent=node; s3.position.set(-(width/2+0.03),rise*(i+1)-rise/2,run*(steps-i-0.5)+0.15); s3.material=railM;
+    }
+    // the landing at the top, level with the last tread
+    const L=BABYLON.MeshBuilder.CreateBox(name,{width:width,height:0.06,depth:0.34},scene);
+    L.parent=node; L.position.set(0,rise*steps+0.03,0.16); L.material=stM;
+    interactables.set(name,clickKey);
+    // a handrail climbing beside it, on the right
+    const post=BABYLON.MeshBuilder.CreateBox(name+'_newel',{width:0.08,height:0.95,depth:0.08},scene);
+    post.parent=node; post.position.set(width/2-0.04,rise*steps+0.475,0.3); post.material=railM;
+    const rail=BABYLON.MeshBuilder.CreateBox(name+'_rail',{width:0.05,height:0.06,depth:Math.hypot(run*steps,rise*steps)},scene);
+    rail.parent=node;
+    rail.position.set(width/2-0.04,rise*steps*0.5+0.86,run*steps*0.5+0.15);
+    rail.rotation.x=-Math.atan2(rise,run); rail.material=railM;
   } else if(mode==='down'){
     for(let i=0;i<steps;i++){
       const t=BABYLON.MeshBuilder.CreateBox(name+'_tread'+i,{width:width,height:0.06,depth:run},scene);
