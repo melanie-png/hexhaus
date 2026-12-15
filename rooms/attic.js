@@ -358,17 +358,108 @@ function buildAttic(){
   const hpW = 0.60, hpH = 1.87;            // texture 313 x 976; figure fills 91.8%, so 1.87m plane = 1.72m woman
   const hp = BABYLON.MeshBuilder.CreatePlane('a_helga', {width: hpW, height: hpH}, scene);
   hp.material = hpMat;
-  hp.position.set(0, 0.86, -2.9);          // feet at y=0, head at 1.72
   hp.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
   interactables.set('a_helga', 'helga_final');
 
-  const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(0, 1.50, -2.45), scene);
+  // She keeps the right-hand side of the room. Walking up from the stair head
+  // with the camera facing -z, screen-right is -x, so her patch is out at -2.65
+  // rather than down the middle where she used to stand.
+  const hHome = { x: -2.65, z: -2.45 };
+  hp.position.set(hHome.x, 0.86, hHome.z);  // feet at y=0, head at 1.72
+
+  const hpLight = new BABYLON.PointLight('a_helgaL', new BABYLON.Vector3(hHome.x, 1.50, hHome.z + 0.5), scene);
   hpLight.diffuse = new BABYLON.Color3(0.95, 0.80, 0.60); hpLight.intensity = 0.40; hpLight.range = 3.4;
 
-  let hft = 0;
+  // Green motes she lifts off her hands when she draws herself up.
+  const sparks = [];
+  for (let i = 0; i < 16; i++) {
+    const sp = BABYLON.MeshBuilder.CreatePlane('a_spark' + i, {size: 0.05}, scene);
+    const sm = mat('a_sparkM' + i);
+    sm.disableLighting = true;
+    sm.emissiveColor = new BABYLON.Color3(0.28, 1.00, 0.40);
+    sm.alpha = 0;
+    sp.material = sm;
+    sp.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
+    sp.isPickable = false;
+    sp.setEnabled(false);
+    sparks.push({ m: sp, life: 0, max: 1, vy: 0, drift: 0 });
+  }
+  function spawnSpark(x, y, z) {
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      if (sp.life > 0) continue;
+      sp.m.setEnabled(true);
+      sp.m.position.set(x, y, z);
+      sp.max = sp.life = 0.8 + Math.random() * 0.7;
+      sp.vy = 0.22 + Math.random() * 0.34;
+      sp.drift = (Math.random() - 0.5) * 0.22;
+      sp.m.scaling.setAll(0.6 + Math.random() * 0.9);
+      return;
+    }
+  }
+
+  // ── she does not stand still ───────────────────────────────────────────────
+  // Three things keep her alive: she works a slow drift about her own patch
+  // instead of standing to attention, she breathes, and every ten seconds or so
+  // she draws herself up and pulls green light up out of the pot. When the player
+  // comes near she turns her attention to them and the light on her warms.
+  let hft = 0, hGest = 0, hSince = 0, hStep = 0;
+  const hEase = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   scene.registerBeforeRender(() => {
-    hft += engine.getDeltaTime() * 0.001;
-    hp.position.y = 0.86 + Math.sin(hft * 0.9) * 0.008;   // breathing, not hovering
-    hpLight.intensity = 0.40 + Math.sin(hft * 2.1) * 0.07;
+    const dt = Math.min(0.05, engine.getDeltaTime() * 0.001);
+    hft += dt;
+
+    // how near the player is: she notices
+    const pd = Math.hypot(camera.position.x - hp.position.x, camera.position.z - hp.position.z);
+    const notice = Math.max(0, Math.min(1, (4.4 - pd) / 4.4));
+
+    // her patch, drifting, leaning a little toward whoever has come up the stairs
+    const wx = hHome.x + Math.sin(hft * 0.24) * 0.62 - notice * 0.26;
+    const wz = hHome.z + Math.sin(hft * 0.15 + 1.1) * 0.40 + notice * 0.22;
+    const before = Math.hypot(wx - hp.position.x, wz - hp.position.z);
+    hp.position.x += (wx - hp.position.x) * Math.min(1, dt * 0.8);
+    hp.position.z += (wz - hp.position.z) * Math.min(1, dt * 0.8);
+    const speed = Math.hypot(wx - hp.position.x, wz - hp.position.z) + before * 0.0;
+
+    // the gesture, on a slow cycle
+    hSince += dt;
+    if (hSince > 7.5) { hSince = 0; hGest = 0.0001; }
+    let lift = 0;
+    if (hGest > 0) {
+      hGest = Math.min(1, hGest + dt / 2.6);
+      const t = hGest;
+      lift = t < 0.35 ? hEase(t / 0.35) : 1 - hEase(Math.min(1, (t - 0.35) / 0.65));
+      if (t > 0.15 && t < 0.75 && Math.random() < 0.55) {
+        spawnSpark(hp.position.x + (Math.random() - 0.5) * 0.36, 1.00 + Math.random() * 0.38, hp.position.z + 0.12);
+      }
+      if (t >= 1) hGest = 0;
+    }
+
+    // breathing, a step bob while she moves, and the lift of the gesture
+    hStep += dt * (2.0 + speed * 7);
+    hp.position.y = 0.86 + Math.sin(hft * 0.9) * 0.008 + lift * 0.090 +
+                    Math.abs(Math.sin(hStep)) * Math.min(0.022, speed * 0.10);
+    hp.scaling.x = 1 + Math.sin(hft * 0.9) * 0.005 + lift * 0.012;
+    hp.scaling.y = 1 + lift * 0.038;
+    hpMat.emissiveColor.set(0.42 + lift * 0.20 + notice * 0.05,
+                            0.39 + lift * 0.20 + notice * 0.02,
+                            0.35 + lift * 0.13);
+
+    hpLight.position.set(hp.position.x, 1.50 + lift * 0.06, hp.position.z + 0.50);
+    hpLight.intensity = 0.40 + Math.sin(hft * 2.1) * 0.07 + lift * 0.55 + notice * 0.20;
+    hpLight.diffuse.set(0.95 - lift * 0.35, 0.80 + lift * 0.10, 0.60 + lift * 0.10);
+
+    // and the fire answers her
+    caLight.intensity += lift * 0.9;
+
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      if (sp.life <= 0) continue;
+      sp.life -= dt;
+      if (sp.life <= 0) { sp.m.setEnabled(false); sp.m.material.alpha = 0; continue; }
+      sp.m.position.y += sp.vy * dt;
+      sp.m.position.x += sp.drift * dt;
+      sp.m.material.alpha = Math.min(1, sp.life / sp.max) * 0.85;
+    }
   });
 }
