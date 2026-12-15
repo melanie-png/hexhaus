@@ -523,6 +523,30 @@ function recentreView(){
 
 // ─── TRANSITION ──────────────────────────────────────────────────────────────
 let isTransitioning = false;
+// How many lights a material may carry. Twelve is the house's own budget and the
+// default, but a GPU that cannot fit that many into one shader compiles nothing
+// at all and the room draws a flat empty frame. If the repair below finds a cap
+// that works it is kept, for this session and for the next one.
+let lightCapFix = 0;
+try { const v = parseInt(localStorage.getItem('hexLightCap'), 10); if (v > 0) lightCapFix = v; } catch (e) {}
+// Set only if the lit shader cannot be compiled at all on this machine. Every
+// surface then paints itself from its own texture. Ugly, but the house is
+// walkable instead of empty.
+let unlitFix = false;
+try { unlitFix = localStorage.getItem('hexUnlit') === '1'; } catch (e) {}
+function applyUnlitFallback(sc){
+  sc.materials.forEach(m => {
+    try {
+      if (!m.emissiveColor) return;
+      m.disableLighting = true;
+      if (m.diffuseTexture && !m.emissiveTexture) m.emissiveTexture = m.diffuseTexture;
+      m.emissiveColor = m.diffuseColor
+        ? m.diffuseColor.clone().scale(0.9)
+        : new BABYLON.Color3(0.55, 0.55, 0.55);
+      m.markAsDirty(BABYLON.Material.AllDirtyFlag);
+    } catch (e) {}
+  });
+}
 
 // ─── WALKING, IN EVERY ROOM ──────────────────────────────────────────────────
 // Rooms used to pin the camera to one spot and only let you look around. The
@@ -626,8 +650,10 @@ function installWalk(cfg){
   // caps lights per material at 8 by default, which silently dropped it. The
   // caps go up just enough to include it.
   scene.materials.forEach(m => {
-    if (m.maxSimultaneousLights && m.maxSimultaneousLights < 12) m.maxSimultaneousLights = 12;
+    if (!m.maxSimultaneousLights) return;
+    m.maxSimultaneousLights = lightCapFix ? Math.min(lightCapFix, 12) : Math.max(m.maxSimultaneousLights, 12);
   });
+  if (unlitFix) applyUnlitFallback(scene);
 
   const glow = new BABYLON.PointLight('walk_glow', new BABYLON.Vector3(0, 0, 0), scene);
   glow.parent = camera;
@@ -805,7 +831,7 @@ function transitionToRoom(roomId){
     // A room can be built, active and "drawing" while the picture in front of the
     // player is one flat colour, and nothing above can see that. Nine samples
     // across the frame settle it. A real room, however dark, is never flat.
-    const probeFrame = (attempt) => {
+    const probeFrame = (attempt, pendingCap, pendingUnlit) => {
       if (scene !== watchScene || !engine || scene.isDisposed) return;
       let obs = null;
       obs = scene.onAfterRenderObservable.add(() => {
@@ -831,29 +857,76 @@ function transitionToRoom(roomId){
             }
             const mean = sum/pts.length;
             blank = (mx - mn) < 3 && mx < 45;
-            line = (blank ? 'FRAME IS FLAT ' : 'FRAME OK ') + watchRoom + ' ' + w + 'x' + h +
+            if (!blank) {
+              // The last repair worked. Keep it, so the fix survives the next
+              // room transition and the next reload instead of being rediscovered
+              // every time she walks into this room.
+              if (pendingCap) {
+                lightCapFix = pendingCap;
+                try { localStorage.setItem('hexLightCap', String(pendingCap)); } catch (e) {}
+                window.__hexDiag && window.__hexDiag('REPAIRED ' + watchRoom + ': drawing again with a light cap of ' + pendingCap);
+              } else if (pendingUnlit) {
+                unlitFix = true;
+                try { localStorage.setItem('hexUnlit', '1'); } catch (e) {}
+                window.__hexDiag && window.__hexDiag('REPAIRED ' + watchRoom + ': this GPU will not compile the lit shader, so surfaces now paint themselves unlit');
+              }
+              return;
+            }
+            // A mesh can be "active" and still never reach the screen: Babylon
+            // counts it in the active list, then skips it at draw time if its
+            // material never compiled. That is the difference between a room
+            // that draws nothing and a room that draws nothing it can show.
+            const act = scene.getActiveMeshes ? scene.getActiveMeshes().data : [];
+            let ready = 0;
+            const cold = [];
+            for (let i = 0; i < act.length; i++) {
+              const m = act[i];
+              if (!m) continue;
+              const mm = m.material;
+              if (!mm || !mm.getEffect) { ready++; continue; }
+              if (mm.isReady(m)) ready++;
+              else if (cold.length < 4) cold.push(m.name + ':' + mm.name);
+            }
+            line = 'FRAME IS FLAT ' + watchRoom + ' ' + w + 'x' + h +
               ' css ' + cw + 'x' + chh + ' dpr ' + (window.devicePixelRatio || 1) +
               ' scaling ' + engine.getHardwareScalingLevel().toFixed(2) +
-              ' lum min ' + mn.toFixed(0) + ' max ' + mx.toFixed(0) + ' mean ' + mean.toFixed(0) +
-              ' active ' + (scene.getActiveMeshes ? scene.getActiveMeshes().length : -1) +
-              ' lights ' + scene.lights.length;
-            if (!blank) return;
+              ' lum min ' + mn.toFixed(0) + ' max ' + mx.toFixed(0) +
+              ' active ' + act.length + ' ready ' + ready +
+              ' lights ' + scene.lights.length +
+              ' try ' + attempt +
+              (cold.length ? ' cold ' + cold.join(' ') : '');
           }
         } catch (e) { line = 'CANVAS PROBE FAILED: ' + e.message; }
         window.__hexDiag && window.__hexDiag(line);
-        // A frame that is one flat colour while other rooms render is the render
-        // surface, not the room. Step the resolution down and look again: a
-        // window too large for the GPU to allocate silently draws nothing.
-        if (attempt < 2) {
+        // Repair, one cause at a time, and say which one worked. The render
+        // surface first (a window too large to allocate draws nothing with no
+        // error), then the shader, because eleven lights is the heaviest room in
+        // the house and a GPU that cannot fit them compiles nothing at all.
+        if (attempt < 5) {
+          let cap = 0;
           try {
-            engine.setHardwareScalingLevel(attempt === 0 ? 1 : 2);
-            engine.resize(true);
+            if (attempt === 0) { engine.setHardwareScalingLevel(1); engine.resize(true); }
+            else if (attempt === 1) { engine.setHardwareScalingLevel(2); engine.resize(true); }
+            else if (attempt === 2 || attempt === 3) {
+              cap = attempt === 2 ? 8 : 4;
+              scene.materials.forEach(m => {
+                if (m.maxSimultaneousLights) m.maxSimultaneousLights = Math.min(m.maxSimultaneousLights, cap);
+                m.markAsDirty(BABYLON.Material.AllDirtyFlag);
+              });
+            } else {
+              // Last resort, and the one that names the fault either way: drop the
+              // lighting model entirely and paint every surface from its own
+              // texture. If the room appears now, the lit shader is what this GPU
+              // will not compile. If it still does not, nothing is being drawn at
+              // all and it is not the shader.
+              applyUnlitFallback(scene);
+            }
           } catch (e) {}
-          setTimeout(() => probeFrame(attempt + 1), 1400);
+          setTimeout(() => probeFrame(attempt + 1, cap, attempt === 4), 1600);
         }
       });
     };
-    setTimeout(() => probeFrame(0), 3000);
+    setTimeout(() => probeFrame(0, 0), 3000);
   } catch(e) {
     console.error('Room build failed:', roomId, e);
     isTransitioning = false;
