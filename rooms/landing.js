@@ -212,8 +212,9 @@ function buildLanding(){
   railE.position.set(EX, 0.93, (SZ + NZ)/2); rails.push(railE);
   const railW = BABYLON.MeshBuilder.CreateBox('l_railW', {width:0.085, height:0.085, depth:Math.abs(SZ - NZ)}, scene);
   railW.position.set(WX, 0.93, (SZ + NZ)/2); rails.push(railW);
-  const railS = BABYLON.MeshBuilder.CreateBox('l_railS', {width:Math.abs(EX - WX), height:0.085, depth:0.085}, scene);
-  railS.position.set((EX + WX)/2, 0.93, SZ); rails.push(railS);
+  // No rail across the south side: that edge is the mouth of the flight down to
+  // the entrance hall. A rail there read as a fence closing the stairs off. The
+  // newels at the two south corners stay, framing the opening.
   function baluster(bx, bz) {
     const st = BABYLON.MeshBuilder.CreateCylinder('l_bal', {diameterTop:0.024, diameterBottom:0.032, height:0.885, tessellation:8}, scene);
     st.position.set(bx, 0.4425, bz); rails.push(st);
@@ -224,7 +225,6 @@ function buildLanding(){
     const f = i/11;
     baluster(EX, NZ + (SZ - NZ)*f);
     baluster(WX, NZ + (SZ - NZ)*f);
-    baluster(WX + (EX - WX)*f, SZ);
   }
   const railMesh = BABYLON.Mesh.MergeMeshes(rails, true, true);
   if (railMesh) { railMesh.name = 'l_balustrade'; railMesh.material = railMat; railMesh.isPickable = false; }
@@ -296,8 +296,11 @@ function buildLanding(){
   // left door shut, right door ajar on its hinge
   const doorL = pressPart('l_pressDoorL', 0.72, 1.86, 0.035, PXC - 0.36, 1.0, PZC + PD/2 - 0.01);
   doorL.material = pressM;
+  // The leaf hangs on the outer stile of the right half, so it meets the shut
+  // leaf at the centre. It used to sit 0.33 inboard of that, hanging across the
+  // middle of the press and over the other door.
   const hinge = new BABYLON.TransformNode('l_pressHinge', scene);
-  hinge.position.set(PXC + 0.36, 1.0, PZC + PD/2 - 0.01);
+  hinge.position.set(PXC + PW/2 - 0.06, 1.0, PZC + PD/2 - 0.01);
   hinge.rotation.y = 0.62;
   const doorR = BABYLON.MeshBuilder.CreateBox('l_pressDoorR', {width:0.72, height:1.86, depth:0.035}, scene);
   doorR.parent = hinge; doorR.position.set(-0.36, 0, 0); doorR.material = pressM;
