@@ -704,9 +704,15 @@ function nearestInteractable(){
 // installWalk puts them in every room, pushed back against the walls and into
 // the corners where nothing else stands. Each plant merges to three draws: pot,
 // soil, foliage. No lights are added, so the light budget per room is unchanged.
-const DP = { pot:null, soil:null, foliageA:null, foliageB:null, n:0 };
+// The cache is keyed to the scene it was built for. Materials belong to the
+// scene that made them, and a material from a previous room still points at that
+// room's scene uniform buffer, so reusing one in the next room threw inside
+// Babylon on the first frame (activeCamera.globalPosition of null) and put an
+// error bar on screen every time the player changed rooms.
+const DP = { pot:null, soil:null, foliageA:null, foliageB:null, n:0, scene:null };
 function dpMats(){
-  if (DP.pot) return DP;
+  if (DP.pot && DP.scene === scene) return DP;
+  DP.scene = scene;
   DP.pot = mat('dp_potM');
   DP.pot.diffuseColor  = new BABYLON.Color3(0.36, 0.20, 0.14);
   DP.pot.emissiveColor = new BABYLON.Color3(0.075, 0.042, 0.028);
@@ -1870,7 +1876,13 @@ function initEngine(){
 
   // Render loop
   engine.runRenderLoop(()=>{
-    if(scene) scene.render();
+    // A transition disposes the old scene and builds the new one before its camera
+    // exists. Rendering in that gap throws inside Babylon (bindEyePosition reads
+    // activeCamera.globalPosition) and put an error bar on screen every time the
+    // player changed rooms. Render only a scene that is alive and has a camera.
+    if(!scene || scene.isDisposed || !scene.activeCamera) return;
+    if(isTransitioning) return;
+    scene.render();
   });
   window.addEventListener('resize',()=>engine.resize(),{passive:true});
 
