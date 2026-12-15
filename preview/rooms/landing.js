@@ -49,7 +49,7 @@ function buildLanding(){
   doorwayWall('l_wR', D, H,  W/2, 0, -Math.PI/2, wallM, [{dx: W/2, dz:0, dw:1.2, dh:2.3}]);
 
   // the way down, through the floor opening at the back
-  makeStairs('door_entrance', HOLE_CX, HOLE_Z0, 0, {mode:'downIn', steps:6, rise:0.19, run:0.30, width:1.8});
+  makeStairs('door_entrance', HOLE_CX, HOLE_Z0, 0, {mode:'downIn', steps:6, rise:0.19, run:0.30, width:1.8, rails:false});
 
   // The stairwell is an open void: the treads drop below floor level, so a tap
   // on the dark gap hit nothing at all. This invisible surface spans the whole
@@ -133,40 +133,101 @@ function buildLanding(){
   makeDust('l_dust1', 0, 2.2, 2.0);
   makeMirror('l_mirror', W/2 - 0.06, 1.75, 2.9, -Math.PI/2);
 
-  // ── the rail around the opening ────────────────────────────────────────────
-  // The stairwell was a hole in the floor with nothing around it. Newels at the
-  // corner and both ends, a hand rail, and turned balusters on the two open sides.
+  // ── the stairwell down to the entrance hall ────────────────────────────────
+  // It used to read as a fence in front of a black rectangle. makeStairs built
+  // its own solid guard slabs down the two long sides, this file built a
+  // balustrade down the other two, the floor edge was a paper-thin ground plane
+  // and there was nothing at all under the boards. Now it is one thing: a
+  // kerbed opening, a single balustrade round the three open sides, and an
+  // enclosed well that the flight turns into and drops away down.
   const railMat = pbr('l_railM', TEX.darkwood_d, TEX.darkwood_n, 2, 2, new BABYLON.Color3(0.30, 0.20, 0.12));
-  const EX = -2.79;            // inside edge of the opening, east side
-  const SZ = -2.44;            // inside edge, south side
-  const BX = -4.69;            // west end of the south rail
-  const BZ = -4.30;            // north end of the east rail
+  const kerbM   = pbr('l_kerbM', TEX.darkwood_d, TEX.darkwood_n, 3, 2, new BABYLON.Color3(0.24, 0.16, 0.10));
+  const wellM   = pbr('l_wellM', TEX.plaster_d, TEX.plaster_n, 2, 2, new BABYLON.Color3(0.15, 0.145, 0.13));
+  wellM.backFaceCulling = false;
+
+  const EX = holeR + 0.13;     // rail lines stand on the boards, just clear of the kerb
+  const WX = holeL - 0.13;
+  const SZ = HOLE_Z1 + 0.13;
+  const NZ = HOLE_Z0 + 0.13;
+
+  // the kerb: the opening gets a real edge instead of a paper-thin one
+  // Three boards, butt-jointed so no two share a face and shimmer against each
+  // other. They run a centimetre and a half over the opening as a nosing.
+  const KERB = 0.105, KLIP = 0.015;
+  const kz0 = HOLE_Z0 - KERB, kz1 = HOLE_Z1 - KLIP;          // east and west run full length
+  const kerbE = BABYLON.MeshBuilder.CreateBox('l_kerbE', {width:KERB, height:0.05, depth:kz1-kz0}, scene);
+  kerbE.position.set(holeR - KLIP + KERB/2, 0.025, (kz0+kz1)/2); kerbE.material = kerbM; kerbE.isPickable = false;
+  const kerbW = BABYLON.MeshBuilder.CreateBox('l_kerbW', {width:KERB, height:0.05, depth:kz1-kz0}, scene);
+  kerbW.position.set(holeL + KLIP - KERB/2, 0.025, (kz0+kz1)/2); kerbW.material = kerbM; kerbW.isPickable = false;
+  const kerbS = BABYLON.MeshBuilder.CreateBox('l_kerbS', {width:(holeR-holeL)+KERB*2, height:0.05, depth:KERB}, scene);
+  kerbS.position.set(HOLE_CX, 0.025, kz1 + KERB/2); kerbS.material = kerbM; kerbS.isPickable = false;
+
+  // the well: below the boards there was nothing at all, so the opening read as
+  // a hole cut in the world. Two plaster cheeks, a dark back, a dark floor, and
+  // three more treads that carry the flight out of sight.
+  const WELL_Y = -2.6, WELL_Z = -5.4, WELL_CZ = (HOLE_Z1 + WELL_Z)/2, WELL_LEN = HOLE_Z1 - WELL_Z;
+  const cheekE = BABYLON.MeshBuilder.CreatePlane('l_wellE', {width:WELL_LEN, height:Math.abs(WELL_Y)}, scene);
+  cheekE.position.set(holeR, WELL_Y/2, WELL_CZ); cheekE.rotation.y = -Math.PI/2;
+  cheekE.material = wellM.clone('l_wellE_m'); cheekE.isPickable = false;
+  const cheekW = BABYLON.MeshBuilder.CreatePlane('l_wellW', {width:WELL_LEN, height:Math.abs(WELL_Y)}, scene);
+  cheekW.position.set(holeL, WELL_Y/2, WELL_CZ); cheekW.rotation.y = Math.PI/2;
+  cheekW.material = wellM.clone('l_wellW_m'); cheekW.isPickable = false;
+
+  const wellDarkM = mat('l_wellDarkM');
+  wellDarkM.diffuseColor  = new BABYLON.Color3(0.020, 0.018, 0.015);
+  wellDarkM.emissiveColor = new BABYLON.Color3(0.014, 0.010, 0.007);
+  wellDarkM.specularColor = new BABYLON.Color3(0, 0, 0);
+  wellDarkM.backFaceCulling = false;
+  const wellBack = BABYLON.MeshBuilder.CreatePlane('l_wellBack', {width:2.3, height:Math.abs(WELL_Y)}, scene);
+  wellBack.position.set(HOLE_CX, WELL_Y/2, WELL_Z); wellBack.material = wellDarkM; wellBack.isPickable = false;
+  const wellFloor = BABYLON.MeshBuilder.CreateGround('l_wellFloor', {width:2.3, height:WELL_LEN+0.2}, scene);
+  wellFloor.position.set(HOLE_CX, WELL_Y, WELL_CZ); wellFloor.material = wellDarkM; wellFloor.isPickable = false;
+
+  // the flight reads below floor level only if the treads carry their own light
+  const stM = scene.getMaterialByName('door_entrance_stM');
+  if (stM) stM.emissiveColor = new BABYLON.Color3(0.085, 0.060, 0.036);
+  const deep = [];
+  for (let i = 0; i < 3; i++) {
+    const tz = HOLE_Z0 - 0.30*(i+0.5), ty = -1.33 - 0.19*i;
+    const t = BABYLON.MeshBuilder.CreateBox('l_deepTread'+i, {width:1.8, height:0.06, depth:0.30}, scene);
+    t.position.set(HOLE_CX, ty, tz); deep.push(t);
+    const r = BABYLON.MeshBuilder.CreateBox('l_deepRiser'+i, {width:1.8, height:0.19, depth:0.03}, scene);
+    r.position.set(HOLE_CX, ty - 0.095, tz + 0.15); deep.push(r);
+  }
+  const deepMesh = BABYLON.Mesh.MergeMeshes(deep, true, true);
+  if (deepMesh) { deepMesh.name = 'l_deepFlight'; deepMesh.material = stM; deepMesh.isPickable = false; }
+
+  // ── one balustrade round the three open sides ──────────────────────────────
+  const rails = [];
   function newel(nx, nz) {
-    const p1 = BABYLON.MeshBuilder.CreateBox(nx + nz + 'post', {width:0.11, height:1.04, depth:0.11}, scene);
-    p1.position.set(nx, 0.52, nz); p1.material = railMat; p1.isPickable = false;
-    const cap = BABYLON.MeshBuilder.CreateBox(nx + nz + 'cap', {width:0.16, height:0.055, depth:0.16}, scene);
-    cap.position.set(nx, 1.065, nz); cap.material = railMat; cap.isPickable = false;
-    const knob = BABYLON.MeshBuilder.CreateSphere(nx + nz + 'knob', {diameter:0.085, segments:8}, scene);
-    knob.position.set(nx, 1.12, nz); knob.scaling.y = 0.8; knob.material = railMat; knob.isPickable = false;
+    const p1 = BABYLON.MeshBuilder.CreateBox('l_newel', {width:0.11, height:1.04, depth:0.11}, scene);
+    p1.position.set(nx, 0.52, nz); rails.push(p1);
+    const cap = BABYLON.MeshBuilder.CreateBox('l_newelCap', {width:0.16, height:0.055, depth:0.16}, scene);
+    cap.position.set(nx, 1.065, nz); rails.push(cap);
+    const knob = BABYLON.MeshBuilder.CreateSphere('l_newelKnob', {diameter:0.085, segments:8}, scene);
+    knob.position.set(nx, 1.12, nz); knob.scaling.y = 0.8; rails.push(knob);
   }
-  newel(EX, SZ); newel(EX, BZ); newel(BX, SZ);
-  // hand rails
-  const railE = BABYLON.MeshBuilder.CreateBox('l_railE', {width:0.085, height:0.085, depth:Math.abs(SZ - BZ)}, scene);
-  railE.position.set(EX, 0.93, (SZ + BZ)/2); railE.material = railMat; railE.isPickable = false;
-  const railS = BABYLON.MeshBuilder.CreateBox('l_railS', {width:Math.abs(EX - BX), height:0.085, depth:0.085}, scene);
-  railS.position.set((EX + BX)/2, 0.93, SZ); railS.material = railMat; railS.isPickable = false;
-  // balusters, merged into one mesh so the room does not pay for forty draws
-  const bal = [];
+  newel(EX, SZ); newel(EX, NZ); newel(WX, SZ); newel(WX, NZ);
+  const railE = BABYLON.MeshBuilder.CreateBox('l_railE', {width:0.085, height:0.085, depth:Math.abs(SZ - NZ)}, scene);
+  railE.position.set(EX, 0.93, (SZ + NZ)/2); rails.push(railE);
+  const railW = BABYLON.MeshBuilder.CreateBox('l_railW', {width:0.085, height:0.085, depth:Math.abs(SZ - NZ)}, scene);
+  railW.position.set(WX, 0.93, (SZ + NZ)/2); rails.push(railW);
+  // No rail across the south side: that edge is the mouth of the flight down to
+  // the entrance hall. A rail there read as a fence closing the stairs off. The
+  // newels at the two south corners stay, framing the opening.
   function baluster(bx, bz) {
-    const st = BABYLON.MeshBuilder.CreateCylinder('l_bal', {diameterTop:0.024, diameterBottom:0.032, height:0.86, tessellation:8}, scene);
-    st.position.set(bx, 0.46, bz); bal.push(st);
+    const st = BABYLON.MeshBuilder.CreateCylinder('l_bal', {diameterTop:0.024, diameterBottom:0.032, height:0.885, tessellation:8}, scene);
+    st.position.set(bx, 0.4425, bz); rails.push(st);
     const bead = BABYLON.MeshBuilder.CreateSphere('l_balBead', {diameter:0.046, segments:6}, scene);
-    bead.position.set(bx, 0.63, bz); bal.push(bead);
+    bead.position.set(bx, 0.63, bz); rails.push(bead);
   }
-  for (let i = 1; i <= 11; i++) baluster(EX, BZ + i*(Math.abs(SZ - BZ)/12));
-  for (let i = 1; i <= 11; i++) baluster(BX + i*(Math.abs(EX - BX)/12), SZ);
-  const balusters = BABYLON.Mesh.MergeMeshes(bal, true, true);
-  if (balusters) { balusters.name = 'l_balusters'; balusters.material = railMat; balusters.isPickable = false; }
+  for (let i = 1; i <= 10; i++) {
+    const f = i/11;
+    baluster(EX, NZ + (SZ - NZ)*f);
+    baluster(WX, NZ + (SZ - NZ)*f);
+  }
+  const railMesh = BABYLON.Mesh.MergeMeshes(rails, true, true);
+  if (railMesh) { railMesh.name = 'l_balustrade'; railMesh.material = railMat; railMesh.isPickable = false; }
 
   // ── the key board, by the stairs ───────────────────────────────────────────
   const kbM = mat('l_kbM'); kbM.diffuseColor = new BABYLON.Color3(0.26, 0.17, 0.10); kbM.specularColor = new BABYLON.Color3(0.06, 0.05, 0.04);
@@ -235,8 +296,11 @@ function buildLanding(){
   // left door shut, right door ajar on its hinge
   const doorL = pressPart('l_pressDoorL', 0.72, 1.86, 0.035, PXC - 0.36, 1.0, PZC + PD/2 - 0.01);
   doorL.material = pressM;
+  // The leaf hangs on the outer stile of the right half, so it meets the shut
+  // leaf at the centre. It used to sit 0.33 inboard of that, hanging across the
+  // middle of the press and over the other door.
   const hinge = new BABYLON.TransformNode('l_pressHinge', scene);
-  hinge.position.set(PXC + 0.36, 1.0, PZC + PD/2 - 0.01);
+  hinge.position.set(PXC + PW/2 - 0.06, 1.0, PZC + PD/2 - 0.01);
   hinge.rotation.y = 0.62;
   const doorR = BABYLON.MeshBuilder.CreateBox('l_pressDoorR', {width:0.72, height:1.86, depth:0.035}, scene);
   doorR.parent = hinge; doorR.position.set(-0.36, 0, 0); doorR.material = pressM;
@@ -299,31 +363,39 @@ function buildLanding(){
     const gl = c.createRadialGradient(64, 66, 8, 64, 80, 116);
     gl.addColorStop(0, 'rgba(126,108,66,0.30)'); gl.addColorStop(1, 'rgba(0,0,0,0.50)');
     c.fillStyle = gl; c.fillRect(0, 0, 128, 160);
-    const grey = [0.05, 0.14, 0.30, 0.46][idx];
-    const xs = [30, 60, 88, 112];
+    // The three adults grey a step in every frame. The child greys once and then
+    // holds: she is the same child in the third frame and in the fourth.
+    const adultGrey = [0.05, 0.16, 0.32, 0.50][idx];
+    const childGrey = [0.05, 0.12, 0.12, 0.12][idx];
+    const xs = [28, 58, 88, 110];
     xs.forEach((x, i) => {
-      const hy = 60 + (i%2)*7;
+      const child = (i === 3);
+      const grey = child ? childGrey : adultGrey;
+      const hy = child ? 66 : 60 + (i%2)*7;
+      const hw = child ? 8.5 : 11, hh = child ? 10.5 : 13;
       c.fillStyle = '#332c21';
       c.beginPath(); c.moveTo(x-17, 160); c.lineTo(x-11, hy+24); c.lineTo(x+11, hy+24); c.lineTo(x+17, 160); c.fill();
       c.fillStyle = '#b8a184';
-      c.beginPath(); c.ellipse(x, hy, 11, 13, 0, 0, Math.PI*2); c.fill();
+      c.beginPath(); c.ellipse(x, hy, hw, hh, 0, 0, Math.PI*2); c.fill();
       const g = Math.round(34 + grey*168);
       c.fillStyle = 'rgb(' + g + ',' + (g-5) + ',' + (g-12) + ')';
-      c.beginPath(); c.ellipse(x, hy-7, 11.5, 9.5, 0, Math.PI, Math.PI*2); c.fill();
-      if (i === 3) { c.beginPath(); c.ellipse(x, hy+2, 10, 8, 0, 0, Math.PI); c.fill(); }
+      c.beginPath(); c.ellipse(x, hy-hh*0.54, hw+0.5, hh*0.73, 0, Math.PI, Math.PI*2); c.fill();
+      if (child) { c.beginPath(); c.ellipse(x, hy+hh*0.55, hw-1, hh*0.62, 0, 0, Math.PI); c.fill(); }
       c.fillStyle = '#1d1710';
-      c.beginPath(); c.arc(x-4, hy+1, 1.3, 0, 7); c.arc(x+4, hy+1, 1.3, 0, 7); c.fill();
+      c.beginPath(); c.arc(x-3.6, hy+1, 1.3, 0, 7); c.arc(x+3.6, hy+1, 1.3, 0, 7); c.fill();
     });
     tex.update();
     const m = mat(nm + 'M'); m.diffuseTexture = tex; m.specularColor = new BABYLON.Color3(0.04, 0.04, 0.03);
     return m;
   }
   const giltM = mat('l_giltM'); giltM.diffuseColor = new BABYLON.Color3(0.34, 0.27, 0.12); giltM.specularColor = new BABYLON.Color3(0.6, 0.52, 0.26);
-  [-4.05, -3.45, -2.85].forEach((fz, fi) => {
-    const fr = BABYLON.MeshBuilder.CreateBox('l_frame'+fi, {width:0.045, height:0.52, depth:0.42}, scene);
+  // Four of them, not three: the card and the painting describe four, and the
+  // point of the sequence is that the child is still a child in the last one.
+  [-4.06, -3.64, -3.22, -2.80].forEach((fz, fi) => {
+    const fr = BABYLON.MeshBuilder.CreateBox('l_frame'+fi, {width:0.045, height:0.46, depth:0.34}, scene);
     fr.position.set(-W/2 + 0.03, 1.68, fz); fr.material = giltM;
     interactables.set('l_frame'+fi, 'landing_frames');
-    const cv = BABYLON.MeshBuilder.CreatePlane('l_canvas'+fi, {width:0.34, height:0.44}, scene);
+    const cv = BABYLON.MeshBuilder.CreatePlane('l_canvas'+fi, {width:0.28, height:0.36}, scene);
     cv.position.set(-W/2 + 0.056, 1.68, fz); cv.rotation.y = Math.PI/2;
     cv.material = miniPortrait('l_canvasM'+fi, fi); cv.isPickable = false;
   });
@@ -462,6 +534,8 @@ function buildLanding(){
   const ulStr = BABYLON.MeshBuilder.CreateTorus('l_unsentString', {diameter:0.16, tube:0.012, tessellation:12}, scene);
   ulStr.position.set(1.40, 0.955, -4.18); ulStr.rotation.y = 0.12; ulStr.material = ulStrM;
   interactables.set('l_unsentBundle','unsent_letters');
+  // the card she kept out of the deck, face up on the console
+  makeTarotCard('l_tarot', 2.00, 0.902, -4.10, -0.16, 'death');
   interactables.set('l_unsentString','unsent_letters');
 
   const hbBowlM = mat('l_hbBowlM'); hbBowlM.diffuseColor = new BABYLON.Color3(0.26,0.24,0.21);
@@ -476,4 +550,7 @@ function buildLanding(){
   interactables.set('l_hansBowl','hans_bowl');
   interactables.set('l_hansWater','hans_bowl');
   interactables.set('l_hansCushion','hans_bowl');
+
+  // the switch by the stair head
+  makeRoomSwitch('landing', 2.05, 1.38, D/2 - 0.06, Math.PI);
 }

@@ -534,6 +534,8 @@ function buildLanding(){
   const ulStr = BABYLON.MeshBuilder.CreateTorus('l_unsentString', {diameter:0.16, tube:0.012, tessellation:12}, scene);
   ulStr.position.set(1.40, 0.955, -4.18); ulStr.rotation.y = 0.12; ulStr.material = ulStrM;
   interactables.set('l_unsentBundle','unsent_letters');
+  // the card she kept out of the deck, face up on the console
+  makeTarotCard('l_tarot', 2.00, 0.902, -4.10, -0.16, 'death');
   interactables.set('l_unsentString','unsent_letters');
 
   const hbBowlM = mat('l_hbBowlM'); hbBowlM.diffuseColor = new BABYLON.Color3(0.26,0.24,0.21);

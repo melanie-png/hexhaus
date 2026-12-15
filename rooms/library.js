@@ -852,6 +852,8 @@ function buildLibrary(){
     interactables.set('lib_namesPage' + bsgn, 'book_of_names');
   }
   interactables.set('lib_namesCover','book_of_names');
+  // one of her cards, laid down on the desk and left face up
+  makeTarotCard('lib_tarot', 3.16, 0.792, -1.74, 0.20, 'moon');
 
   // the switch by the door
   makeRoomSwitch('library', 1.70, 1.38, D/2 - 0.06, Math.PI);

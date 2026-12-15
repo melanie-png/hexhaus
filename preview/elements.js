@@ -153,6 +153,187 @@ function makeWeb(name,x,y,z,rotY,r=0.9){
   return web;
 }
 
+// More cobwebs, scattered rather than hand-placed. Every room already has a few
+// put in by hand; this adds them to the upper corners and along the wall-to-
+// ceiling junction, where a web would actually gather. The ceiling height is
+// probed rather than assumed, because the attic is under a pitched roof.
+function webScatter(cfg){
+  if (!cfg || cfg.webs === false) return;
+  const want = cfg.webs || 0;
+  if (want <= 0) return;
+  syncWorld();
+  const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
+  const cx = (x0+x1)/2, cz = (z0+z1)/2;
+
+  let top = 4.2;
+  const up = new BABYLON.Ray(new BABYLON.Vector3(cx, 1.6, cz), new BABYLON.Vector3(0,1,0), 14);
+  const hit = scene.pickWithRay(up, m => m.isPickable !== false && /ceil|roof|beam/i.test(m.name));
+  if (hit && hit.pickedPoint) top = hit.pickedPoint.y;
+
+  const spots = [];
+  const corners = [
+    [x0+0.06, z0+0.06, -Math.PI/4],
+    [x1-0.06, z0+0.06, -Math.PI*0.75],
+    [x1-0.06, z1-0.06,  Math.PI*0.75],
+    [x0+0.06, z1-0.06,  Math.PI/4]
+  ];
+  corners.forEach(c => {
+    spots.push([c[0], top-0.28, c[1], c[2], 0.85]);
+    spots.push([c[0], top-0.95, c[1], c[2], 0.55]);
+  });
+
+  const walls = [
+    [x0+1.2, z1-0.05, 0], [x1-1.2, z1-0.05, 0],
+    [x0+1.2, z0+0.05, 0], [x1-1.2, z0+0.05, 0],
+    [x1-0.05, z0+1.2, Math.PI/2], [x1-0.05, z1-1.2, Math.PI/2],
+    [x0+0.05, z0+1.2, Math.PI/2], [x0+0.05, z1-1.2, Math.PI/2],
+    [(x0+cx)/2, z1-0.05, 0], [(cx+x1)/2, z0+0.05, 0],
+    [x1-0.05, (z0+cz)/2, Math.PI/2], [x0+0.05, (cz+z1)/2, Math.PI/2]
+  ];
+  walls.forEach(w => spots.push([w[0], top-0.34, w[1], w[2], 0.62 + Math.abs((w[0]*7+w[1]*3)) % 0.22]));
+
+  let n = 0;
+  for (let i=0;i<spots.length && n<want;i++){
+    const s = spots[i];
+    const web = makeWeb('cobweb_' + (cfg.room || 'room') + '_' + n, s[0], s[1], s[2], s[3], s[4]);
+    if (web) n++;
+  }
+}
+
+// ── tarot cards ─────────────────────────────────────────────────────────────
+// Two cards from Helga's own deck, drawn on a canvas rather than loaded, so the
+// art belongs to this house. Both are painted the way a hand-painted deck is:
+// flat fields, a gold rule, a numeral, and one strong emblem that still reads
+// from across a desk. Each card is a thin box, so the art sits on the top face
+// the right way up without any plane-orientation guesswork.
+function tarotCanvas(name, kind){
+  const W = 256, H = 440;
+  const dt = new BABYLON.DynamicTexture(name + '_tex', {width:W, height:H}, scene, false);
+  const c = dt.getContext();
+
+  const GOLD = '#a8863f', INK = '#1b2136';
+  c.fillStyle = kind === 'moon' ? '#161c2e' : '#b9ad8d';
+  c.fillRect(0,0,W,H);
+
+  // aged paper blotches
+  for (let i=0;i<26;i++){
+    const x = (i*97)%W, y = (i*151)%H, r = 14 + (i*13)%34;
+    const g = c.createRadialGradient(x,y,0,x,y,r);
+    const a = kind === 'moon' ? 'rgba(210,200,170,0.035)' : 'rgba(120,100,70,0.05)';
+    g.addColorStop(0,a); g.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x,y,r,0,6.29); c.fill();
+  }
+
+  // frame
+  c.strokeStyle = GOLD; c.lineWidth = 5;
+  c.strokeRect(11,11,W-22,H-22);
+  c.lineWidth = 1.4; c.strokeRect(19,19,W-38,H-38);
+
+  // numeral and name
+  c.fillStyle = GOLD; c.textAlign = 'center';
+  c.font = '600 15px Georgia, serif';
+  c.fillText(kind === 'moon' ? 'XVIII' : 'XIII', W/2, 44);
+  c.font = '600 13px Georgia, serif';
+  c.fillText(kind === 'moon' ? 'THE MOON' : 'DEATH', W/2, H-30);
+
+  if (kind === 'moon'){
+    // stars
+    c.fillStyle = 'rgba(200,175,110,0.85)';
+    for (let i=0;i<14;i++){
+      const x = 34 + ((i*53)%188), y = 74 + ((i*37)%74);
+      c.beginPath(); c.arc(x,y,1.7,0,6.29); c.fill();
+    }
+    // the moon, one eye shut
+    c.fillStyle = '#e6dfc7';
+    c.beginPath(); c.arc(W/2, 148, 46, 0, 6.29); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 3.2; c.lineCap = 'round';
+    c.beginPath(); c.arc(W/2-15, 138, 12, 0.15*Math.PI, 0.85*Math.PI); c.stroke();
+    c.beginPath(); c.arc(W/2+15, 138, 12, 0.15*Math.PI, 0.85*Math.PI); c.stroke();
+    c.lineWidth = 2.6;
+    c.beginPath(); c.moveTo(W/2-4, 158); c.lineTo(W/2+4, 158); c.stroke();
+    c.beginPath(); c.arc(W/2, 168, 11, 0.15*Math.PI, 0.85*Math.PI); c.stroke();
+    // two towers
+    [[30,190,24,112],[W-54,190,24,112]].forEach(t => {
+      c.fillStyle = '#232b45'; c.fillRect(t[0],t[1],t[2],t[3]);
+      c.strokeStyle = GOLD; c.lineWidth = 2; c.strokeRect(t[0],t[1],t[2],t[3]);
+      c.fillStyle = '#c9a24a'; c.fillRect(t[0]+8, t[1]+26, 8, 11);
+      c.fillStyle = '#232b45'; c.fillRect(t[0]-2, t[1]-12, t[2]+4, 12);
+      c.strokeStyle = GOLD; c.strokeRect(t[0]-2, t[1]-12, t[2]+4, 12);
+    });
+    // the path that does not go where it looks
+    c.fillStyle = '#cfc7ab';
+    c.beginPath();
+    c.moveTo(58, H-40); c.lineTo(96, 300); c.lineTo(150, 300);
+    c.lineTo(198, H-40); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(27,33,54,0.45)'; c.lineWidth = 1.4;
+    c.beginPath(); c.moveTo(104,300); c.quadraticCurveTo(140,340,96,H-52); c.stroke();
+    c.beginPath(); c.moveTo(150,300); c.quadraticCurveTo(120,350,162,H-52); c.stroke();
+  } else {
+    // a sun coming up behind the rider
+    c.fillStyle = '#c9a24a';
+    c.beginPath(); c.arc(W/2, 336, 52, 0, 6.29); c.fill();
+    c.strokeStyle = '#8a6b2e'; c.lineWidth = 2;
+    for (let i=0;i<12;i++){
+      const a = i/12*6.283;
+      c.beginPath();
+      c.moveTo(W/2+Math.cos(a)*58, 336+Math.sin(a)*58);
+      c.lineTo(W/2+Math.cos(a)*70, 336+Math.sin(a)*70);
+      c.stroke();
+    }
+    // ground
+    c.fillStyle = 'rgba(30,26,22,0.25)';
+    c.fillRect(24, 372, W-48, 10);
+
+    // the rider in black
+    c.fillStyle = '#14100e';
+    c.beginPath(); c.ellipse(118, 262, 52, 23, 0, 0, 6.29); c.fill();   // horse body
+    c.beginPath();                                                      // neck and head
+    c.moveTo(158,252); c.lineTo(176,206); c.lineTo(198,214); c.lineTo(174,266); c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(200, 214, 16, 10, -0.32, 0, 6.29); c.fill();
+    c.beginPath(); c.moveTo(192,202); c.lineTo(196,190); c.lineTo(202,202); c.closePath(); c.fill();
+    [88,106,138,156].forEach((lx,i) => {
+      c.save(); c.translate(lx, 280); c.rotate((i%2 ? 0.06 : -0.05));
+      c.fillRect(-3.5, 0, 7, 66); c.restore();
+    });
+    c.beginPath(); c.moveTo(68,254); c.quadraticCurveTo(46,282,44,322);
+    c.quadraticCurveTo(56,300,72,276); c.closePath(); c.fill();        // tail
+    c.beginPath(); c.ellipse(112, 228, 16, 26, 0, 0, 6.29); c.fill();   // rider body
+    c.beginPath(); c.arc(112, 194, 11, 0, 6.29); c.fill();              // head
+    c.save(); c.lineCap = 'round';                                      // scythe
+    c.strokeStyle = '#14100e'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(44, 152); c.lineTo(206, 322); c.stroke();
+    c.lineWidth = 7;
+    c.beginPath(); c.moveTo(44, 152); c.quadraticCurveTo(120, 116, 168, 132); c.stroke();
+    c.restore();
+    // the fallen crown
+    c.fillStyle = '#c9a24a';
+    c.beginPath();
+    c.moveTo(140, 392); c.lineTo(146, 378); c.lineTo(153, 390);
+    c.lineTo(160, 376); c.lineTo(167, 390); c.lineTo(174, 378);
+    c.lineTo(180, 392); c.closePath(); c.fill();
+  }
+
+  dt.update();
+  return dt;
+}
+
+function makeTarotCard(name, x, y, z, rotY, kind){
+  const dt = tarotCanvas(name, kind);
+  const faceM = mat(name + '_m');
+  faceM.diffuseTexture = dt;
+  faceM.emissiveTexture = dt;
+  faceM.emissiveColor = new BABYLON.Color3(0.34, 0.33, 0.30);
+  faceM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+
+  const card = BABYLON.MeshBuilder.CreateBox(name, {width:0.092, height:0.004, depth:0.162}, scene);
+  card.position.set(x, y, z);
+  card.rotation.y = rotY;
+  card.material = faceM;
+  card.isPickable = true;
+  interactables.set(name, kind === 'moon' ? 'tarot_moon' : 'tarot_death');
+  return card;
+}
+
 // ── 2. dust motes — slow drift in the window light ──────────────────────────
 function makeDust(name,x,y,z){
   const ps=new BABYLON.ParticleSystem(name,40,scene);
