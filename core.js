@@ -790,6 +790,19 @@ function deadPlant(x, z, s, seed){
   merge(leafParts, tag+'folM',  (seed % 2 ? M.foliageB : M.foliageA));
 }
 
+// A scene that has not rendered yet still has identity world matrices, so every
+// mesh measures as if it sat at the origin. Anything that picks or measures has
+// to force the matrices through first.
+function syncWorld(){
+  const ms = scene.meshes;
+  for (let i=0;i<ms.length;i++){
+    const m = ms[i];
+    if (!m || !m.computeWorldMatrix) continue;
+    m.computeWorldMatrix(true);
+    if (m.refreshBoundingInfo) m.refreshBoundingInfo();
+  }
+}
+
 // Is there room for a pot here? Walls, floors and anything flat are ignored;
 // a merged run of trim bigger than half the room is skipped so it cannot veto
 // every wall position.
@@ -814,6 +827,7 @@ function dpFree(x, z, r){
 
 function deadPlantScatter(cfg){
   if (!cfg || cfg.plants === false) return;
+  syncWorld();
   const want = cfg.plants || 6;
   const ix = 0.46, iz = 0.46;
   const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
@@ -838,6 +852,316 @@ function deadPlantScatter(cfg){
   }
 }
 
+// ── worn walls ────────────────────────────────────────────────────────────────
+// Chipped paint, paper that has torn off the plaster, hairline cracks and damp.
+// One 3x3 atlas of nine wear patches, drawn once per room; every decal samples
+// one cell by having its UVs rewritten, so the whole room costs one material
+// and one texture however many patches it carries.
+// The cache is per scene. Every room builds a fresh scene and the old one is
+// disposed with its textures, so a cache that outlives the scene hands the next
+// room a dead texture and the wear draws nothing at all.
+const WEAR = { scene:null, atlas:null, cut:null, soft:null };
+
+function wearAtlas(){
+  if (WEAR.scene === scene && WEAR.atlas) return WEAR;
+  const S = 1024, N = 3, C = S / N;
+  // No mipmaps on purpose. With mipmaps the alpha averages down as the patch
+  // shrinks on screen, the alpha test then discards every pixel and the wear
+  // silently vanishes at any distance at all.
+  const dt = new BABYLON.DynamicTexture('wearAtlas', {width:S, height:S}, scene, true);
+  dt.hasAlpha = true;
+  const ctx = dt.getContext();
+  ctx.clearRect(0, 0, S, S);
+
+  const plaster = 'rgb(224,216,198)';
+  const plasterDark = 'rgba(70,63,50,0.55)';
+  const paperBase = 'rgb(122,110,82)';
+  const paperStripe = 'rgb(98,88,64)';
+  const paperMotif = 'rgb(142,130,98)';
+  const tearLight = 'rgba(214,204,184,0.95)';
+  const tearShadow = 'rgba(48,42,34,0.6)';
+
+  function blob(cx, cy, rx, ry, wob, seed){
+    ctx.beginPath();
+    const N2 = 26;
+    for (let i=0;i<=N2;i++){
+      const a = i/N2*Math.PI*2;
+      const w = 1 + (Math.sin(a*3+seed)*0.5 + Math.sin(a*7+seed*2.1)*0.3 + Math.sin(a*11+seed*3.3)*0.22)*wob;
+      const x = cx + Math.cos(a)*rx*w, y = cy + Math.sin(a)*ry*w;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    }
+    ctx.closePath();
+  }
+  function rnd(seed){ let v = seed*9301 % 233280; return () => { v = (v*9301+49297) % 233280; return v/233280; }; }
+
+  function cell(i){ return { x:(i%N)*C, y:Math.floor(i/N)*C }; }
+
+  // 0 — a big patch of paint gone, plaster showing, flakes round the edge
+  (function(){
+    const o = cell(0), r = rnd(11);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.strokeStyle = plasterDark; ctx.lineWidth = 5;
+    blob(C*0.5, C*0.5, C*0.40, C*0.33, 0.22, 1.7); ctx.fillStyle = plaster; ctx.fill(); ctx.stroke();
+    for (let i=0;i<9;i++){
+      const a = r()*Math.PI*2, d = C*(0.40+r()*0.18);
+      const x = C*0.5+Math.cos(a)*d, y = C*0.5+Math.sin(a)*d;
+      blob(x, y, C*(0.020+r()*0.070), C*(0.016+r()*0.055), 0.4, r()*9);
+      ctx.fillStyle = plaster; ctx.fill();
+    }
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = 'rgba(60,54,44,0.5)'; ctx.lineWidth = 2;
+    blob(C*0.5, C*0.5, C*0.34, C*0.28, 0.3, 4.2); ctx.stroke();
+    ctx.restore();
+  })();
+
+  // 1 — a hairline crack with a few branches
+  (function(){
+    const o = cell(1), r = rnd(23);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.strokeStyle = 'rgba(38,32,26,0.85)'; ctx.lineCap = 'round';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); let x = C*0.5, y = C*0.06; ctx.moveTo(x,y);
+    for (let i=1;i<=14;i++){
+      x += (r()-0.5)*C*0.10; y = C*0.06 + i*C*0.062;
+      ctx.lineTo(x,y);
+      if (i%4===0){
+        ctx.stroke(); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x,y);
+        ctx.lineTo(x + (r()-0.5)*C*0.22, y + C*0.10);
+        ctx.stroke(); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x,y);
+      }
+    }
+    ctx.stroke(); ctx.restore();
+  })();
+
+  // 2 — striped wallpaper torn away down one side
+  (function(){
+    const o = cell(2), r = rnd(37);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.beginPath();
+    ctx.moveTo(C*0.04, C*0.04);
+    let ty = C*0.04;
+    for (let i=0;i<=18;i++){ ty += C*0.05; ctx.lineTo(C*(0.46 + Math.sin(i*1.7)*0.07 + r()*0.05), ty); }
+    ctx.lineTo(C*0.96, C*0.96); ctx.lineTo(C*0.04, C*0.96); ctx.closePath();
+    ctx.fillStyle = paperBase; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = paperStripe;
+    for (let i=0;i<7;i++){ ctx.fillRect(C*0.04 + i*C*0.13, 0, C*0.045, C); }
+    ctx.fillStyle = paperMotif;
+    for (let gy=0; gy<6; gy++) for (let gx=0; gx<5; gx++){
+      ctx.beginPath(); ctx.arc(C*0.10 + gx*C*0.18, C*0.10 + gy*C*0.17, C*0.017, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(C*0.04, C*0.04); ty = C*0.04;
+    for (let i=0;i<=18;i++){ ty += C*0.05; ctx.lineTo(C*(0.46 + Math.sin(i*1.7)*0.07 + r()*0.05), ty); }
+    ctx.strokeStyle = tearShadow; ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+  })();
+
+  // 3 — damp, a soft dark bloom
+  (function(){
+    const o = cell(3);
+    ctx.save(); ctx.translate(o.x, o.y);
+    const g = ctx.createRadialGradient(C*0.5, C*0.5, C*0.04, C*0.5, C*0.5, C*0.42);
+    g.addColorStop(0,   'rgba(58,48,36,0.50)');
+    g.addColorStop(0.55,'rgba(64,54,40,0.30)');
+    g.addColorStop(1,   'rgba(64,54,40,0.0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C*0.5, C*0.5, C*0.44, 0, 7); ctx.fill();
+    ctx.restore();
+  })();
+
+  // 4 — scattered small chips
+  (function(){
+    const o = cell(4), r = rnd(53);
+    ctx.save(); ctx.translate(o.x, o.y);
+    for (let i=0;i<26;i++){
+      const x = C*(0.10+r()*0.80), y = C*(0.10+r()*0.80);
+      blob(x, y, C*(0.020+r()*0.075), C*(0.016+r()*0.060), 0.45, r()*9);
+      ctx.fillStyle = plaster; ctx.fill();
+      ctx.strokeStyle = plasterDark; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+  })();
+
+  // 5 — a strip of paper peeling off and curling
+  (function(){
+    const o = cell(5), r = rnd(71);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.beginPath(); ctx.moveTo(C*0.30, C*0.02); ctx.lineTo(C*0.86, C*0.02);
+    let yy = C*0.02;
+    for (let i=0;i<=16;i++){ yy += C*0.058; ctx.lineTo(C*(0.86 - r()*0.10), yy); }
+    ctx.lineTo(C*0.30, C*0.96); ctx.closePath();
+    ctx.fillStyle = paperBase; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = paperStripe; for (let i=0;i<5;i++) ctx.fillRect(C*0.30+i*C*0.13, 0, C*0.04, C);
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(C*0.30, C*0.02); yy = C*0.02;
+    for (let i=0;i<=16;i++){ yy += C*0.058; ctx.lineTo(C*(0.86 - r()*0.10), yy); }
+    ctx.strokeStyle = tearShadow; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = tearLight; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  })();
+
+  // 6 — scuffs and scratches low on the wall
+  (function(){
+    const o = cell(6), r = rnd(89);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.strokeStyle = 'rgba(96,88,76,0.45)'; ctx.lineCap = 'round';
+    for (let i=0;i<22;i++){
+      const x = C*(0.08+r()*0.84), y = C*(0.20+r()*0.70), l = C*(0.08+r()*0.34);
+      ctx.lineWidth = 2 + r()*4;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x + l*(r()>0.5?1:-1), y + (r()-0.5)*C*0.06); ctx.stroke();
+    }
+    ctx.restore();
+  })();
+
+  // 7 — floral wallpaper torn open, plaster behind
+  (function(){
+    const o = cell(7), r = rnd(101);
+    ctx.save(); ctx.translate(o.x, o.y);
+    ctx.beginPath(); ctx.moveTo(C*0.04, C*0.06);
+    let tx = C*0.04;
+    for (let i=0;i<=16;i++){ tx += C*0.058; ctx.lineTo(C*(0.62 + Math.sin(i*2.3)*0.10), C*0.06 + i*C*0.05); }
+    ctx.lineTo(C*0.04, C*0.94); ctx.closePath();
+    ctx.fillStyle = 'rgb(108,96,78)'; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgb(128,116,92)';
+    for (let gy=0; gy<7; gy++) for (let gx=0; gx<6; gx++){
+      const px = C*0.09 + gx*C*0.16, py = C*0.09 + gy*C*0.15;
+      ctx.beginPath(); ctx.arc(px, py, C*0.020, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + C*0.03, py - C*0.02, C*0.011, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(px - C*0.03, py - C*0.02, C*0.011, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(C*0.04, C*0.06); tx = C*0.04;
+    for (let i=0;i<=16;i++){ tx += C*0.058; ctx.lineTo(C*(0.62 + Math.sin(i*2.3)*0.10), C*0.06 + i*C*0.05); }
+    ctx.strokeStyle = tearShadow; ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+  })();
+
+  // 8 — mould creeping up from a corner
+  (function(){
+    const o = cell(8), r = rnd(131);
+    ctx.save(); ctx.translate(o.x, o.y);
+    for (let i=0;i<140;i++){
+      const t = r();
+      const x = C*(0.05 + t*0.62) + (r()-0.5)*C*0.10;
+      const y = C*0.95 - t*C*0.72 + (r()-0.5)*C*0.10;
+      ctx.beginPath(); ctx.arc(x, y, C*(0.006+r()*0.026), 0, 7);
+      ctx.fillStyle = 'rgba(34,30,24,'+(0.10+r()*0.35).toFixed(2)+')'; ctx.fill();
+    }
+    ctx.restore();
+  })();
+
+  dt.update(false);
+
+  const cut = mat('wearCutM');
+  cut.diffuseTexture = dt;
+  cut.diffuseTexture.hasAlpha = true;
+  cut.useAlphaFromDiffuseTexture = true;
+  // Blended rather than alpha-tested. The atlas is mostly transparent, so a cut
+  // test on a small patch throws the whole thing away at any distance.
+  cut.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+  cut.disableDepthWrite = false;
+  cut.backFaceCulling = false;
+  cut.specularColor = new BABYLON.Color3(0.02,0.02,0.02);
+
+  const soft = mat('wearSoftM');
+  soft.diffuseTexture = dt;
+  soft.diffuseTexture.hasAlpha = true;
+  soft.useAlphaFromDiffuseTexture = true;
+  soft.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+  soft.backFaceCulling = false;
+  soft.specularColor = new BABYLON.Color3(0.01,0.01,0.01);
+  soft.disableDepthWrite = true;
+
+  WEAR.scene = scene; WEAR.atlas = dt; WEAR.cut = cut; WEAR.soft = soft;
+  return WEAR;
+}
+
+function wearUV(mesh, cellIndex){
+  const N = 3;
+  const cx = cellIndex % N, cy = Math.floor(cellIndex / N);
+  const u0 = cx/N, u1 = (cx+1)/N;
+  const v1 = 1 - cy/N, v0 = 1 - (cy+1)/N;
+  const uv = mesh.getVerticesData(BABYLON.VertexBuffer.UVKind);
+  if (!uv) return;
+  const out = new Array(uv.length);
+  for (let i=0;i<uv.length;i+=2){
+    out[i]   = u0 + uv[i]  *(u1-u0);
+    out[i+1] = v0 + uv[i+1]*(v1-v0);
+  }
+  mesh.setVerticesData(BABYLON.VertexBuffer.UVKind, out);
+}
+
+// The first thing a horizontal ray meets, provided it looks like a wall: a
+// near-vertical normal, at least 1.5m away, and a face wider than any door,
+// window or piece of furniture. Anything else and the spot is no good.
+function wearWallHit(ox, oy, oz, dx, dz){
+  const ray = new BABYLON.Ray(new BABYLON.Vector3(ox, oy, oz), new BABYLON.Vector3(dx, 0, dz), 30);
+  // A permissive predicate on purpose: the panelling, the skirting and the
+  // wainscot are not pickable, so a normal pick sails past them to the bare wall
+  // behind and the patch ends up buried inside the woodwork.
+  const hit = scene.pickWithRay(ray, m => m.isEnabled() && !/^(wear_|dp_|walk|glow|sky)/i.test(m.name));
+  if (!hit || !hit.hit || !hit.pickedMesh) return null;
+  if (hit.distance < 1.5) return null;
+  const n = hit.getNormal(true);
+  if (Math.abs(n.y) > 0.2) return null;
+  hit.pickedMesh.refreshBoundingInfo();
+  const bb = hit.pickedMesh.getBoundingInfo().boundingBox;
+  const across = Math.abs(dx) > 0.5 ? (bb.maximumWorld.z - bb.minimumWorld.z) : (bb.maximumWorld.x - bb.minimumWorld.x);
+  if (across < 2.4) return null;
+  return hit;
+}
+
+function wallWearScatter(cfg){
+  if (!cfg || cfg.wear === false) return;
+  const W = wearAtlas();
+  syncWorld();
+  const want = cfg.wear || 16;
+  const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
+  const cx = (x0+x1)/2, cz = (z0+z1)/2;
+  let st = ((cfg.wearSeed || 7) * 7919) % 2147483647;
+  const rnd = () => { st = (st * 16807) % 2147483647; return st / 2147483647; };
+
+  const dirs = [
+    {dx: 1, dz: 0, ox: x0+0.35, oy: 0, oz: 0, along:'z'},
+    {dx:-1, dz: 0, ox: x1-0.35, oy: 0, oz: 0, along:'z'},
+    {dx: 0, dz: 1, ox: 0, oy: 0, oz: z0+0.35, along:'x'},
+    {dx: 0, dz:-1, ox: 0, oy: 0, oz: z1-0.35, along:'x'}
+  ];
+  let placed = 0;
+  const spots = [];
+  for (const d of dirs){
+    for (let k=0;k<5;k++){
+      if (placed >= want) break;
+      const f = 0.12 + k*0.19 + (rnd()-0.5)*0.07;
+      const y = 0.80 + rnd()*1.70;
+      const ax = d.along==='x' ? x0 + (x1-x0)*f : cx;
+      const az = d.along==='z' ? z0 + (z1-z0)*f : cz;
+      const ox = d.along==='x' ? ax : d.ox;
+      const oz = d.along==='z' ? az : d.oz;
+      if (ox < x0 || ox > x1 || oz < z0 || oz > z1) continue;
+      if (spots.some(sp => Math.abs(sp[0]-ox) < 0.7 && Math.abs(sp[1]-oz) < 0.7 && Math.abs(sp[2]-y) < 0.9)) continue;
+      const hit = wearWallHit(ox, y, oz, d.dx, d.dz);
+      if (!hit) continue;
+      const cellIndex = Math.floor(rnd()*9);
+      const wide = cellIndex===2 || cellIndex===5 || cellIndex===7;
+      const w = (wide ? 1.30 : 0.98) * (0.75 + rnd()*0.80);
+      const h = w * (wide ? 1.15 : 0.85) * (0.8 + rnd()*0.5);
+      const p = BABYLON.MeshBuilder.CreatePlane('wear_'+placed, {width:w, height:h, sideOrientation:BABYLON.Mesh.DOUBLESIDE}, scene);
+      p.position.set(hit.pickedPoint.x - d.dx*0.018, y, hit.pickedPoint.z - d.dz*0.018);
+      p.rotation.y = Math.atan2(-d.dx, -d.dz);
+      p.rotation.z = (rnd()-0.5)*0.14;
+      p.rotation.x = (rnd()-0.5)*0.05;
+      wearUV(p, cellIndex);
+      p.material = (cellIndex===3 || cellIndex===8) ? W.soft : W.cut;
+      p.isPickable = false;
+      spots.push([ox, oz, y]);
+      placed++;
+    }
+  }
+}
+
 function installWalk(cfg){
   bindWalkKeys();
   buildWalkStick();
@@ -848,6 +1172,9 @@ function installWalk(cfg){
   // A few dead plants, along the walls and into the corners. Decoration must
   // never be able to take a room down with it.
   try { deadPlantScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('dead plants failed in ' + (state && state.currentRoom) + ': ' + e.message); }
+  // Chipped paint, torn paper, cracks and damp on the walls. Same rule: it must
+  // never be able to take a room down with it.
+  try { wallWearScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('wall wear failed in ' + (state && state.currentRoom) + ': ' + e.message); }
 
   // A line of salt across a threshold (walk.salt). It holds the player back, but
   // leaning on it scuffs it aside after a moment instead of blocking for good.
