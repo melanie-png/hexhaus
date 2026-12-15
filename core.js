@@ -1286,6 +1286,8 @@ function installWalk(cfg){
   // Chipped paint, torn paper, cracks and damp on the walls. Same rule: it must
   // never be able to take a room down with it.
   try { wallWearScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('wall wear failed in ' + (state && state.currentRoom) + ': ' + e.message); }
+  // More cobwebs, corners and ceiling lines.
+  try { webScatter(Object.assign({room: state && state.currentRoom}, cfg)); } catch (e) { if (window.__hexDiag) window.__hexDiag('cobwebs failed in ' + (state && state.currentRoom) + ': ' + e.message); }
   // Candles all over the house, none of them a light source.
   try { candleScatter(cfg); } catch (e) { if (window.__hexDiag) window.__hexDiag('candles failed in ' + (state && state.currentRoom) + ': ' + e.message); }
 

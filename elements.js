@@ -153,6 +153,53 @@ function makeWeb(name,x,y,z,rotY,r=0.9){
   return web;
 }
 
+// More cobwebs, scattered rather than hand-placed. Every room already has a few
+// put in by hand; this adds them to the upper corners and along the wall-to-
+// ceiling junction, where a web would actually gather. The ceiling height is
+// probed rather than assumed, because the attic is under a pitched roof.
+function webScatter(cfg){
+  if (!cfg || cfg.webs === false) return;
+  const want = cfg.webs || 0;
+  if (want <= 0) return;
+  syncWorld();
+  const x0 = cfg.x0, x1 = cfg.x1, z0 = cfg.z0, z1 = cfg.z1;
+  const cx = (x0+x1)/2, cz = (z0+z1)/2;
+
+  let top = 4.2;
+  const up = new BABYLON.Ray(new BABYLON.Vector3(cx, 1.6, cz), new BABYLON.Vector3(0,1,0), 14);
+  const hit = scene.pickWithRay(up, m => m.isPickable !== false && /ceil|roof|beam/i.test(m.name));
+  if (hit && hit.pickedPoint) top = hit.pickedPoint.y;
+
+  const spots = [];
+  const corners = [
+    [x0+0.06, z0+0.06, -Math.PI/4],
+    [x1-0.06, z0+0.06, -Math.PI*0.75],
+    [x1-0.06, z1-0.06,  Math.PI*0.75],
+    [x0+0.06, z1-0.06,  Math.PI/4]
+  ];
+  corners.forEach(c => {
+    spots.push([c[0], top-0.28, c[1], c[2], 0.85]);
+    spots.push([c[0], top-0.95, c[1], c[2], 0.55]);
+  });
+
+  const walls = [
+    [x0+1.2, z1-0.05, 0], [x1-1.2, z1-0.05, 0],
+    [x0+1.2, z0+0.05, 0], [x1-1.2, z0+0.05, 0],
+    [x1-0.05, z0+1.2, Math.PI/2], [x1-0.05, z1-1.2, Math.PI/2],
+    [x0+0.05, z0+1.2, Math.PI/2], [x0+0.05, z1-1.2, Math.PI/2],
+    [(x0+cx)/2, z1-0.05, 0], [(cx+x1)/2, z0+0.05, 0],
+    [x1-0.05, (z0+cz)/2, Math.PI/2], [x0+0.05, (cz+z1)/2, Math.PI/2]
+  ];
+  walls.forEach(w => spots.push([w[0], top-0.34, w[1], w[2], 0.62 + Math.abs((w[0]*7+w[1]*3)) % 0.22]));
+
+  let n = 0;
+  for (let i=0;i<spots.length && n<want;i++){
+    const s = spots[i];
+    const web = makeWeb('cobweb_' + (cfg.room || 'room') + '_' + n, s[0], s[1], s[2], s[3], s[4]);
+    if (web) n++;
+  }
+}
+
 // ── 2. dust motes — slow drift in the window light ──────────────────────────
 function makeDust(name,x,y,z){
   const ps=new BABYLON.ParticleSystem(name,40,scene);
