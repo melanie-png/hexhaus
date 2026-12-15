@@ -86,7 +86,7 @@
     var el = document.getElementById('err-bar');
     if (!el){
       el = document.createElement('div'); el.id = 'err-bar';
-      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#3a0b0b;color:#ffb3b3;border-top:1px solid #a33;padding:8px 10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:34vh;overflow:auto';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#3a0b0b;color:#ffc9c9;border-bottom:2px solid #c33;padding:10px 12px;font:600 15px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';
       document.body.appendChild(el);
     }
     el.textContent += (el.textContent ? '\n' : '') + msg;
@@ -104,6 +104,17 @@
   console.error = function(){ relay('CONSOLE', arguments); return _ce.apply(console, arguments); };
   console.warn  = function(){ relay('CONSOLE', arguments); return _cw.apply(console, arguments); };
   window.__hexDiag = function(msg){ bar(msg); };
+  // A loud version, for the case where the game is drawing nothing and the only
+  // useful thing on screen is the reason. Big enough to read on a photo.
+  window.__hexBig = function(msg){
+    var el = document.getElementById('err-big');
+    if (!el){
+      el = document.createElement('div'); el.id = 'err-big';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:99998;background:#0b0b0b;color:#ffd7d7;padding:26px;font:600 22px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow:auto';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+  };
   window.addEventListener('error', function(e){
     bar('ERROR: ' + (e.message || 'script error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
   });
@@ -116,7 +127,7 @@
   });
 })();
 </script>
-<script src="core.js?v=20261215release122"></script>
+<script src="core.js?v=20261215release123"></script>
     <script src="sounds.js?v=20261212release110"></script>
 <script src="elements.js?v=20261214release118"></script><script src="rooms/woods.js?v=20261210release65"></script><script src="rooms/exterior.js?v=20261209release56"></script><script src="rooms/entrance.js?v=20261212release84"></script>
 <script src="rooms/living.js?v=20261212release88"></script>
@@ -128,7 +139,7 @@
 <script src="rooms/attic.js?v=20261209release52"></script>
 <script src="apparitions.js?v=20260929release12"></script>
 <script src="registry.js?v=20261214release119"></script>
-<div id="build-tag" style="position:fixed;left:50%;transform:translateX(-50%);bottom:5px;z-index:9997;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(232,212,248,0.30);pointer-events:none">r122</div>
+<div id="build-tag" style="position:fixed;left:50%;transform:translateX(-50%);bottom:5px;z-index:9997;font:10px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(232,212,248,0.30);pointer-events:none">r123</div>
 <div id="copyright">&copy; 2026 Melanie Mizzi. All rights reserved.</div>
 
 
