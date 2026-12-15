@@ -1668,6 +1668,11 @@ function tryPick(cx,cy){
 
 // ─── INTERACTION LOGIC (playable loop) ───────────────────────────────────────
 function handleInteract(key){
+  // A tarot card is not read as an object. It deals a hand.
+  if (typeof key === 'string' && key.indexOf('tarot_') === 0 && typeof openTarotReading === 'function'){
+    openTarotReading(key);
+    return;
+  }
   // The pantry basement door is locked until the iron key is used.
   if(key==='door_basement' && state.currentRoom==='pantry' && !state.basementUnlocked){
     if(state.inventory.includes('key')){

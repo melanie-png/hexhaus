@@ -13,7 +13,7 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap"></noscript>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@7.35.0/babylon.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.35.0/babylonjs.loaders.min.js"></script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261208release42">
 </head>
 <body>
 
@@ -36,7 +36,7 @@
     <div class="title-hex">⬡</div>
     <h1 class="title-main">HEXHAUS</h1>
     <p class="title-sub">She has lived here for 200 years.<br>She is still here.</p>
-    <button class="btn-enter" id="btn-enter">Enter the House</button>
+    <button class="btn-enter" id="btn-enter">Leave the car</button>
     <p class="title-hint">Drag to look · Click to interact</p>
   </div>
   <div class="title-candles bottom">
@@ -75,19 +75,122 @@
   </div>
 </div>
 
-<script src="core.js?v=20261212release83"></script>
-    <script src="sounds.js?v=20261212release83"></script>
-<script src="elements.js?v=20261212release102"></script><script src="rooms/entrance.js?v=20261212release84"></script>
-<script src="rooms/living.js?v=20261212release88"></script>
-<script src="rooms/kitchen.js?v=20261210release77"></script>
-<script src="rooms/library.js?v=20260930library2"></script>
-<script src="rooms/bathroom.js?v=20260929app51"></script>
+<!-- TAROT READING -->
+<div id="tarot-reading" class="hidden">
+  <div class="modal-backdrop" id="tarot-backdrop"></div>
+  <div class="tarot-box">
+    <div class="tarot-title">A Reading</div>
+    <div class="tarot-sub" id="tarot-sub"></div>
+    <div class="tarot-cards" id="tarot-cards"></div>
+    <div class="tarot-close-line" id="tarot-close-line"></div>
+    <div class="modal-actions">
+      <button class="modal-btn collect" id="tarot-again">Deal again</button>
+      <button class="modal-btn close" id="tarot-done">Put them back</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Anything that goes wrong after a room builds used to be silent: the scene
+   cleared to its background colour and the room simply looked empty. This puts
+   the message on screen instead, on any device, including a lost WebGL context. */
+(function(){
+  var shown = {};
+  function bar(msg){
+    if (shown[msg]) return; shown[msg] = 1;
+    var el = document.getElementById('err-bar');
+    if (!el){
+      el = document.createElement('div'); el.id = 'err-bar';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#3a0b0b;color:#ffc9c9;border-bottom:2px solid #c33;padding:10px 12px;font:600 15px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';
+      document.body.appendChild(el);
+    }
+    var lines = el.textContent ? el.textContent.split('\n') : [];
+    lines.push(msg);
+    if (lines.length > 12) lines = lines.slice(lines.length - 12);
+    el.textContent = lines.join('\n');
+  }
+  // Babylon reports shader and texture failures through console.error rather
+  // than by throwing, so those would never reach a window error handler.
+  var _ce = console.error, _cw = console.warn;
+  function relay(kind, args){
+    var txt = Array.prototype.map.call(args, function(a){
+      return (a && a.message) ? a.message : String(a);
+    }).join(' ');
+    if (!/error|fail|unable|too many|compile|invalid|not supported|lost/i.test(txt)) return;
+    bar(kind + ': ' + txt.slice(0, 300));
+  }
+  console.error = function(){ relay('CONSOLE', arguments); return _ce.apply(console, arguments); };
+  console.warn  = function(){ relay('CONSOLE', arguments); return _cw.apply(console, arguments); };
+  window.__hexDiag = function(msg){ bar(msg); };
+  // Babylon reports a shader that will not compile through these, not by throwing.
+  // The message is the driver's own, so it names what the GPU objected to.
+  function shaderErr(effect, errors){
+    try {
+      var t = String(errors || '').replace(/\s+/g, ' ').slice(0, 260);
+      if (t) bar('SHADER: ' + t);
+    } catch (e) {}
+  }
+  if (window.BABYLON){
+    try { BABYLON.Effect.OnCompileError = shaderErr; } catch (e) {}
+    try {
+      var _prev = BABYLON.Effect.prototype.onError;
+      BABYLON.Effect.prototype.onError = function(effect, errors){
+        shaderErr(effect, errors);
+        if (_prev) return _prev.call(this, effect, errors);
+      };
+    } catch (e) {}
+  }
+  // A loud version, for the case where the game is drawing nothing and the only
+  // useful thing on screen is the reason. Big enough to read on a photo.
+  window.__hexBig = function(msg){
+    var el = document.getElementById('err-big');
+    if (!el){
+      el = document.createElement('div'); el.id = 'err-big';
+      el.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:99998;background:#0b0b0b;color:#ffd7d7;padding:26px;font:600 22px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow:auto';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+  };
+  // ?reset=1 clears everything the repair ladder has remembered about this
+  // machine, so the lit shaders get attempted again from scratch.
+  try {
+    if (/[?&]reset=1/.test(location.search)) {
+      localStorage.removeItem('hexUnlit');
+      localStorage.removeItem('hexUnlitRooms');
+      localStorage.removeItem('hexUnlitAll');
+      localStorage.removeItem('hexLightCap');
+      setTimeout(function(){ bar('repairs cleared, lit shaders will be tried again'); }, 400);
+    }
+  } catch (e) {}
+  window.addEventListener('error', function(e){
+    bar('ERROR: ' + (e.message || 'script error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : ''));
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    bar('ERROR: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+  });
+  window.addEventListener('DOMContentLoaded', function(){
+    var c = document.getElementById('game-canvas');
+    if (c) c.addEventListener('webglcontextlost', function(){ bar('WebGL context lost on this device.'); });
+  });
+})();
+</script>
+<script src="core.js?v=20261215release145"></script>
+    <script src="sounds.js?v=20261212release110"></script>
+<script src="elements.js?v=20261215release145"></script><script src="tarot.js?v=20261215release145"></script><script src="rooms/woods.js?v=20261210release65"></script><script src="rooms/exterior.js?v=20261215release134f"></script><script src="rooms/entrance.js?v=20261215release139"></script>
+<script src="rooms/living.js?v=20261215release135d"></script>
+<script src="rooms/kitchen.js?v=20261215release135"></script>
+<script src="rooms/landing.js?v=20261215release145"></script><script src="rooms/library.js?v=20261215release145"></script>
+<script src="rooms/bathroom.js?v=20261215release136"></script>
 <script src="rooms/pantry.js?v=20261210release70"></script>
-<script src="rooms/basement.js?v=20261006basement2"></script>
-<script src="rooms/attic.js?v=20260930attic4"></script>
-<script src="apparitions.js?v=20261006hans4"></script>
-<script src="registry.js?v=20260929app51"></script>
-<script src="smoke.js?v=20261006basement2"></script><script src="qa.js?v=20261006entrance1"></script>
+<script src="rooms/basement.js?v=20261215release135d"></script>
+<script src="rooms/attic.js?v=20261215release133b"></script>
+<script src="apparitions.js?v=20260929release12"></script>
+<script src="registry.js?v=20261215release145"></script>
 <div id="copyright">&copy; 2026 Melanie Mizzi. All rights reserved.</div>
+
+
+
+
+
 </body>
 </html>
