@@ -229,14 +229,14 @@ function uncoverHauntedMirror(){
   if (state.hauntMirrorDone){ openModal('haunted_mirror'); return; }
   // Look the pieces up by name rather than through the parent node: a name lookup
   // works whatever the scene graph looks like after a rebuild.
-  const cloth = scene.getMeshByName('b_hauntMirror_cloth');
-  const fold  = scene.getMeshByName('b_hauntMirror_clothFold');
-  const cracks = scene.getMeshByName('b_hauntMirror_cracks');
-  const ghost = scene.getMeshByName('b_hauntMirror_ghost');
-  const crackM = scene.getMaterialByName('b_hauntMirror_crackM');
-  const gM = scene.getMaterialByName('b_hauntMirror_ghostM');
-  const mist = scene.getMeshByName('b_hauntMirror_mist');
-  const mistM = scene.getMaterialByName('b_hauntMirror_mistM');
+  const cloth = scene.getMeshByName('bd_hauntMirror_cloth');
+  const fold  = scene.getMeshByName('bd_hauntMirror_clothFold');
+  const cracks = scene.getMeshByName('bd_hauntMirror_cracks');
+  const ghost = scene.getMeshByName('bd_hauntMirror_ghost');
+  const crackM = scene.getMaterialByName('bd_hauntMirror_crackM');
+  const gM = scene.getMaterialByName('bd_hauntMirror_ghostM');
+  const mist = scene.getMeshByName('bd_hauntMirror_mist');
+  const mistM = scene.getMaterialByName('bd_hauntMirror_mistM');
   if (!cloth || !cracks || !ghost || !crackM || !gM) return;
   state.hauntMirrorDone = true;
   state.activeModal = 'haunt_mirror';

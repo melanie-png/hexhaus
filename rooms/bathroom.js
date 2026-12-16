@@ -244,11 +244,6 @@ function buildBathroom(){
   interactables.set('b_sinkbasin','washbasin'); interactables.set('b_sinkped','washbasin');
   interactables.set('b_sfstem0','washbasin'); interactables.set('b_sfstem1','washbasin');
 
-  // ── the covered mirror on the left wall ──────────────────────────────────
-  // Bigger than the basin glass and turned to face the door, so it is the first
-  // thing you see coming in, and it is under a sheet.
-  makeHauntedMirror('b_hauntMirror', -W/2 + 0.05, 1.55, 1.75, Math.PI/2);
-
   // mirror over the basin, and a shelf under it
   makeMirror('b_mirror', W/2-0.05, 1.66, -0.55, -Math.PI/2);
   const shelfM=mat('b_shelfM'); shelfM.diffuseColor=new BABYLON.Color3(0.55,0.60,0.58); shelfM.alpha=0.55;

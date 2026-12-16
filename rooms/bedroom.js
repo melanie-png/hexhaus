@@ -189,6 +189,12 @@ function buildBedroom(){
   interactables.set('bd_wardrobe', 'helga_wardrobe');
   interactables.set('bd_wardDoor-1', 'helga_wardrobe');
 
+  // ── the covered mirror, on the front wall, facing the bed ──────────────────
+  // It was in the bathroom. Here it faces the foot of the bed, so it is the thing
+  // you look at when you sit up, and the sheet is the last thing you see before
+  // the candle goes out.
+  makeHauntedMirror('bd_hauntMirror', 0.35, 1.55, D/2 - 0.09, Math.PI);
+
   // ── Hans's basket ──────────────────────────────────────────────────────────
   const basketM = mat('bd_basketM');
   basketM.diffuseColor = new BABYLON.Color3(0.30, 0.22, 0.12);
