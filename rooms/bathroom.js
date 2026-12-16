@@ -479,6 +479,6 @@ function buildBathroom(){
   ambient.intensity=1.05; ambient.diffuse=new BABYLON.Color3(0.60,0.58,0.55);
   ambient.groundColor=new BABYLON.Color3(0.30,0.29,0.26);
 
-  buildDoor('door_landing', 0, D/2, Math.PI, 0.94, 2.18);
+  buildDoor('door_bedroom', 0, D/2, Math.PI, 0.94, 2.18);
   makeRoomSwitch('bathroom', 0.85, 1.35, D/2-0.06, Math.PI);
 }

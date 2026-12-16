@@ -918,6 +918,8 @@ const LIT = {
              lights:['l_lampL','l_armL'] },
   library: { amb:'lib_amb', off:0.06, on:0.95, offD:[0.16,0.20,0.28], onD:[0.35,0.42,0.50],
              lights:['lib_deskL','lib_cL','lib_owlL','lib_birdL','lib_mapL'] },
+  bedroom: { amb:'bd_amb', off:0.09, on:0.86, offD:[0.18,0.20,0.26], onD:[0.64,0.54,0.46],
+             lights:['bd_candleL'] },
   bathroom:{ amb:'b_amb', off:0.06, on:1.05, offD:[0.14,0.18,0.24], onD:[0.60,0.58,0.55],
              lights:['b_pend','b_sconce','b_sconce2'] },
   pantry:  { amb:'p_amb', off:0.12, on:0.30, offD:[0.30,0.33,0.34], onD:[0.25,0.30,0.35],

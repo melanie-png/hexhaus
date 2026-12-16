@@ -53,6 +53,10 @@ const ITEMS = {
   hans_bowl: { name:"Hans's Bowl", icon:'🥣', collectible:false, desc:'A shallow bowl of water and a cushion worn flat in the middle. Scratched into the stone beside it, in her hand: "He does not get older. I have checked every year since 1809."' },
   carved_names: { name:'The Names in the Wall', icon:'🕯️', collectible:false, desc:'Cut into the brick, a name for each of them, in the order they went. Candles at the foot of the wall, burned down and replaced many times over. There is no grave here and no door here. She has not tried to bring any of them back.' },
 
+  helga_bed: { name:'Her Bed', icon:'🛏️', collectible:false, desc:'Made for two. She sleeps on the left, and has slept on the left for two hundred years, and the right side is still turned down and still made up, which is worse than if it were not. The quilt is patched with the same cloth in three places and the patches are older than the quilt.' },
+  helga_bedside: { name:'Her Table', icon:'🕯️', collectible:false, desc:'A candle burned down and replaced so many times the brass holder has gone black, a comb with hair in it that is not grey, a cup, and a small book with no title on the spine. The book is a diary and the last entry is not a date, it is a name, and it is not hers.' },
+  helga_wardrobe: { name:'Her Wardrobe', icon:'🚪', collectible:false, desc:'Her clothes, all of them dark, all of them mended. At the back, on a hanger she has not touched in a long time, a man\'s coat with the collar still holding the shape of somebody taller than her. It has been aired. Somebody has been airing it.' },
+  hans_bed: { name:'Hans\'s Basket', icon:'🧺', collectible:false, desc:'A basket by the bed with a blanket folded small inside it, and a second blanket folded at the foot of the bed, and the same basket in every room of the house. He does not get older, so she keeps making them the same size, and she has never once had to make them bigger.' },
   insect_frame: { name:'The Insect Cases', icon:'🦋', collectible:false, desc:'Six to a case, pinned through the back and labelled in a hand that gets smaller as it goes on. Some of them she caught in this kitchen. Two of them are not from anywhere near here, and the pins in those are longer than they need to be.' },
   haunted_mirror: { name:'The Covered Mirror', icon:'🪞', collectible:false, desc:'A sheet over a mirror, tucked in at the corners, and the dust has settled on the cloth. The glass behind it is cold before you touch anything. Whatever is under there has been under there a long time, and nobody covered it in a hurry.' },
   hall_mirror: { name:'The Hall Mirror', icon:'🪞', collectible:false, desc:'Tall, gilt, and cracked from one corner to the other. It shows the hall correctly, and it shows it a half second late. Stand still and watch your own shoulder.' },
@@ -68,7 +72,7 @@ const state = { inventory:[], activeModal:null, currentRoom:'entrance', passageO
 // ─── THE ATTIC STAYS SHUT ────────────────────────────────────────────────────
 // Mel's storyline: you go through every room in the house, and only then does
 // the door at the top of the stairs open and let you up to meet Helga.
-const ATTIC_ROOMS = ['entrance','living','kitchen','pantry','landing','library','bathroom','basement'];
+const ATTIC_ROOMS = ['entrance','living','kitchen','pantry','landing','library','bedroom','bathroom','basement'];
 function atticUnlocked(){
   if(state.atticOpen) return true;
   return ATTIC_ROOMS.every(r => state.roomsVisited[r]);
@@ -1407,7 +1411,13 @@ function installWalk(cfg){
 // used, because several rooms share one door key.
 const EXIT_SPAWN = {
   'entrance:door_exterior': { pos: [0, 1.7, 7.7],  yaw: Math.PI },   // out on the porch, facing the yard
-  'exterior:door_entrance': { pos: [0, 1.7, 4.9],  yaw: Math.PI }    // just inside the front door, facing the hall
+  'exterior:door_entrance': { pos: [0, 1.7, 4.9],  yaw: Math.PI },   // just inside the front door, facing the hall
+  // The bedroom sits between the landing and the bathroom, so each of those
+  // doors now opens onto it rather than onto each other.
+  'landing:door_bedroom':   { pos: [-1.85, 1.7, 0], yaw: Math.PI/2 },   // in the bedroom, facing the bed
+  'bedroom:door_landing':   { pos: [4.95, 1.7, 0],  yaw: -Math.PI/2 },  // back on the landing, facing into it
+  'bedroom:door_bathroom':  { pos: [0, 1.7, 1.35],  yaw: Math.PI },     // inside the bathroom, facing the tub
+  'bathroom:door_bedroom':  { pos: [1.85, 1.7, 0],  yaw: -Math.PI/2 }   // back in the bedroom, facing the bed
 };
 
 function transitionToRoom(roomId, spawn){

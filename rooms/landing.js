@@ -2,7 +2,8 @@ function buildLanding(){
   // ── THE LANDING ────────────────────────────────────────────────────────────
   // The upper floor's hub. Stairs down to the entrance hall through a hole in
   // the floor at the back, stairs up to the attic at the front, the library
-  // through the left wall and the bathroom through the right.
+  // through the left wall and her bedroom through the right, with the bathroom
+  // beyond that, reached through the bedroom.
   const W = 13, D = 9, H = 3.2;
   // The stairwell sits at the back-left, directly above the entrance hall's
   // flight, so coming up those stairs lands you here rather than in mid-floor.
@@ -76,9 +77,9 @@ function buildLanding(){
   atticPick.isPickable = true;
   interactables.set('l_atticPick', 'door_attic');
 
-  // the library on the left, the bathroom on the right
+  // the library on the left, her bedroom on the right
   buildDoor('door_library',   -W/2, 0,  Math.PI/2, 1.34, 2.36);
-  buildDoor('door_bathroom',   W/2, 0, -Math.PI/2, 1.14, 2.26);
+  buildDoor('door_bedroom',    W/2, 0, -Math.PI/2, 1.14, 2.26);
 
   makeWindow('win_lF1', -4.2, 2.0,  D/2, Math.PI, 0.95, 1.35);
   makeWindow('win_lF2',  4.2, 2.0,  D/2, Math.PI, 0.95, 1.35);
