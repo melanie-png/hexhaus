@@ -922,7 +922,7 @@ function candleCluster(x, z, y0, seed){
 
   const n = 2 + Math.floor(rnd()*3);
   const spread = 0.055 + rnd()*0.085;
-  const waxes = [], wicks = [], flames = [];
+  const waxes = [], wicks = [], flames = [], flameYs = [];
   for (let i=0;i<n;i++){
     const a = rnd()*Math.PI*2, d = rnd()*spread;
     const cx = x + Math.cos(a)*d, cz = z + Math.sin(a)*d;
@@ -938,7 +938,7 @@ function candleCluster(x, z, y0, seed){
 
     const fl = BABYLON.MeshBuilder.CreateCylinder('candleFlame', {diameterTop: 0.001, diameterBottom: 0.026 + r*0.35, height: 0.055, tessellation: 6}, scene);
     fl.position.set(cx, y0 + h + 0.020 + 0.0275, cz);
-    flames.push(fl);
+    flames.push(fl); flameYs.push(fl.position.y);
   }
 
   const wm = BABYLON.Mesh.MergeMeshes(waxes, true, true, undefined, false, false);
@@ -948,6 +948,13 @@ function candleCluster(x, z, y0, seed){
   const fm = BABYLON.Mesh.MergeMeshes(flames, true, true, undefined, false, false);
   if (fm){
     fm.name = 'candlesFlame'; fm.material = M.flame; fm.isPickable = false;
+    // Merging bakes world transforms into the vertices and leaves the mesh sitting
+    // on the world origin, so scaling it flickered every flame about the middle of
+    // the room and slid them off their wicks by up to a metre. Pivot it on this
+    // cluster, at the mean height of its flames, and the flicker stays where it
+    // belongs.
+    const cy = flameYs.reduce((a, b) => a + b, 0) / flameYs.length;
+    fm.setPivotPoint(new BABYLON.Vector3(x, cy, z));
     CANDLES.flames.push({ mesh: fm, phase: rnd()*6.28 });
   }
 }
