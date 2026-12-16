@@ -45,7 +45,35 @@ function buildEntranceHall(){
     const wm = wallM.clone(name+'_m'); wm.backFaceCulling = false;
     m.material = wm; return m;
   }
-  wall('wFront', W, H, new BABYLON.Vector3(0, H/2,  D/2), Math.PI);
+  // The front wall was solid, so once you were inside there was no way back out
+  // except the basement door. It now carries the front door, centred, with the
+  // night showing in the gap round the leaf.
+  doorwayWall('wFront', W, H, 0, D/2, Math.PI, wallM, [{dx: 0, dz: D/2, dw: 1.62, dh: 2.72}]);
+
+  // Stone surround, threshold, and the dark of the porch beyond the opening.
+  const eDSM = mat('e_doorStoneM');
+  eDSM.diffuseColor  = new BABYLON.Color3(0.20, 0.195, 0.185);
+  eDSM.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+  for (const sd of [-1, 1]) {
+    const jamb = BABYLON.MeshBuilder.CreateBox('e_doorJamb'+(sd<0?'L':'R'), {width:0.17, height:2.92, depth:0.24}, scene);
+    jamb.position.set(sd*0.90, 1.46, D/2 - 0.05); jamb.material = eDSM;
+  }
+  const eDLintel = BABYLON.MeshBuilder.CreateBox('e_doorLintel', {width:2.12, height:0.20, depth:0.26}, scene);
+  eDLintel.position.set(0, 2.82, D/2 - 0.05); eDLintel.material = eDSM;
+  const eDThresh = BABYLON.MeshBuilder.CreateBox('e_doorThreshold', {width:1.92, height:0.05, depth:0.46}, scene);
+  eDThresh.position.set(0, 0.025, D/2 - 0.16); eDThresh.material = eDSM; eDThresh.isPickable = false;
+
+  // night air in the opening, dim enough to read as outside rather than a lamp
+  const eDNightM = mat('e_doorNightM');
+  eDNightM.diffuseColor  = new BABYLON.Color3(0.020, 0.028, 0.042);
+  eDNightM.emissiveColor = new BABYLON.Color3(0.055, 0.075, 0.110);
+  eDNightM.specularColor = new BABYLON.Color3(0, 0, 0);
+  eDNightM.backFaceCulling = false;
+  const eDNight = BABYLON.MeshBuilder.CreatePlane('e_doorNight', {width:1.60, height:2.70}, scene);
+  eDNight.position.set(0, 1.35, D/2 + 0.22); eDNight.rotation.y = Math.PI; eDNight.material = eDNightM; eDNight.isPickable = false;
+
+  // the door itself: first click swings it, second walks you out to the porch
+  buildDoor('door_exterior', 0, D/2 - 0.07, 0, 1.40, 2.60);
   // Walls with real doorways — the doors open and close like doors.
   doorwayWall('e_wB', W, H, 0, -D/2, 0, wallM, [
     {dx: W/2-2.5, dz:-D/2, dw:1.3, dh:2.5},
@@ -1081,7 +1109,7 @@ function buildEntranceHall(){
   // Moonlight from window (cool blue)
   const moonLight = new BABYLON.PointLight('moonLight', new BABYLON.Vector3(4.5, 3, D/2 - 0.5), scene);
   moonLight.diffuse = new BABYLON.Color3(0.25, 0.35, 0.55);
-  moonLight.intensity = 0.8; moonLight.range = 12;
+  moonLight.intensity = 0.4; moonLight.range = 9;
 
   // Sconce lights (warm amber, flickering)
   const sconceLights = [];
@@ -1831,4 +1859,11 @@ function buildEntranceHall(){
   vlSeal.position.set(-2.44, 0.878, 5.76); vlSeal.material = vlSealM;
   interactables.set('e_returnedLetter','village_letter');
   interactables.set('e_returnedSeal','village_letter');
+
+  // the switch by the front door
+  makeRoomSwitch('entrance', 1.05, 1.38, D/2 - 0.06, Math.PI);
+
+  // ── a tall gilt mirror, cracked corner to corner ─────────────────────────
+  makeBigMirror('e_hallMirror', W/2 - 0.06, 2.02, -2.00, -Math.PI/2,
+    {w:1.15, h:1.90, cracked:true, gilt:true, seed:5, key:'hall_mirror'});
 }

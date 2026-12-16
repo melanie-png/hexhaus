@@ -1862,4 +1862,8 @@ function buildEntranceHall(){
 
   // the switch by the front door
   makeRoomSwitch('entrance', 1.05, 1.38, D/2 - 0.06, Math.PI);
+
+  // ── a tall gilt mirror, cracked corner to corner ─────────────────────────
+  makeBigMirror('e_hallMirror', W/2 - 0.06, 2.02, -2.00, -Math.PI/2,
+    {w:1.15, h:1.90, cracked:true, gilt:true, seed:5, key:'hall_mirror'});
 }

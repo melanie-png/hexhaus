@@ -244,6 +244,11 @@ function buildBathroom(){
   interactables.set('b_sinkbasin','washbasin'); interactables.set('b_sinkped','washbasin');
   interactables.set('b_sfstem0','washbasin'); interactables.set('b_sfstem1','washbasin');
 
+  // ── the covered mirror on the left wall ──────────────────────────────────
+  // Bigger than the basin glass and turned to face the door, so it is the first
+  // thing you see coming in, and it is under a sheet.
+  makeHauntedMirror('b_hauntMirror', -W/2 + 0.05, 1.55, 1.75, Math.PI/2);
+
   // mirror over the basin, and a shelf under it
   makeMirror('b_mirror', W/2-0.05, 1.66, -0.55, -Math.PI/2);
   const shelfM=mat('b_shelfM'); shelfM.diffuseColor=new BABYLON.Color3(0.55,0.60,0.58); shelfM.alpha=0.55;
@@ -464,7 +469,7 @@ function buildBathroom(){
   sconceL2.diffuse=new BABYLON.Color3(1.0,0.78,0.50); sconceL2.intensity=1.7; sconceL2.range=6.0;
 
   const moonL=new BABYLON.PointLight('b_moon',new V(0,2.25,-D/2+0.55),scene);
-  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=1.45; moonL.range=11.0;
+  moonL.diffuse=new BABYLON.Color3(0.55,0.68,0.92); moonL.intensity=0.45; moonL.range=8.0;
 
   // a cold spill into the corner, so the ivy is not growing in a black hole
   const ivyL=new BABYLON.PointLight('b_ivyLight',new V(2.40,1.55,-2.00),scene);

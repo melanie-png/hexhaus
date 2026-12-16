@@ -556,4 +556,8 @@ function buildLanding(){
 
   // the switch by the stair head
   makeRoomSwitch('landing', 2.05, 1.38, D/2 - 0.06, Math.PI);
+
+  // ── the landing mirror, on the wall opposite the hats ────────────────────
+  makeBigMirror('l_hallMirror', W/2 - 0.05, 1.60, 2.55, -Math.PI/2,
+    {w:0.95, h:1.75, cracked:false, gilt:false, seed:13, key:'landing_mirror'});
 }

@@ -53,6 +53,9 @@ const ITEMS = {
   hans_bowl: { name:"Hans's Bowl", icon:'🥣', collectible:false, desc:'A shallow bowl of water and a cushion worn flat in the middle. Scratched into the stone beside it, in her hand: "He does not get older. I have checked every year since 1809."' },
   carved_names: { name:'The Names in the Wall', icon:'🕯️', collectible:false, desc:'Cut into the brick, a name for each of them, in the order they went. Candles at the foot of the wall, burned down and replaced many times over. There is no grave here and no door here. She has not tried to bring any of them back.' },
 
+  haunted_mirror: { name:'The Covered Mirror', icon:'🪞', collectible:false, desc:'A sheet over a mirror, tucked in at the corners, and the dust has settled on the cloth. The glass behind it is cold before you touch anything. Whatever is under there has been under there a long time, and nobody covered it in a hurry.' },
+  hall_mirror: { name:'The Hall Mirror', icon:'🪞', collectible:false, desc:'Tall, gilt, and cracked from one corner to the other. It shows the hall correctly, and it shows it a half second late. Stand still and watch your own shoulder.' },
+  landing_mirror: { name:'The Landing Mirror', icon:'🪞', collectible:false, desc:'Silvered badly at the edges, so everything within a hand of the frame has gone brown. You are in it. Nothing else in the landing is.' },
   wired_fox: { name:'The Fox, Wired', icon:'🦴', collectible:false, desc:'She found it on the road in the winter of 1841, whole except for the jaw, and wired it back together over four evenings. It hangs at the height her eye falls when she comes down the stairs, which is not an accident. The wire is the same gauge she uses on the herb bundles, and she has never once dusted it.' },
   crystal_cluster: { name:'The Crystal She Grew', icon:'🔮', collectible:false, desc:'Not bought and not mined. Amethyst grown round a bent nail she left in the wet corner, because that is how it happens if you are patient and the house is damp enough. She has let it take the wall. The tallest point is as long as a forearm, and the base of it holds the shape of two fingers.' },
   tarot_moon: { name:'The Moon, from Her Deck', icon:'🌙', collectible:false, desc:'Hand-painted, and not well. The ink is the same brown as her ledger. A moon with one eye shut, two towers, and a path that does not go where it appears to. The corner is soft from being turned.' },
@@ -1676,6 +1679,11 @@ function tryPick(cx,cy){
 
 // ─── INTERACTION LOGIC (playable loop) ───────────────────────────────────────
 function handleInteract(key){
+  // The covered mirror in the bathroom runs a sequence, not a description.
+  if (key === 'haunted_mirror' && typeof uncoverHauntedMirror === 'function'){
+    uncoverHauntedMirror();
+    return;
+  }
   // A tarot card is not read as an object. It deals a hand.
   if (typeof key === 'string' && key.indexOf('tarot_') === 0 && typeof openTarotReading === 'function'){
     openTarotReading(key);

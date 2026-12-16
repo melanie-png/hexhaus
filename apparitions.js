@@ -219,3 +219,102 @@ function spawnCat(roomId){
     if (!sc.isDisposed) { sc.onBeforeRenderObservable.remove(obs); plane.dispose(); glow.dispose(); }
   };
 }
+
+// ── THE COVERED MIRROR ──────────────────────────────────────────────────────
+// Uncover it and something is already standing behind the glass. It holds long
+// enough to be looked at, then the glass goes, and it is gone. The mirror stays
+// cracked afterwards: the cracks are a mesh, not a texture swap, so they are
+// still there when the room is rebuilt.
+function uncoverHauntedMirror(){
+  if (state.hauntMirrorDone){ openModal('haunted_mirror'); return; }
+  // Look the pieces up by name rather than through the parent node: a name lookup
+  // works whatever the scene graph looks like after a rebuild.
+  const cloth = scene.getMeshByName('b_hauntMirror_cloth');
+  const fold  = scene.getMeshByName('b_hauntMirror_clothFold');
+  const cracks = scene.getMeshByName('b_hauntMirror_cracks');
+  const ghost = scene.getMeshByName('b_hauntMirror_ghost');
+  const crackM = scene.getMaterialByName('b_hauntMirror_crackM');
+  const gM = scene.getMaterialByName('b_hauntMirror_ghostM');
+  const mist = scene.getMeshByName('b_hauntMirror_mist');
+  const mistM = scene.getMaterialByName('b_hauntMirror_mistM');
+  if (!cloth || !cracks || !ghost || !crackM || !gM) return;
+  state.hauntMirrorDone = true;
+  state.activeModal = 'haunt_mirror';
+  cloth.isPickable = false; fold.isPickable = false;
+
+  const sc = scene;
+  const camBase = camera.position.clone();
+  const clothY0 = cloth.position.y, foldY0 = fold.position.y;
+  const t0 = performance.now();
+  const FALL = 750, FADE = 800, HOLD = 1500, BREAK = 260, OUT = 700;
+  const tGhostIn = FALL;
+  const tBreak   = FALL + FADE + HOLD;
+  const tOut     = tBreak + BREAK;
+  let broke = false, chimed = false;
+
+  ghost.setEnabled(true);
+  cracks.setEnabled(false);
+  if (mist) mist.setEnabled(true);
+
+  const obs = sc.onBeforeRenderObservable.add(() => {
+    if (sc.isDisposed){ sc.onBeforeRenderObservable.remove(obs); return; }
+    const t = performance.now() - t0;
+
+    // the sheet comes off and lands
+    if (t < FALL){
+      const k = t / FALL;
+      cloth.position.y = clothY0 - k*k*1.9;
+      fold.position.y  = foldY0  - k*k*1.9;
+      cloth.rotation.z = k*0.35;
+      cloth.rotation.x = k*0.55;
+    } else if (cloth.isEnabled()){
+      cloth.setEnabled(false); fold.setEnabled(false);
+    }
+
+    // and there is a shape in the glass
+    if (t >= tGhostIn && t < tOut){
+      const k = Math.min(1, (t - tGhostIn) / FADE);
+      gM.alpha = k * 0.92;
+      if (mistM) mistM.alpha = k * 0.55;
+      if (!chimed){ chimed = true; if (window.SFX && SFX.chime) SFX.chime(-0.4); }
+    }
+
+    // the glass goes
+    if (t >= tBreak && t < tOut){
+      if (!broke){
+        broke = true;
+        cracks.setEnabled(true);
+        crackM.alpha = 0;
+        if (window.SFX){ if (SFX.rattle) SFX.rattle(); if (SFX.thud) SFX.thud(0.35); }
+      }
+      crackM.alpha = Math.min(1, (t - tBreak) / BREAK);
+      camera.position.x = camBase.x + (Math.random()-0.5)*0.055;
+      camera.position.y = camBase.y + (Math.random()-0.5)*0.040;
+      camera.position.z = camBase.z + (Math.random()-0.5)*0.055;
+    }
+
+    if (t >= tOut){
+      const k = Math.min(1, (t - tOut) / OUT);
+      gM.alpha = 0.92 * (1 - k);
+      if (mistM) mistM.alpha = 0.55 * (1 - k);
+      // The break window is short enough that a slow frame can step over it, so
+      // the cracks are forced on here too: the glass is broken either way.
+      if (!cracks.isEnabled()) cracks.setEnabled(true);
+      crackM.alpha = 1;
+      camera.position.copyFrom(camBase);
+      if (k >= 1){
+        ghost.setEnabled(false);
+        if (mist) mist.setEnabled(false);
+        sc.onBeforeRenderObservable.remove(obs);
+        if (state.activeModal === 'haunt_mirror') state.activeModal = null;
+        showToast('🪞 The glass is cracked. Nothing is behind it now.');
+      }
+    }
+  });
+  appCleanup = () => {
+    if (sc.isDisposed) return;
+    sc.onBeforeRenderObservable.remove(obs);
+    camera.position.copyFrom(camBase);
+    if (state.activeModal === 'haunt_mirror') state.activeModal = null;
+  };
+}

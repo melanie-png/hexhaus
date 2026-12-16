@@ -1570,3 +1570,296 @@ function specimenWire(nm, x, z, topY, botY){
   w.isPickable = false;
   return w;
 }
+
+// ── large mirrors ───────────────────────────────────────────────────────────
+// A wall mirror with no real reflection, because a live reflection per mirror
+// costs a render target each. What sells it is the glass itself: a cold gradient
+// with a pale smear where a window would fall, the edges darkened, and a specular
+// so it takes the room's light. Cracked ones carry the cracks in the glass.
+function mirrorGlassTex(name, opts){
+  const o = Object.assign({cracked:false, seed:3}, opts || {});
+  const W = 256, H = 512;
+  const dt = new BABYLON.DynamicTexture(name, {width:W, height:H}, scene, false);
+  const c = dt.getContext();
+  let st = o.seed * 7919 + 13;
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+
+  const g = c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, '#080c10'); g.addColorStop(0.42, '#101820'); g.addColorStop(1, '#1b252d');
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+
+  // the pale smear of a window that is not in this room
+  c.fillStyle = 'rgba(150,172,186,0.10)';
+  c.fillRect(W*0.52, H*0.16, W*0.17, H*0.46);
+  c.fillStyle = 'rgba(150,172,186,0.06)';
+  c.fillRect(W*0.24, H*0.30, W*0.10, H*0.34);
+
+  for (let i=0;i<10;i++){
+    const x = rnd()*W, y = rnd()*H, r = 20 + rnd()*70;
+    const rg = c.createRadialGradient(x,y,0,x,y,r);
+    rg.addColorStop(0,'rgba(200,212,222,0.045)'); rg.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle = rg; c.beginPath(); c.arc(x,y,r,0,6.29); c.fill();
+  }
+
+  // tarnish creeping in from the edges, worst at the bottom
+  const vg = c.createRadialGradient(W/2, H*0.46, H*0.16, W/2, H*0.52, H*0.78);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(0.7,'rgba(4,6,8,0.30)'); vg.addColorStop(1,'rgba(2,3,4,0.72)');
+  c.fillStyle = vg; c.fillRect(0,0,W,H);
+
+  if (o.cracked){
+    const cx = W*(0.30 + rnd()*0.40), cy = H*(0.28 + rnd()*0.34);
+    c.strokeStyle = 'rgba(226,236,244,0.62)'; c.lineCap = 'round';
+    const spokes = 8 + Math.floor(rnd()*4);
+    for (let i=0;i<spokes;i++){
+      const a = (i/spokes)*6.283 + (rnd()-0.5)*0.5;
+      let x = cx, y = cy, len = 30 + rnd()*140, seg = 5;
+      c.lineWidth = 1.6 + rnd()*1.1;
+      c.beginPath(); c.moveTo(x,y);
+      for (let s=0;s<seg;s++){
+        x += Math.cos(a + (rnd()-0.5)*0.5) * (len/seg);
+        y += Math.sin(a + (rnd()-0.5)*0.5) * (len/seg);
+        c.lineTo(x,y);
+      }
+      c.stroke();
+    }
+    c.strokeStyle = 'rgba(210,224,234,0.40)'; c.lineWidth = 1.2;
+    for (let r=1;r<=2;r++){
+      c.beginPath();
+      for (let i=0;i<=spokes;i++){
+        const a = (i/spokes)*6.283;
+        const rr = r*34 + (rnd()-0.5)*16;
+        const x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr;
+        if (i===0) c.moveTo(x,y); else c.lineTo(x,y);
+      }
+      c.stroke();
+    }
+    // the struck point, gone white
+    const bg = c.createRadialGradient(cx,cy,0,cx,cy,22);
+    bg.addColorStop(0,'rgba(240,248,255,0.55)'); bg.addColorStop(1,'rgba(240,248,255,0)');
+    c.fillStyle = bg; c.beginPath(); c.arc(cx,cy,22,0,6.29); c.fill();
+  }
+
+  dt.update();
+  return dt;
+}
+
+// Cracks on their own, on nothing: the overlay that appears when the glass goes.
+function crackOverlayTex(name, seed){
+  const W = 256, H = 512;
+  const dt = new BABYLON.DynamicTexture(name, {width:W, height:H}, scene, false);
+  dt.hasAlpha = true;
+  const c = dt.getContext();
+  let st = seed * 104729 + 7;
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+  c.clearRect(0,0,W,H);
+
+  const cx = W*(0.34 + rnd()*0.32), cy = H*(0.30 + rnd()*0.30);
+  const spokes = 9 + Math.floor(rnd()*4);
+  c.lineCap = 'round';
+  for (let i=0;i<spokes;i++){
+    const a = (i/spokes)*6.283 + (rnd()-0.5)*0.45;
+    let x = cx, y = cy;
+    const len = 60 + rnd()*230, seg = 6;
+    c.strokeStyle = 'rgba(232,242,250,' + (0.55 + rnd()*0.35).toFixed(2) + ')';
+    c.lineWidth = 1.3 + rnd()*1.4;
+    c.beginPath(); c.moveTo(x,y);
+    for (let s=0;s<seg;s++){
+      x += Math.cos(a + (rnd()-0.5)*0.55) * (len/seg);
+      y += Math.sin(a + (rnd()-0.5)*0.55) * (len/seg);
+      c.lineTo(x,y);
+    }
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(206,222,236,0.42)'; c.lineWidth = 1.1;
+  for (let r=1;r<=2;r++){
+    c.beginPath();
+    for (let i=0;i<=spokes;i++){
+      const a = (i/spokes)*6.283;
+      const rr = r*40 + (rnd()-0.5)*18;
+      const x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr;
+      if (i===0) c.moveTo(x,y); else c.lineTo(x,y);
+    }
+    c.stroke();
+  }
+  // the struck point
+  const bg = c.createRadialGradient(cx,cy,0,cx,cy,26);
+  bg.addColorStop(0,'rgba(246,252,255,0.85)');
+  bg.addColorStop(0.35,'rgba(226,240,250,0.35)');
+  bg.addColorStop(1,'rgba(226,240,250,0)');
+  c.fillStyle = bg; c.beginPath(); c.arc(cx,cy,26,0,6.29); c.fill();
+  // a couple of loose shards near the strike
+  c.fillStyle = 'rgba(220,236,246,0.18)';
+  for (let i=0;i<3;i++){
+    const a = rnd()*6.283, d = 18 + rnd()*40;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a)*d, cy + Math.sin(a)*d);
+    c.lineTo(cx + Math.cos(a+0.5)*(d+16), cy + Math.sin(a+0.5)*(d+16));
+    c.lineTo(cx + Math.cos(a+1.1)*(d+6), cy + Math.sin(a+1.1)*(d+6));
+    c.closePath(); c.fill();
+  }
+  dt.update();
+  return dt;
+}
+
+function makeBigMirror(name, x, y, z, rotY, opts){
+  const o = Object.assign({w:1.10, h:1.90, cracked:false, gilt:false, seed:3, key:null}, opts || {});
+  const node = new BABYLON.TransformNode(name, scene);
+  node.position.set(x, y, z);
+  node.rotation.y = rotY;
+
+  const frameM = mat(name + '_frameM');
+  if (o.gilt){
+    frameM.diffuseColor = new BABYLON.Color3(0.30, 0.24, 0.11);
+    frameM.specularColor = new BABYLON.Color3(0.62, 0.54, 0.26);
+    frameM.emissiveColor = new BABYLON.Color3(0.035, 0.028, 0.012);
+  } else {
+    frameM.diffuseColor = new BABYLON.Color3(0.11, 0.075, 0.045);
+    frameM.specularColor = new BABYLON.Color3(0.10, 0.08, 0.06);
+    frameM.emissiveColor = new BABYLON.Color3(0.020, 0.014, 0.009);
+  }
+  const t = 0.07, d = 0.055;
+  const parts = [];
+  [[0, o.h/2 + t/2, o.w + t*2, t], [0, -o.h/2 - t/2, o.w + t*2, t]].forEach(([px, py, pw, ph]) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_fh' + py, {width:pw, height:ph, depth:d}, scene);
+    b.parent = node; b.position.set(px, py, 0); b.material = frameM; parts.push(b);
+  });
+  [[-1, o.w/2 + t/2], [1, o.w/2 + t/2]].forEach(([sd, px]) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_fv' + (sd<0?'L':'R'), {width:t, height:o.h, depth:d}, scene);
+    b.parent = node; b.position.set(sd*px, 0, 0); b.material = frameM; parts.push(b);
+  });
+
+  const glassM = mat(name + '_glassM');
+  glassM.diffuseTexture = mirrorGlassTex(name + '_tex', {cracked:o.cracked, seed:o.seed});
+  glassM.emissiveTexture = glassM.diffuseTexture;
+  glassM.emissiveColor = new BABYLON.Color3(0.42, 0.45, 0.48);
+  glassM.specularColor = new BABYLON.Color3(0.85, 0.88, 0.92);
+  glassM.specularPower = 128;
+  glassM.backFaceCulling = false;
+
+  const glass = BABYLON.MeshBuilder.CreatePlane(name + '_glass', {width:o.w, height:o.h}, scene);
+  glass.parent = node;
+  glass.position.z = 0.012;
+  glass.material = glassM;
+  glass.isPickable = true;
+  if (o.key) interactables.set(glass.name, o.key);
+  parts.forEach(b => { b.isPickable = !!o.key; if (o.key) interactables.set(b.name, o.key); });
+
+  node._glass = glass;
+  return node;
+}
+
+// ── the covered mirror ──────────────────────────────────────────────────────
+// The one in the bathroom. Glass, a cloth over it, a crack layer that is not
+// visible yet and something standing behind the glass that is not visible either.
+// All four pieces are named off one root so the sequence can find them.
+function makeHauntedMirror(name, x, y, z, rotY){
+  const o = {w:1.05, h:1.85, cracked:false, seed:11};
+  const node = makeBigMirror(name, x, y, z, rotY, o);
+
+  const clothM = mat(name + '_clothM');
+  clothM.diffuseColor = new BABYLON.Color3(0.20, 0.19, 0.20);
+  clothM.emissiveColor = new BABYLON.Color3(0.045, 0.043, 0.045);
+  clothM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
+  clothM.backFaceCulling = false;
+
+  // the sheet, hanging over the frame and pooling a little at the bottom
+  const cloth = BABYLON.MeshBuilder.CreateBox(name + '_cloth', {width:o.w + 0.22, height:o.h + 0.16, depth:0.05}, scene);
+  cloth.parent = node; cloth.position.set(0, 0.01, 0.075); cloth.material = clothM;
+  cloth.isPickable = true;
+  interactables.set(cloth.name, 'haunted_mirror');
+  const fold = BABYLON.MeshBuilder.CreateBox(name + '_clothFold', {width:o.w + 0.26, height:0.14, depth:0.10}, scene);
+  fold.parent = node; fold.position.set(0, -o.h/2 - 0.05, 0.10); fold.material = clothM;
+  fold.isPickable = true; interactables.set(fold.name, 'haunted_mirror');
+
+  // The cracks and the shape behind the glass are built in world space rather
+  // than parented to the mirror node. A textured alpha plane under a rotated
+  // parent would not draw, and this is not the release to go hunting for why.
+  const nx = Math.sin(rotY), nz = Math.cos(rotY);
+  const at = (off) => new BABYLON.Vector3(x + nx*off, y, z + nz*off);
+
+  const crackM = mat(name + '_crackM');
+  const crackTex = crackOverlayTex(name + '_crackTex', 29);
+  crackM.diffuseTexture = crackTex;
+  crackM.opacityTexture = crackTex;
+  crackM.emissiveTexture = crackTex;
+  crackM.emissiveColor = new BABYLON.Color3(0.75, 0.80, 0.86);
+  crackM.diffuseColor = new BABYLON.Color3(0,0,0);
+  crackM.specularColor = new BABYLON.Color3(0,0,0);
+  crackM.alpha = 0;
+  crackM.backFaceCulling = false;
+  const cracks = BABYLON.MeshBuilder.CreatePlane(name + '_cracks', {width:o.w, height:o.h}, scene);
+  const cp = at(0.030);
+  cracks.position.set(cp.x, cp.y, cp.z);
+  cracks.rotation.y = rotY;
+  cracks.material = crackM;
+  cracks.isPickable = false; cracks.setEnabled(false);
+
+  const gTex = new BABYLON.Texture(APP_TEX, scene, true);
+  gTex.hasAlpha = true;
+  const gM = mat(name + '_ghostM');
+  gM.diffuseTexture = gTex;
+  gM.useAlphaFromDiffuseTexture = true;
+  gM.emissiveTexture = gTex;
+  gM.emissiveColor = new BABYLON.Color3(1.25, 1.20, 1.15);
+  gM.diffuseColor = new BABYLON.Color3(0,0,0);
+  gM.specularColor = new BABYLON.Color3(0,0,0);
+  gM.alpha = 0;
+  // Additive, so the figure adds its own light to the glass instead of sitting on
+  // top of it. The apparition art averages 64 out of 255, which is a dark ghost
+  // over a dark mirror and reads as nothing; additive makes it spectral and visible.
+  gM.alphaMode = BABYLON.Engine.ALPHA_ADD;
+  gM.disableLighting = true;
+  gM.backFaceCulling = false;
+  const gh = o.h * 0.86, gw = gh * 280/831;
+  const ghost = BABYLON.MeshBuilder.CreatePlane(name + '_ghost', {width:gw, height:gh}, scene);
+  const gp = at(0.026);
+  ghost.position.set(gp.x, gp.y - o.h*0.06, gp.z);
+  ghost.rotation.y = rotY;
+  ghost.material = gM;
+  ghost.isPickable = false; ghost.setEnabled(false);
+
+  // a cold fog on the glass behind it, so the whole mirror goes wrong at once
+  const mistTex = new BABYLON.DynamicTexture(name + '_mistTex', {width:128, height:256}, scene, false);
+  {
+    const mc = mistTex.getContext();
+    mc.clearRect(0,0,128,256);
+    const rg = mc.createRadialGradient(64, 128, 4, 64, 128, 150);
+    rg.addColorStop(0, 'rgba(196,214,232,0.55)');
+    rg.addColorStop(0.45, 'rgba(150,176,200,0.22)');
+    rg.addColorStop(1, 'rgba(120,150,180,0)');
+    mc.fillStyle = rg; mc.fillRect(0,0,128,256);
+    mistTex.update();
+    mistTex.hasAlpha = true;
+  }
+  const mistM = mat(name + '_mistM');
+  mistM.diffuseTexture = mistTex;
+  mistM.opacityTexture = mistTex;
+  mistM.emissiveTexture = mistTex;
+  mistM.emissiveColor = new BABYLON.Color3(0.9, 0.95, 1.0);
+  mistM.diffuseColor = new BABYLON.Color3(0,0,0);
+  mistM.specularColor = new BABYLON.Color3(0,0,0);
+  mistM.alphaMode = BABYLON.Engine.ALPHA_ADD;
+  mistM.disableLighting = true;
+  mistM.alpha = 0;
+  mistM.backFaceCulling = false;
+  const mist = BABYLON.MeshBuilder.CreatePlane(name + '_mist', {width:o.w*0.98, height:o.h*0.98}, scene);
+  const mp = at(0.020);
+  mist.position.set(mp.x, mp.y, mp.z);
+  mist.rotation.y = rotY;
+  mist.material = mistM;
+  mist.isPickable = false; mist.setEnabled(false);
+
+  // the glass itself is clickable once the sheet is off
+  const hGlass = scene.getMeshByName(name + '_glass');
+  if (hGlass){ hGlass.isPickable = true; interactables.set(hGlass.name, 'haunted_mirror'); }
+
+  // Coming back to the room: if it has already happened, it stays happened.
+  if (state && state.hauntMirrorDone){
+    cloth.setEnabled(false); fold.setEnabled(false);
+    cracks.setEnabled(true); crackM.alpha = 1;
+  }
+
+  node._cloth = cloth; node._clothFold = fold; node._cracks = cracks;
+  node._ghost = ghost; node._crackM = crackM; node._ghostM = gM;
+  return node;
+}
