@@ -400,6 +400,9 @@ function buildLanding(){
     cv.material = miniPortrait('l_canvasM'+fi, fi); cv.isPickable = false;
   });
 
+  // ── her hats, on the wall between the library door and the attic stair ─────
+  makeHatWall('l_hatRow', -W/2, 1.15, 3.65, {n:7, face:1, y:1.92, seed:17, key:'witchhat'});
+
   // ── the broom, leaning by the library door ─────────────────────────────────
   const besom = new BABYLON.TransformNode('l_besomRoot', scene);
   besom.position.set(-W/2 + 0.34, 0, -1.00); besom.rotation.z = 0.16; besom.rotation.y = 0.5;

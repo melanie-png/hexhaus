@@ -233,6 +233,85 @@ function makeHat(name,x,y,z,rotY){
   return node;
 }
 
+// ── a wall of hats ──────────────────────────────────────────────────────────
+// A run of witch's hats on pegs, hung the way they actually hang: brim level,
+// crown up, back of the hat pressed to the plaster. Each is a different size,
+// colour and lean, because they were not bought together.
+const HAT_COLOURS = [
+  [0.045,0.040,0.052], [0.115,0.060,0.150], [0.095,0.095,0.105],
+  [0.055,0.110,0.075], [0.150,0.095,0.055], [0.070,0.075,0.130],
+  [0.040,0.035,0.045]
+];
+const HAT_BANDS = [
+  [0.120,0.020,0.035], [0.240,0.180,0.070], null,
+  [0.180,0.140,0.060], [0.060,0.030,0.030], [0.200,0.170,0.110],
+  [0.150,0.120,0.050]
+];
+
+function makeHatWall(name, wallX, z0, z1, opts){
+  const o = Object.assign({n:7, face:1, y:1.9, seed:5, key:'witchhat'}, opts || {});
+  let st = o.seed;
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+  const pegM = mat('l_hatPegM');
+  pegM.diffuseColor = new BABYLON.Color3(0.20, 0.18, 0.15);
+  pegM.specularColor = new BABYLON.Color3(0.35, 0.33, 0.30);
+
+  for (let i = 0; i < o.n; i++){
+    const t = o.n === 1 ? 0.5 : i/(o.n-1);
+    const z = z0 + (z1-z0)*t + (rnd()-0.5)*0.10;
+    const y = o.y + Math.sin(i*1.7 + o.seed)*0.26 + (rnd()-0.5)*0.10;
+    const sc = 0.86 + rnd()*0.42;
+    const lean = (rnd()-0.5)*0.30;
+    const turn = o.face * (Math.PI/2) + (rnd()-0.5)*0.18;
+
+    const col = HAT_COLOURS[i % HAT_COLOURS.length];
+    const hatM = mat(name + '_hatM' + i);
+    hatM.diffuseColor  = new BABYLON.Color3(col[0]*1.9, col[1]*1.9, col[2]*1.9);
+    // A little self-illumination: near-black felt on a near-black wall in a room
+    // lit by one lamp is a row of hats nobody can see.
+    hatM.emissiveColor = new BABYLON.Color3(col[0]*1.9 + 0.030, col[1]*1.9 + 0.028, col[2]*1.9 + 0.032);
+    hatM.specularColor = new BABYLON.Color3(0.03, 0.03, 0.03);
+
+    const px = wallX + o.face*0.10;
+    // the peg it hangs on
+    const peg = BABYLON.MeshBuilder.CreateCylinder(name+'_peg'+i, {diameter:0.020, height:0.16, tessellation:6}, scene);
+    peg.rotation.z = Math.PI/2;
+    peg.position.set(wallX + o.face*0.09, y + 0.30*sc, z);
+    peg.material = pegM; peg.isPickable = false;
+
+    const bx = wallX + o.face*0.20;
+
+    const brim = BABYLON.MeshBuilder.CreateCylinder(name+'_brim'+i, {diameter:0.36*sc, height:0.022, tessellation:16}, scene);
+    brim.position.set(bx, y, z); brim.rotation.y = turn; brim.rotation.z = lean*0.5;
+    brim.bakeCurrentTransformIntoVertices();
+
+    const crown = BABYLON.MeshBuilder.CreateCylinder(name+'_crown'+i, {diameterBottom:0.205*sc, diameterTop:0.075*sc, height:0.36*sc, tessellation:14}, scene);
+    crown.position.set(bx + lean*0.06, y + 0.18*sc, z);
+    crown.rotation.y = turn; crown.rotation.z = lean;
+    crown.bakeCurrentTransformIntoVertices();
+
+    const hat = BABYLON.Mesh.MergeMeshes([brim, crown], true, true, undefined, false, false);
+    if (!hat) continue;
+    hat.name = name + '_hat' + i;
+    hat.material = hatM;
+    hat.isPickable = true;
+    if (o.key) interactables.set(hat.name, o.key);
+
+    const bandCol = HAT_BANDS[i % HAT_BANDS.length];
+    if (bandCol){
+      const bandM = mat(name + '_bandM' + i);
+      bandM.diffuseColor  = new BABYLON.Color3(bandCol[0]*1.4, bandCol[1]*1.4, bandCol[2]*1.4);
+      bandM.emissiveColor = new BABYLON.Color3(bandCol[0]*1.2 + 0.02, bandCol[1]*1.2 + 0.02, bandCol[2]*1.2 + 0.02);
+      const band = BABYLON.MeshBuilder.CreateCylinder(name+'_band'+i, {diameter:0.212*sc, height:0.055*sc, tessellation:14}, scene);
+      band.position.set(bx + lean*0.012, y + 0.045*sc, z);
+      band.rotation.y = turn; band.rotation.z = lean;
+      band.material = bandM;
+      band.isPickable = true;
+      if (o.key) interactables.set(band.name, o.key);
+    }
+  }
+}
+
 // ── 5. herb bundles hanging from beams ──────────────────────────────────────
 function makeHerbBundles(name,spots){
   spots.forEach((s,i)=>{
