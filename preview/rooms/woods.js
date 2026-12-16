@@ -342,24 +342,28 @@ function buildWoods(){
   // The player never gets closer than nineteen metres to this house: past that the
   // scene hands over to the yard. So these panes are lit harder than the yard's,
   // or the fog eats them and the house reads as a windowless block.
-  const FACADE = { glow: 1.15 };
-  const WZ = 8.99 + ZOFF;
+  const FACADE = { glow: 1.15, deep: 0.035 };
+  const FLANK = { deep: 0.035 };
+  // the glass root sits 6cm in front of the wall face (20.90): at 22mm behind it, as it was,
+  // the wall won the depth test from any angle but head-on and the panes vanished
+  // the moment you turned
+  const WZ = FRONT_Z - 0.06;
   makeWindow('wd_hWin1', -4.2, 4.9, WZ, Math.PI, 1, 1, FACADE);
   makeWindow('wd_hWin2',  4.2, 4.9, WZ, Math.PI, 1, 1, FACADE);
   makeWindow('wd_hWin3', -4.2, 1.9, WZ, Math.PI, 1, 1, FACADE);
   makeWindow('wd_hWin4',  4.2, 1.9, WZ, Math.PI, 1, 1, FACADE);
   makeWindow('wd_hWin5',  0,   7.5, WZ, Math.PI, 1, 1, FACADE);
   // and the sides and the back, so it is not windowless from anywhere round it
-  makeWindow('wd_hWinW1', -7.01, 4.9, 11.6 + ZOFF, Math.PI/2, 1, 1);
-  makeWindow('wd_hWinW2', -7.01, 1.9, 11.6 + ZOFF, Math.PI/2, 1, 1);
-  makeWindow('wd_hWinW3', -7.01, 4.9, 15.4 + ZOFF, Math.PI/2, 1, 1);
-  makeWindow('wd_hWinW4', -7.01, 1.9, 15.4 + ZOFF, Math.PI/2, 1, 1);
-  makeWindow('wd_hWinE1',  7.01, 4.9, 11.6 + ZOFF, -Math.PI/2, 1, 1);
-  makeWindow('wd_hWinE2',  7.01, 1.9, 11.6 + ZOFF, -Math.PI/2, 1, 1);
-  makeWindow('wd_hWinE3',  7.01, 4.9, 15.4 + ZOFF, -Math.PI/2, 1, 1);
-  makeWindow('wd_hWinB1', -4.0, 4.9, 18.01 + ZOFF, 0, 1, 1);
-  makeWindow('wd_hWinB2',  1.6, 4.9, 18.01 + ZOFF, 0, 1, 1);
-  makeWindow('wd_hWinB3', -4.0, 1.9, 18.01 + ZOFF, 0, 1, 1);
+  makeWindow('wd_hWinW1', -7.04, 4.9, 11.6 + ZOFF, Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinW2', -7.04, 1.9, 11.6 + ZOFF, Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinW3', -7.04, 4.9, 15.4 + ZOFF, Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinW4', -7.04, 1.9, 15.4 + ZOFF, Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinE1',  7.04, 4.9, 11.6 + ZOFF, -Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinE2',  7.04, 1.9, 11.6 + ZOFF, -Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinE3',  7.04, 4.9, 15.4 + ZOFF, -Math.PI/2, 1, 1, FLANK);
+  makeWindow('wd_hWinB1', -4.0, 4.9, 18.04 + ZOFF, 0, 1, 1, FLANK);
+  makeWindow('wd_hWinB2',  1.6, 4.9, 18.04 + ZOFF, 0, 1, 1, FLANK);
+  makeWindow('wd_hWinB3', -4.0, 1.9, 18.04 + ZOFF, 0, 1, 1, FLANK);
 
   // Fog at nineteen metres is two thirds of the way to the fog colour, and at thirty
   // it is nine tenths, so a pane lit at any sane level disappeared into the wall.
@@ -392,7 +396,7 @@ function buildWoods(){
 
   // dormer on the front slope, so the attic reads as a room up there
   hb('wd_hDormer', 1.75, 1.75, 1.55, 0, 9.75, 10.65, wallM);
-  makeWindow('wd_hWD1', 0, 9.85, 9.86 + ZOFF, Math.PI, 1, 1);
+  makeWindow('wd_hWD1', 0, 9.85, 9.80 + ZOFF, Math.PI, 1, 1, FLANK);
   for (const s of [-1, 1]) {
     hb('wd_hDroof' + s, 2.05, 0.14, 1.05, 0, 10.83, 10.65 + s * 0.38, roofM, s * 0.62);
   }

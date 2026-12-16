@@ -1012,122 +1012,64 @@ function windowSeed(nm){
 }
 
 function glassTex(key, w, h, seed, moonOverride){
+  // A window at night is not a picture of the night. From outside it is dark glass
+  // with whatever the room behind it throws back, and from inside it is the same
+  // glass with a black garden behind it. So this paints no sky, no moon, no stars,
+  // no treeline and no branches: just deep blue-black glass, a soft smeared
+  // reflection, and the rain that is on the pane itself.
   const tex = new BABYLON.DynamicTexture(key, {width:w, height:h}, scene, false);
   const c = tex.getContext();
   let rs = seed || 7;
   const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
 
-  // Night sky, brighter at the top so the pane reads as open air. How blue and how
-  // bright it is changes with the pane: the moon is only on one side of the house,
-  // so most windows show a sky with no moon in it at all.
-  // A night sky is never black, and a pane that is black stops reading as a window
-  // from outside, where there is no room light behind it. The sky keeps a floor of
-  // starlight blue and a paler band down at the horizon.
-  // A pane is lit by the sky and nothing else, and at twenty metres through fog a
-  // dark sky is a black rectangle. This is the sky as it reads through glass: deep
-  // blue, never black, with the starlight still in it.
-  const skyTint = 0.90 + rnd() * 0.35;            // how much blue is in the night
-  const topR = Math.round(74 * skyTint), topG = Math.round(94 * skyTint), topB = Math.round(126 * skyTint);
-  const sky = c.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, 'rgb(' + topR + ',' + topG + ',' + topB + ')');
-  sky.addColorStop(0.42, '#2c4060');
-  sky.addColorStop(0.72, '#1c2840');
-  sky.addColorStop(1, '#121a2a');
-  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  // the glass itself: never black, so the pane keeps its shape against the wall,
+  // and a touch lighter toward the top where the sky above would sit in the reflection
+  const tint = 0.92 + rnd() * 0.22;
+  const g0 = c.createLinearGradient(0, 0, 0, h);
+  g0.addColorStop(0, 'rgb(' + Math.round(46 * tint) + ',' + Math.round(58 * tint) + ',' + Math.round(78 * tint) + ')');
+  g0.addColorStop(0.5, 'rgb(' + Math.round(34 * tint) + ',' + Math.round(44 * tint) + ',' + Math.round(62 * tint) + ')');
+  g0.addColorStop(1, 'rgb(' + Math.round(24 * tint) + ',' + Math.round(32 * tint) + ',' + Math.round(48 * tint) + ')');
+  c.fillStyle = g0; c.fillRect(0, 0, w, h);
 
-  // the last of the light lying along the horizon, under the treeline
-  const hz = c.createLinearGradient(0, h * 0.52, 0, h * 0.88);
-  hz.addColorStop(0, 'rgba(96,118,152,0)');
-  hz.addColorStop(0.55, 'rgba(104,128,162,0.13)');
-  hz.addColorStop(1, 'rgba(88,110,142,0.04)');
-  c.fillStyle = hz; c.fillRect(0, h * 0.52, w, h * 0.36);
-
-  // stars: a few hundred pinpricks, more of them the darker the pane is
-  const starCount = 40 + Math.floor(rnd() * 120);
-  for (let st2 = 0; st2 < starCount; st2++) {
-    const sx = rnd() * w, sy = rnd() * h * 0.78;
-    const a = 0.10 + rnd() * 0.45;
-    const rr = 0.5 + rnd() * 1.1;
-    c.fillStyle = 'rgba(222,234,255,' + a.toFixed(2) + ')';
-    c.beginPath(); c.arc(sx, sy, rr, 0, Math.PI * 2); c.fill();
+  // old glass is never flat: broad soft patches where the pane is thicker or dirtier
+  for (let i = 0; i < 7; i++) {
+    const cx = rnd() * w, cy = rnd() * h, r = Math.min(w, h) * (0.22 + rnd() * 0.40);
+    const gr = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const lift = rnd() < 0.5;
+    gr.addColorStop(0, lift ? 'rgba(120,138,164,0.10)' : 'rgba(8,12,20,0.16)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
   }
 
-  // Whether this pane can see the moon at all is decided by the wall it is in.
-  const moonOn = (moonOverride === undefined) ? (rnd() < 0.42) : moonOverride;
+  // grime gathered along the bottom edge and the corners
+  const dirt = c.createLinearGradient(0, h * 0.78, 0, h);
+  dirt.addColorStop(0, 'rgba(14,16,14,0)'); dirt.addColorStop(1, 'rgba(14,16,14,0.34)');
+  c.fillStyle = dirt; c.fillRect(0, h * 0.78, w, h * 0.22);
 
-  // Cloud banding first, so the moon is not swallowed by it: on a wall that can see
-  // the moon, every pane on that wall has to show it, or the facade contradicts
-  // itself.
-  const cloudN = moonOn ? 3 + Math.floor(rnd() * 4) : 5 + Math.floor(rnd() * 5);
-  for (let cl = 0; cl < cloudN; cl++) {
-    const cy = h * (0.06 + rnd() * 0.5);
-    c.fillStyle = 'rgba(24,34,52,' + (0.16 + rnd() * 0.30) + ')';
-    c.beginPath(); c.ellipse(rnd() * w, cy, w * (0.16 + rnd() * 0.30), h * (0.02 + rnd() * 0.045), 0, 0, Math.PI * 2); c.fill();
+  // rain on the glass, running down
+  for (let i = 0; i < 150; i++) {
+    const rx = rnd() * w, ry = rnd() * h, len = h * (0.02 + rnd() * 0.10);
+    c.strokeStyle = 'rgba(190,210,236,' + (0.05 + rnd() * 0.11) + ')';
+    c.lineWidth = 0.5 + rnd() * 1.1;
+    c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + (rnd() - 0.5) * 2.2, ry + len); c.stroke();
   }
-
-  // The moon belongs to one side of the house, and sits in a different part of the
-  // sky in each pane, because each window frames a different piece of it.
-  const mx = w * (0.18 + rnd() * 0.64), my = h * (0.14 + rnd() * 0.26);
-  const mr = Math.min(w, h) * (0.050 + rnd() * 0.075);
-  if (moonOn) {
-    const halo = c.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * (0.55 + rnd() * 0.45));
-    halo.addColorStop(0, 'rgba(210,226,248,0.60)');
-    halo.addColorStop(0.16, 'rgba(170,194,226,0.32)');
-    halo.addColorStop(0.42, 'rgba(130,158,198,0.15)');
-    halo.addColorStop(0.72, 'rgba(104,132,176,0.06)');
-    halo.addColorStop(1, 'rgba(104,132,176,0)');
-    c.fillStyle = halo; c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(240,246,255,0.95)';
-    c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
-    // the maria, offset by the seed so no two moons are identical
-    c.fillStyle = 'rgba(190,204,226,0.30)';
-    c.beginPath(); c.arc(mx - mr * (0.15 + rnd() * 0.3), my - mr * (0.1 + rnd() * 0.25), mr * (0.22 + rnd() * 0.18), 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(190,204,226,0.22)';
-    c.beginPath(); c.arc(mx + mr * (0.2 + rnd() * 0.2), my + mr * (0.15 + rnd() * 0.2), mr * (0.12 + rnd() * 0.14), 0, Math.PI * 2); c.fill();
-    // one thin cloud across it, never enough to hide it
-    c.fillStyle = 'rgba(24,34,52,0.22)';
-    c.beginPath(); c.ellipse(mx + (rnd() - 0.5) * w * 0.4, my + mr * 0.3, w * (0.18 + rnd() * 0.16), h * (0.012 + rnd() * 0.016), 0, 0, Math.PI * 2); c.fill();
-  }
-
-  // treeline and bare branches outside
-  c.fillStyle = 'rgba(3,5,9,0.94)';
-  c.beginPath(); c.moveTo(0, h);
-  let tx = 0;
-  while (tx < w) { tx += w * (0.04 + rnd() * 0.07); c.lineTo(tx, h * (0.80 + rnd() * 0.13)); }
-  c.lineTo(w, h); c.closePath(); c.fill();
-  c.strokeStyle = 'rgba(3,5,9,0.92)';
-  for (let b = 0; b < 9; b++) {
-    let bx = rnd() * w, by = h * (0.92 + rnd() * 0.08);
-    c.lineWidth = 1.0 + rnd() * 3.0;
-    c.beginPath(); c.moveTo(bx, by);
-    for (let s2 = 0; s2 < 7; s2++) { bx += (rnd() - 0.5) * w * 0.20; by -= h * (0.05 + rnd() * 0.10); c.lineTo(bx, by); }
-    c.stroke();
-  }
-
-  // rain on the glass
-  for (let i = 0; i < 210; i++) {
-    const rx = rnd() * w, ry = rnd() * h, len = h * (0.015 + rnd() * 0.085);
-    c.strokeStyle = 'rgba(196,218,244,' + (0.05 + rnd() * 0.13) + ')';
-    c.lineWidth = 0.5 + rnd() * 1.2;
-    c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + (rnd() - 0.5) * 2.5, ry + len); c.stroke();
-  }
-  for (let i = 0; i < 90; i++) {
-    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.6;
-    c.fillStyle = 'rgba(198,220,244,' + (0.05 + rnd() * 0.16) + ')';
+  for (let i = 0; i < 80; i++) {
+    const dx = rnd() * w, dy = rnd() * h, r = 0.7 + rnd() * 2.4;
+    c.fillStyle = 'rgba(196,216,240,' + (0.05 + rnd() * 0.14) + ')';
     c.beginPath(); c.ellipse(dx, dy, r, r * 1.6, 0, 0, Math.PI * 2); c.fill();
   }
 
-  // the room reflected in the pane, so it reads as glass and not a hole
+  // the diagonal sheen that makes it read as glass and not a painted board
   const sheen = c.createLinearGradient(0, h, w, 0);
   sheen.addColorStop(0, 'rgba(150,150,150,0)');
-  sheen.addColorStop(0.46, 'rgba(150,160,175,0.05)');
-  sheen.addColorStop(0.52, 'rgba(160,172,190,0.12)');
-  sheen.addColorStop(0.58, 'rgba(150,160,175,0.04)');
+  sheen.addColorStop(0.44, 'rgba(150,160,175,0.05)');
+  sheen.addColorStop(0.52, 'rgba(170,182,200,0.16)');
+  sheen.addColorStop(0.60, 'rgba(150,160,175,0.05)');
   sheen.addColorStop(1, 'rgba(150,150,150,0)');
   c.fillStyle = sheen; c.fillRect(0, 0, w, h);
 
   const eg = c.createRadialGradient(w/2, h/2, Math.min(w,h) * 0.30, w/2, h/2, Math.max(w,h) * 0.68);
-  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(6,9,14,0.55)');
+  eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(6,9,14,0.50)');
   c.fillStyle = eg; c.fillRect(0, 0, w, h);
   tex.update();
   return tex;

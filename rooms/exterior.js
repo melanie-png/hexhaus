@@ -243,11 +243,11 @@ function buildExterior(){
   lampL.diffuse=new BABYLON.Color3(1.0,0.72,0.36); lampL.intensity=2.4; lampL.range=13;
 
   // windows: two lit, the rest dark
-  makeWindow('ext_win1', -4.2, 4.9, 9.02, Math.PI);
-  makeWindow('ext_win2',  4.2, 4.9, 9.02, Math.PI);
-  makeWindow('ext_win3', -4.2, 1.9, 9.02, Math.PI);
-  makeWindow('ext_win4',  4.2, 1.9, 9.02, Math.PI);
-  makeWindow('ext_win5',  0,   7.5, 9.02, Math.PI);
+  makeWindow('ext_win1', -4.2, 4.9, 9.02, Math.PI, 1, 1, {deep:0.035});
+  makeWindow('ext_win2',  4.2, 4.9, 9.02, Math.PI, 1, 1, {deep:0.035});
+  makeWindow('ext_win3', -4.2, 1.9, 9.02, Math.PI, 1, 1, {deep:0.035});
+  makeWindow('ext_win4',  4.2, 1.9, 9.02, Math.PI, 1, 1, {deep:0.035});
+  makeWindow('ext_win5',  0,   7.5, 9.02, Math.PI, 1, 1, {deep:0.035});
 
   // one window glows, the others are dead
   const lit = BABYLON.MeshBuilder.CreatePlane('ext_lit',{width:0.95,height:1.55},scene);
@@ -288,15 +288,15 @@ function buildExterior(){
   boardM.diffuseColor = new BABYLON.Color3(0.13, 0.095, 0.06);
 
   // west flank (x = -7)
-  makeWindow('ext_wW1', -7.02, 4.9, 11.6, Math.PI/2);
-  makeWindow('ext_wW2', -7.02, 1.9, 11.6, Math.PI/2);
-  makeWindow('ext_wW3', -7.02, 4.9, 15.4, Math.PI/2);
-  makeWindow('ext_wW4', -7.02, 1.9, 15.4, Math.PI/2);
+  makeWindow('ext_wW1', -7.02, 4.9, 11.6, Math.PI/2, 1, 1, {deep:0.035});
+  makeWindow('ext_wW2', -7.02, 1.9, 11.6, Math.PI/2, 1, 1, {deep:0.035});
+  makeWindow('ext_wW3', -7.02, 4.9, 15.4, Math.PI/2, 1, 1, {deep:0.035});
+  makeWindow('ext_wW4', -7.02, 1.9, 15.4, Math.PI/2, 1, 1, {deep:0.035});
 
   // east flank (x = +7) — one of these is boarded over
-  makeWindow('ext_wE1', 7.02, 4.9, 11.6, -Math.PI/2);
-  makeWindow('ext_wE2', 7.02, 1.9, 11.6, -Math.PI/2);
-  makeWindow('ext_wE3', 7.02, 4.9, 15.4, -Math.PI/2);
+  makeWindow('ext_wE1', 7.02, 4.9, 11.6, -Math.PI/2, 1, 1, {deep:0.035});
+  makeWindow('ext_wE2', 7.02, 1.9, 11.6, -Math.PI/2, 1, 1, {deep:0.035});
+  makeWindow('ext_wE3', 7.02, 4.9, 15.4, -Math.PI/2, 1, 1, {deep:0.035});
   for (let i = 0; i < 3; i++) {
     const bd = BABYLON.MeshBuilder.CreateBox('ext_board'+i, {width:1.3, height:0.19, depth:0.06}, scene);
     bd.material = boardM;
@@ -305,20 +305,10 @@ function buildExterior(){
   }
 
   // rear elevation (z = +18)
-  makeWindow('ext_wB1', -4.0, 4.9, 18.02, 0);
-  makeWindow('ext_wB2',  1.6, 4.9, 18.02, 0);
-  makeWindow('ext_wB3', -4.0, 1.9, 18.02, 0);
-  // the back door
-  const bDoor = BABYLON.MeshBuilder.CreateBox('ext_backdoor', {width:1.05, height:2.15, depth:0.1}, scene);
-  const bDoorM = mat('ext_bDoorM'); bDoorM.diffuseColor = new BABYLON.Color3(0.10, 0.07, 0.045);
-  bDoor.material = bDoorM; bDoor.position.set(3.4, 1.08, 18.04);
-  const bStep = BABYLON.MeshBuilder.CreateBox('ext_backstep', {width:1.5, height:0.16, depth:0.7}, scene);
-  bStep.material = stoneM; bStep.position.set(3.4, 0.08, 18.45);
-  const bLamp = BABYLON.MeshBuilder.CreateSphere('ext_backlamp', {diameter:0.16, segments:8}, scene);
-  bLamp.material = emitM('ext_backlampM', 0.85, 0.62, 0.30, 0.8);
-  bLamp.position.set(3.4, 2.72, 18.1);
-  const bLampL = new BABYLON.PointLight('ext_backlampL', new BABYLON.Vector3(3.4, 2.6, 18.6), scene);
-  bLampL.diffuse = new BABYLON.Color3(0.95, 0.66, 0.32); bLampL.intensity = 1.2; bLampL.range = 14;
+  makeWindow('ext_wB1', -4.0, 4.9, 18.02, 0, 1, 1, {deep:0.035});
+  makeWindow('ext_wB2',  1.6, 4.9, 18.02, 0, 1, 1, {deep:0.035});
+  makeWindow('ext_wB3', -4.0, 1.9, 18.02, 0, 1, 1, {deep:0.035});
+  // (no back door: the way in round the back is the cellar hatch, below)
 
   // wall lanterns on both flanks and the rear corner, so the elevations read
   for (const [lx, lz, rx, rz] of [[-7.6, 12.6, 0, 0], [7.6, 12.6, 0, 0], [-4.2, 18.6, 0, 0]]) {
@@ -361,7 +351,7 @@ function buildExterior(){
   // dormer on the front slope, so the attic reads as a room up there
   const dormer = BABYLON.MeshBuilder.CreateBox('ext_dormer', {width:1.75, height:1.75, depth:1.55}, scene);
   dormer.material = wallM; dormer.position.set(0, 9.75, 10.65);
-  makeWindow('ext_wD1', 0, 9.85, 9.86, Math.PI);
+  makeWindow('ext_wD1', 0, 9.85, 9.86, Math.PI, 1, 1, {deep:0.035});
   const dormerRoof = [];
   for (const s of [-1, 1]) {
     const dr = BABYLON.MeshBuilder.CreateBox('ext_droof'+s, {width:2.05, height:0.14, depth:1.05}, scene);
