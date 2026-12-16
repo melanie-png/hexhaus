@@ -586,4 +586,11 @@ function buildKitchen(){
   const kPlate2 = BABYLON.MeshBuilder.CreateCylinder('k_skelPlate2', {diameter:0.22, height:0.010, tessellation:16}, scene);
   kPlate2.position.set(-6.30, 0.958, 0.45); kPlate2.material = kPlateM; kPlate2.isPickable = false;
   makeSkeleton('k_skelHen', 'bird', -6.30, 0.966, 0.45, {s:1.00, rotY:2.2});
+
+  // ── her collection, framed on the wall by the window ─────────────────────
+  // Three cases of pinned insects, hung at eye height on the right wall, clear of
+  // the cleavers and the spice shelves.
+  makeInsectFrame('k_insects1', W/2 - 0.05, 2.10, 2.65, -Math.PI/2, {w:0.54, h:0.68, n:6, seed:9});
+  makeInsectFrame('k_insects2', W/2 - 0.05, 2.02, 3.55, -Math.PI/2, {w:0.44, h:0.52, n:4, seed:23});
+  makeInsectFrame('k_insects3', W/2 - 0.05, 2.16, 4.55, -Math.PI/2, {w:0.50, h:0.60, n:6, seed:41});
 }

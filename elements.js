@@ -1863,3 +1863,142 @@ function makeHauntedMirror(name, x, y, z, rotY){
   node._ghost = ghost; node._crackM = crackM; node._ghostM = gM;
   return node;
 }
+
+// ── framed insects ──────────────────────────────────────────────────────────
+// Entomology cases: a shallow shadow box with a dark board, a sheet of glass, and
+// insects pinned in rows. Each insect is a thorax, an abdomen, a head, antennae,
+// two pairs of wings and a pin through the back. Butterflies and beetles
+// alternate, in the browns and ochres of a collection that has faded in a kitchen.
+function makeInsectFrame(name, x, y, z, rotY, opts){
+  const o = Object.assign({w:0.52, h:0.66, n:6, seed:9, key:'insect_frame'}, opts || {});
+  let st = o.seed * 104729 + 31;
+  const rnd = () => { st = (Math.imul(st, 1664525) + 1013904223) >>> 0; return st / 4294967296; };
+
+  const node = new BABYLON.TransformNode(name, scene);
+  node.position.set(x, y, z);
+  node.rotation.y = rotY;
+
+  const frameM = mat(name + '_frameM');
+  frameM.diffuseColor = new BABYLON.Color3(0.14, 0.10, 0.06);
+  frameM.specularColor = new BABYLON.Color3(0.12, 0.10, 0.07);
+  frameM.emissiveColor = new BABYLON.Color3(0.020, 0.015, 0.009);
+
+  // A pale board with dark insects on it, which is how these cases were made and
+  // the only way a pinned collection reads in a kitchen lit by one hearth.
+  const boardM = mat(name + '_boardM');
+  boardM.diffuseColor = new BABYLON.Color3(0.40, 0.38, 0.32);
+  boardM.emissiveColor = new BABYLON.Color3(0.105, 0.100, 0.084);
+  boardM.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+
+  const board = BABYLON.MeshBuilder.CreateBox(name + '_board', {width:o.w, height:o.h, depth:0.02}, scene);
+  board.parent = node; board.position.z = 0.012; board.material = boardM; board.isPickable = true;
+
+  const t = 0.045, d = 0.075;
+  const parts = [];
+  [[0, o.h/2 + t/2, o.w + t*2, t], [0, -o.h/2 - t/2, o.w + t*2, t]].forEach(([px, py, pw, ph], i) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_fh' + i, {width:pw, height:ph, depth:d}, scene);
+    b.parent = node; b.position.set(px, py, 0.02); b.material = frameM; parts.push(b);
+  });
+  [[-1, o.w/2 + t/2], [1, o.w/2 + t/2]].forEach(([sd, px], i) => {
+    const b = BABYLON.MeshBuilder.CreateBox(name + '_fv' + i, {width:t, height:o.h, depth:d}, scene);
+    b.parent = node; b.position.set(sd*px, 0, 0.02); b.material = frameM; parts.push(b);
+  });
+  parts.forEach(b => { b.isPickable = true; });
+
+  // glass, a whisper of it: enough to catch the kitchen light and no more
+  const glassM = mat(name + '_glassM');
+  glassM.diffuseColor = new BABYLON.Color3(0.10, 0.12, 0.13);
+  glassM.emissiveColor = new BABYLON.Color3(0.045, 0.050, 0.055);
+  glassM.specularColor = new BABYLON.Color3(0.95, 0.97, 1.0);
+  glassM.specularPower = 160;
+  glassM.alpha = 0.13;
+  glassM.backFaceCulling = false;
+  const glass = BABYLON.MeshBuilder.CreatePlane(name + '_glass', {width:o.w, height:o.h}, scene);
+  glass.parent = node; glass.position.z = 0.058; glass.material = glassM; glass.isPickable = false;
+
+  // the collection
+  const wingM = mat(name + '_wingM');
+  wingM.diffuseColor = new BABYLON.Color3(0.30, 0.21, 0.11);
+  wingM.emissiveColor = new BABYLON.Color3(0.075, 0.052, 0.026);
+  wingM.specularColor = new BABYLON.Color3(0.10, 0.08, 0.05);
+  wingM.backFaceCulling = false;
+  const bodyM = mat(name + '_bodyM');
+  bodyM.diffuseColor = new BABYLON.Color3(0.030, 0.026, 0.022);
+  bodyM.emissiveColor = new BABYLON.Color3(0.016, 0.014, 0.012);
+  const pinM = mat(name + '_pinM');
+  pinM.diffuseColor = new BABYLON.Color3(0.34, 0.28, 0.14);
+  pinM.emissiveColor = new BABYLON.Color3(0.09, 0.07, 0.03);
+  pinM.specularColor = new BABYLON.Color3(0.55, 0.50, 0.30);
+
+  const bodies = [], wings = [], pins = [];
+  const cols = o.n <= 4 ? 2 : 3;
+  const rows = Math.ceil(o.n / cols);
+  for (let i = 0; i < o.n; i++){
+    const cx = (i % cols + 0.5) / cols * o.w - o.w/2;
+    const cy = o.h/2 - ((Math.floor(i / cols) + 0.5) / rows) * o.h;
+    const px = cx + (rnd() - 0.5) * 0.04;
+    const py = cy + (rnd() - 0.5) * 0.04;
+    const sc = 0.85 + rnd() * 0.45;
+    const spin = (rnd() - 0.5) * 0.5;
+    const beetle = (i % 2) === 1;
+
+    const add = (mesh, list) => { mesh.parent = node; list.push(mesh); };
+    const place = (mesh, lx, ly, lz) => { mesh.position.set(px + lx*sc, py + ly*sc, lz); mesh.rotation.z = spin; };
+
+    // thorax and abdomen
+    const th = BABYLON.MeshBuilder.CreateCylinder(name + '_th' + i, {diameter:0.020*sc, height:0.026*sc, tessellation:8}, scene);
+    place(th, 0, 0, 0.034); add(th, bodies);
+    const ab = BABYLON.MeshBuilder.CreateCylinder(name + '_ab' + i, {diameterTop:0.016*sc, diameterBottom:0.008*sc, height:(beetle ? 0.040 : 0.055)*sc, tessellation:8}, scene);
+    place(ab, 0, -(beetle ? 0.030 : 0.042)*sc, 0.034); add(ab, bodies);
+    const hd = BABYLON.MeshBuilder.CreateSphere(name + '_hd' + i, {diameter:0.016*sc, segments:6}, scene);
+    place(hd, 0, 0.020*sc, 0.034); add(hd, bodies);
+
+    // antennae
+    for (const sd of [-1, 1]){
+      const an = BABYLON.MeshBuilder.CreateCylinder(name + '_an' + i + sd, {diameter:0.0022*sc, height:0.030*sc, tessellation:4}, scene);
+      place(an, sd*0.008*sc, 0.040*sc, 0.034);
+      an.rotation.z = spin + sd*0.35; add(an, bodies);
+    }
+
+    // wings: broad and patterned on the butterflies, hard cases on the beetles
+    for (const sd of [-1, 1]){
+      const upper = BABYLON.MeshBuilder.CreateBox(name + '_w' + i + sd, {
+        width:(beetle ? 0.020 : 0.042)*sc, height:(beetle ? 0.046 : 0.034)*sc, depth:0.0035
+      }, scene);
+      place(upper, sd*(beetle ? 0.012 : 0.030)*sc, (beetle ? -0.012 : 0.004)*sc, 0.038);
+      upper.rotation.z = spin + sd*(beetle ? 0.06 : 0.55);
+      add(upper, wings);
+      if (!beetle){
+        const lower = BABYLON.MeshBuilder.CreateBox(name + '_w2' + i + sd, {width:0.030*sc, height:0.026*sc, depth:0.0035}, scene);
+        place(lower, sd*0.024*sc, -0.022*sc, 0.038);
+        lower.rotation.z = spin + sd*0.20;
+        add(lower, wings);
+      }
+    }
+
+    // the pin through the back
+    const pin = BABYLON.MeshBuilder.CreateCylinder(name + '_pin' + i, {diameter:0.0018, height:0.016, tessellation:4}, scene);
+    pin.parent = node;
+    pin.position.set(px, py, 0.048);
+    pin.rotation.x = Math.PI/2;
+    pins.push(pin);
+  }
+
+  const merge = (list, nm, m) => {
+    if (!list.length) return;
+    const one = BABYLON.Mesh.MergeMeshes(list, true, true, undefined, false, false);
+    if (!one) return;
+    one.name = name + '_' + nm;
+    one.material = m;
+    one.isPickable = true;
+    if (o.key) interactables.set(one.name, o.key);
+  };
+  merge(bodies, 'bodies', bodyM);
+  merge(wings, 'wings', wingM);
+  merge(pins, 'pins', pinM);
+
+  if (o.key){
+    [board].concat(parts).forEach(b => interactables.set(b.name, o.key));
+  }
+  return node;
+}
