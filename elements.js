@@ -1003,36 +1003,77 @@ function makeRoomSwitch(room, x, y, z, ry){
 // The old windows were a flat translucent plane with an emissive tint, which
 // read as a glowing blue panel on the wall rather than a way out. These are
 // dark glass with rain running down it and the woods beyond, plus real bars.
-function glassTex(key, w, h, seed){
+// Every window shows the sky from where it is, so no two panes get the same view.
+// The seed comes from the window's own name when the room does not set one.
+function windowSeed(nm){
+  let h = 2166136261;
+  for (let i = 0; i < nm.length; i++){ h ^= nm.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 9973;
+}
+
+function glassTex(key, w, h, seed, moonOverride){
   const tex = new BABYLON.DynamicTexture(key, {width:w, height:h}, scene, false);
   const c = tex.getContext();
   let rs = seed || 7;
   const rnd = () => { rs = (rs * 1103515245 + 12345) & 0x7fffffff; return rs / 0x7fffffff; };
 
-  // night sky, brighter at the top so the pane reads as open air
+  // Night sky, brighter at the top so the pane reads as open air. How blue and how
+  // bright it is changes with the pane: the moon is only on one side of the house,
+  // so most windows show a sky with no moon in it at all.
+  const skyTint = 0.55 + rnd() * 0.75;            // how much blue is in the night
+  const topR = Math.round(18 * skyTint), topG = Math.round(30 * skyTint), topB = Math.round(50 * skyTint);
   const sky = c.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#20334f'); sky.addColorStop(0.42, '#13203a'); sky.addColorStop(0.72, '#0b1220'); sky.addColorStop(1, '#070a12');
+  sky.addColorStop(0, 'rgb(' + topR + ',' + topG + ',' + topB + ')');
+  sky.addColorStop(0.42, '#101c33');
+  sky.addColorStop(0.72, '#0a111d');
+  sky.addColorStop(1, '#06090f');
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
 
-  // the moon, with a halo wide enough to light the whole pane
-  const mx = w * 0.68, my = h * 0.22, mr = Math.min(w, h) * 0.105;
-  const halo = c.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * 0.92);
-  halo.addColorStop(0, 'rgba(210,226,248,0.72)');
-  halo.addColorStop(0.16, 'rgba(170,194,226,0.40)');
-  halo.addColorStop(0.42, 'rgba(130,158,198,0.20)');
-  halo.addColorStop(0.72, 'rgba(104,132,176,0.09)');
-  halo.addColorStop(1, 'rgba(104,132,176,0)');
-  c.fillStyle = halo; c.fillRect(0, 0, w, h);
-  c.fillStyle = 'rgba(240,246,255,0.95)';
-  c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
-  c.fillStyle = 'rgba(190,204,226,0.35)';
-  c.beginPath(); c.arc(mx - mr * 0.25, my - mr * 0.2, mr * 0.30, 0, Math.PI * 2); c.fill();
+  // stars: a few hundred pinpricks, more of them the darker the pane is
+  const starCount = 40 + Math.floor(rnd() * 120);
+  for (let st2 = 0; st2 < starCount; st2++) {
+    const sx = rnd() * w, sy = rnd() * h * 0.78;
+    const a = 0.10 + rnd() * 0.45;
+    const rr = 0.5 + rnd() * 1.1;
+    c.fillStyle = 'rgba(222,234,255,' + a.toFixed(2) + ')';
+    c.beginPath(); c.arc(sx, sy, rr, 0, Math.PI * 2); c.fill();
+  }
 
-  // cloud banding across the moon
-  for (let cl = 0; cl < 7; cl++) {
-    const cy = my + (rnd() - 0.3) * h * 0.26;
-    c.fillStyle = 'rgba(24,34,52,' + (0.18 + rnd() * 0.26) + ')';
-    c.beginPath(); c.ellipse(rnd() * w, cy, w * (0.16 + rnd() * 0.26), h * (0.02 + rnd() * 0.035), 0, 0, Math.PI * 2); c.fill();
+  // Whether this pane can see the moon at all is decided by the wall it is in.
+  const moonOn = (moonOverride === undefined) ? (rnd() < 0.42) : moonOverride;
+
+  // Cloud banding first, so the moon is not swallowed by it: on a wall that can see
+  // the moon, every pane on that wall has to show it, or the facade contradicts
+  // itself.
+  const cloudN = moonOn ? 3 + Math.floor(rnd() * 4) : 5 + Math.floor(rnd() * 5);
+  for (let cl = 0; cl < cloudN; cl++) {
+    const cy = h * (0.06 + rnd() * 0.5);
+    c.fillStyle = 'rgba(24,34,52,' + (0.16 + rnd() * 0.30) + ')';
+    c.beginPath(); c.ellipse(rnd() * w, cy, w * (0.16 + rnd() * 0.30), h * (0.02 + rnd() * 0.045), 0, 0, Math.PI * 2); c.fill();
+  }
+
+  // The moon belongs to one side of the house, and sits in a different part of the
+  // sky in each pane, because each window frames a different piece of it.
+  const mx = w * (0.18 + rnd() * 0.64), my = h * (0.14 + rnd() * 0.26);
+  const mr = Math.min(w, h) * (0.050 + rnd() * 0.075);
+  if (moonOn) {
+    const halo = c.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * (0.55 + rnd() * 0.45));
+    halo.addColorStop(0, 'rgba(210,226,248,0.60)');
+    halo.addColorStop(0.16, 'rgba(170,194,226,0.32)');
+    halo.addColorStop(0.42, 'rgba(130,158,198,0.15)');
+    halo.addColorStop(0.72, 'rgba(104,132,176,0.06)');
+    halo.addColorStop(1, 'rgba(104,132,176,0)');
+    c.fillStyle = halo; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(240,246,255,0.95)';
+    c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+    // the maria, offset by the seed so no two moons are identical
+    c.fillStyle = 'rgba(190,204,226,0.30)';
+    c.beginPath(); c.arc(mx - mr * (0.15 + rnd() * 0.3), my - mr * (0.1 + rnd() * 0.25), mr * (0.22 + rnd() * 0.18), 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(190,204,226,0.22)';
+    c.beginPath(); c.arc(mx + mr * (0.2 + rnd() * 0.2), my + mr * (0.15 + rnd() * 0.2), mr * (0.12 + rnd() * 0.14), 0, Math.PI * 2); c.fill();
+    // one thin cloud across it, never enough to hide it
+    c.fillStyle = 'rgba(24,34,52,0.22)';
+    c.beginPath(); c.ellipse(mx + (rnd() - 0.5) * w * 0.4, my + mr * 0.3, w * (0.18 + rnd() * 0.16), h * (0.012 + rnd() * 0.016), 0, 0, Math.PI * 2); c.fill();
   }
 
   // treeline and bare branches outside
@@ -1079,9 +1120,9 @@ function glassTex(key, w, h, seed){
   return tex;
 }
 
-function glassMat(key, texKey, w, h, seed, glow){
+function glassMat(key, texKey, w, h, seed, glow, moonOn){
   const m = mat(key);
-  m.diffuseTexture = glassTex(texKey, w, h, seed);
+  m.diffuseTexture = glassTex(texKey, w, h, seed, moonOn);
   m.emissiveTexture = m.diffuseTexture;
   const g = (glow === undefined) ? 0.46 : glow;
   m.emissiveColor = new BABYLON.Color3(g * 0.92, g * 0.98, g * 1.10);
@@ -1111,9 +1152,17 @@ function makeWindow(name, x, y, z, rotY, w, h, opts){
 
   const glass = BABYLON.MeshBuilder.CreatePlane(name + '_glass', {width:w, height:h}, scene);
   glass.parent = root; glass.position.z = 0.012;
+  // Which side of the house this pane is in decides whether the moon is in the sky
+  // it shows. Two windows in the same wall must agree, or the facade contradicts
+  // itself; the position of the moon within each pane still differs, because each
+  // window frames a different piece of the same sky.
+  const facing = Math.round(Math.atan2(Math.sin(rotY || 0), Math.cos(rotY || 0)) / (Math.PI/2));
+  const side = ((facing % 4) + 4) % 4;
+  const moonHere = (opts.moon === undefined) ? (side === 0 || side === 3) : !!opts.moon;
   glass.material = glassMat(name + '_glassM', name + '_glassTex',
-    opts.tw || 320, opts.th || 400, opts.seed || 11,
-    opts.glow === undefined ? 0.52 : opts.glow);
+    opts.tw || 320, opts.th || 400,
+    (opts.seed === undefined ? windowSeed(name) : opts.seed),
+    opts.glow === undefined ? 0.52 : opts.glow, moonHere);
 
   const cols = opts.cols || 2, rows = opts.rows || 3;
   const bt = 0.034;
