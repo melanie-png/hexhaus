@@ -1020,14 +1020,27 @@ function glassTex(key, w, h, seed, moonOverride){
   // Night sky, brighter at the top so the pane reads as open air. How blue and how
   // bright it is changes with the pane: the moon is only on one side of the house,
   // so most windows show a sky with no moon in it at all.
-  const skyTint = 0.55 + rnd() * 0.75;            // how much blue is in the night
-  const topR = Math.round(18 * skyTint), topG = Math.round(30 * skyTint), topB = Math.round(50 * skyTint);
+  // A night sky is never black, and a pane that is black stops reading as a window
+  // from outside, where there is no room light behind it. The sky keeps a floor of
+  // starlight blue and a paler band down at the horizon.
+  // A pane is lit by the sky and nothing else, and at twenty metres through fog a
+  // dark sky is a black rectangle. This is the sky as it reads through glass: deep
+  // blue, never black, with the starlight still in it.
+  const skyTint = 0.90 + rnd() * 0.35;            // how much blue is in the night
+  const topR = Math.round(74 * skyTint), topG = Math.round(94 * skyTint), topB = Math.round(126 * skyTint);
   const sky = c.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, 'rgb(' + topR + ',' + topG + ',' + topB + ')');
-  sky.addColorStop(0.42, '#101c33');
-  sky.addColorStop(0.72, '#0a111d');
-  sky.addColorStop(1, '#06090f');
+  sky.addColorStop(0.42, '#2c4060');
+  sky.addColorStop(0.72, '#1c2840');
+  sky.addColorStop(1, '#121a2a');
   c.fillStyle = sky; c.fillRect(0, 0, w, h);
+
+  // the last of the light lying along the horizon, under the treeline
+  const hz = c.createLinearGradient(0, h * 0.52, 0, h * 0.88);
+  hz.addColorStop(0, 'rgba(96,118,152,0)');
+  hz.addColorStop(0.55, 'rgba(104,128,162,0.13)');
+  hz.addColorStop(1, 'rgba(88,110,142,0.04)');
+  c.fillStyle = hz; c.fillRect(0, h * 0.52, w, h * 0.36);
 
   // stars: a few hundred pinpricks, more of them the darker the pane is
   const starCount = 40 + Math.floor(rnd() * 120);
@@ -1162,7 +1175,7 @@ function makeWindow(name, x, y, z, rotY, w, h, opts){
   glass.material = glassMat(name + '_glassM', name + '_glassTex',
     opts.tw || 320, opts.th || 400,
     (opts.seed === undefined ? windowSeed(name) : opts.seed),
-    opts.glow === undefined ? 0.52 : opts.glow, moonHere);
+    opts.glow === undefined ? 0.62 : opts.glow, moonHere);
 
   const cols = opts.cols || 2, rows = opts.rows || 3;
   const bt = 0.034;

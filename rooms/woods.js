@@ -335,28 +335,64 @@ function buildWoods(){
   // stone step under the door
   hb('wd_hStep', 2.6, 0.18, 0.9, 0, 0.09, 8.45, stoneM);
 
-  // windows: the exterior's pattern, two lit-or-dead either side of the door on
-  // the ground and upper floors, one in the attic, and the dormer in the roof
-  // The front wall is a solid box, so the window glass is set just proud of the
-  // face here rather than behind it: at night the panes need to read as glass.
-  // Only one of them carries light.
-  const PANE = { glow: 0.07 };
+  // Windows: the exterior's whole set, in the exterior's own places and sizes, so
+  // the house the player walks up to is the house they walk into. They used to be
+  // five 1m panes at glow 0.07, which is dark glass on a dark wall at twenty metres
+  // in fog, and the house read as a windowless block.
+  // The player never gets closer than nineteen metres to this house: past that the
+  // scene hands over to the yard. So these panes are lit harder than the yard's,
+  // or the fog eats them and the house reads as a windowless block.
+  const FACADE = { glow: 1.15 };
   const WZ = 8.99 + ZOFF;
-  makeWindow('wd_hWin1', -4.2, 4.9, WZ, Math.PI, 1, 1, PANE);
-  makeWindow('wd_hWin2',  4.2, 4.9, WZ, Math.PI, 1, 1, PANE);
-  makeWindow('wd_hWin3', -4.2, 1.9, WZ, Math.PI, 1, 1, PANE);
-  makeWindow('wd_hWin4',  4.2, 1.9, WZ, Math.PI, 1, 1, PANE);
-  makeWindow('wd_hWin5',  0,   7.5, WZ, Math.PI, 1, 1, PANE);
+  makeWindow('wd_hWin1', -4.2, 4.9, WZ, Math.PI, 1, 1, FACADE);
+  makeWindow('wd_hWin2',  4.2, 4.9, WZ, Math.PI, 1, 1, FACADE);
+  makeWindow('wd_hWin3', -4.2, 1.9, WZ, Math.PI, 1, 1, FACADE);
+  makeWindow('wd_hWin4',  4.2, 1.9, WZ, Math.PI, 1, 1, FACADE);
+  makeWindow('wd_hWin5',  0,   7.5, WZ, Math.PI, 1, 1, FACADE);
+  // and the sides and the back, so it is not windowless from anywhere round it
+  makeWindow('wd_hWinW1', -7.01, 4.9, 11.6 + ZOFF, Math.PI/2, 1, 1);
+  makeWindow('wd_hWinW2', -7.01, 1.9, 11.6 + ZOFF, Math.PI/2, 1, 1);
+  makeWindow('wd_hWinW3', -7.01, 4.9, 15.4 + ZOFF, Math.PI/2, 1, 1);
+  makeWindow('wd_hWinW4', -7.01, 1.9, 15.4 + ZOFF, Math.PI/2, 1, 1);
+  makeWindow('wd_hWinE1',  7.01, 4.9, 11.6 + ZOFF, -Math.PI/2, 1, 1);
+  makeWindow('wd_hWinE2',  7.01, 1.9, 11.6 + ZOFF, -Math.PI/2, 1, 1);
+  makeWindow('wd_hWinE3',  7.01, 4.9, 15.4 + ZOFF, -Math.PI/2, 1, 1);
+  makeWindow('wd_hWinB1', -4.0, 4.9, 18.01 + ZOFF, 0, 1, 1);
+  makeWindow('wd_hWinB2',  1.6, 4.9, 18.01 + ZOFF, 0, 1, 1);
+  makeWindow('wd_hWinB3', -4.0, 1.9, 18.01 + ZOFF, 0, 1, 1);
 
-  // the one lit window: the upper right, the same one that is lit in the yard
+  // Fog at nineteen metres is two thirds of the way to the fog colour, and at thirty
+  // it is nine tenths, so a pane lit at any sane level disappeared into the wall.
+  // The panes ignore the fog, the way a lamp does, and the house gets its windows
+  // back without lifting the woods.
+  ['wd_hWin1','wd_hWin2','wd_hWin3','wd_hWin4','wd_hWin5'].forEach(n => {
+    const g = scene.getMeshByName(n + '_glass');
+    if (g && g.material) g.material.fogEnabled = false;
+    // the frame reads too, not just the pane: a dark architrave at twenty metres
+    // through fog is nothing at all, and the window needs its shape
+    scene.meshes.forEach(m => {
+      if (m.name.indexOf(n + '_') !== 0) return;
+      if (m.material){
+        m.material.fogEnabled = false;
+        if (m.material.diffuseColor && m.name.indexOf('_glass') < 0){
+          m.material.diffuseColor = new BABYLON.Color3(0.34, 0.27, 0.18);
+          m.material.emissiveColor = new BABYLON.Color3(0.10, 0.08, 0.05);
+        }
+      }
+    });
+  });
+
+  // the one lit window: upper right, the same one that is lit in the yard, and the
+  // same size as the one there
   const litM = emitM('wd_hLitM', 0.92, 0.66, 0.30, 0.75);
-  const lit = BABYLON.MeshBuilder.CreatePlane('wd_hLit', {width:0.96, height:0.96}, scene);
-  lit.material = litM; lit.position.set(4.2, 4.9, 8.95 + ZOFF); lit.rotation.y = Math.PI;
+  const lit = BABYLON.MeshBuilder.CreatePlane('wd_hLit', {width:0.95, height:1.55}, scene);
+  lit.material = litM; lit.position.set(4.2, 4.9, 8.97 + ZOFF); lit.rotation.y = Math.PI;
   lit.isPickable = false;
+  litM.fogEnabled = false;
 
   // dormer on the front slope, so the attic reads as a room up there
   hb('wd_hDormer', 1.75, 1.75, 1.55, 0, 9.75, 10.65, wallM);
-  makeWindow('wd_hWD1', 0, 9.85, 9.86 + ZOFF, Math.PI, 1, 1, { glow: 0.07 });
+  makeWindow('wd_hWD1', 0, 9.85, 9.86 + ZOFF, Math.PI, 1, 1);
   for (const s of [-1, 1]) {
     hb('wd_hDroof' + s, 2.05, 0.14, 1.05, 0, 10.83, 10.65 + s * 0.38, roofM, s * 0.62);
   }
