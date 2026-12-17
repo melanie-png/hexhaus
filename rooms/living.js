@@ -80,7 +80,7 @@ function buildLivingRoom(){
   [-5,-2,1,4].forEach(bx=>{ const b=BABYLON.MeshBuilder.CreateBox('lr_beam'+bx,{width:0.3,height:0.28,depth:D},scene); b.position.set(bx,H-0.16,0); const bm=mat('lr_bm'+bx); bm.diffuseColor=new BABYLON.Color3(0.16,0.08,0.04); b.material=bm; });
 
   // Large arched window (back wall) — moonlight
-  makeWindow('lr_win', 0, 2.4, -D/2 + 0.02, 0, 3.2, 3.0, {seed:23, glow:0.60, cols:3, rows:3, tw:420, th:400});
+  makeWindow('lr_win', 0, 2.4, -D/2 + 0.02, 0, 3.2, 3.0, {seed:23, glow:0.48, cols:3, rows:3, tw:420, th:400});
   const archM=mat('lr_archM'); archM.diffuseColor=new BABYLON.Color3(0.2,0.26,0.32);
   for(let a=0;a<8;a++){ const ang=(a/7)*Math.PI; const ax=Math.cos(ang)*1.5; const ay=3.9+Math.sin(ang)*0.45; const b=BABYLON.MeshBuilder.CreateBox('lr_archB'+a,{width:0.3,height:0.4,depth:0.3},scene); b.position.set(ax,ay,-D/2+0.1); b.material=archM; }
   const curtainM=mat('lr_curtainM');curtainM.diffuseColor=new BABYLON.Color3(0.22,0.32,0.31);

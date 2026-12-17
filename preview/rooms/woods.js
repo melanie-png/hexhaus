@@ -342,7 +342,7 @@ function buildWoods(){
   // The player never gets closer than nineteen metres to this house: past that the
   // scene hands over to the yard. So these panes are lit harder than the yard's,
   // or the fog eats them and the house reads as a windowless block.
-  const FACADE = { glow: 1.15, deep: 0.035 };
+  const FACADE = { glow: 0.72, deep: 0.035 };
   const FLANK = { deep: 0.035 };
   // the glass root sits 6cm in front of the wall face (20.90): at 22mm behind it, as it was,
   // the wall won the depth test from any angle but head-on and the panes vanished
@@ -379,8 +379,11 @@ function buildWoods(){
       if (m.material){
         m.material.fogEnabled = false;
         if (m.material.diffuseColor && m.name.indexOf('_glass') < 0){
-          m.material.diffuseColor = new BABYLON.Color3(0.34, 0.27, 0.18);
-          m.material.emissiveColor = new BABYLON.Color3(0.10, 0.08, 0.05);
+          // The frames only need to hold their shape at twenty metres. Pale wood
+          // under the porch lamp read as a glowing pane, which is what made the
+          // whole facade look too bright.
+          m.material.diffuseColor = new BABYLON.Color3(0.225, 0.172, 0.112);
+          m.material.emissiveColor = new BABYLON.Color3(0.030, 0.023, 0.015);
         }
       }
     });

@@ -63,7 +63,7 @@ function buildPantry(){
   }
 
   // Leaded window
-  makeWindow('p_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 1.5, 2.0, {seed:41, glow:0.52, cols:2, rows:3, tw:280, th:360});
+  makeWindow('p_win', -W/2 + 0.02, 2.0, 0, Math.PI/2, 1.5, 2.0, {seed:41, glow:0.42, cols:2, rows:3, tw:280, th:360});
 
   // Storage chest. Real body panels so the lid can lift and you can see in:
   // iron banding on the body, a hinged lid with its own straps and clasp, and

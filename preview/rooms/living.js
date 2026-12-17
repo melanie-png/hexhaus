@@ -80,7 +80,7 @@ function buildLivingRoom(){
   [-5,-2,1,4].forEach(bx=>{ const b=BABYLON.MeshBuilder.CreateBox('lr_beam'+bx,{width:0.3,height:0.28,depth:D},scene); b.position.set(bx,H-0.16,0); const bm=mat('lr_bm'+bx); bm.diffuseColor=new BABYLON.Color3(0.16,0.08,0.04); b.material=bm; });
 
   // Large arched window (back wall) — moonlight
-  makeWindow('lr_win', 0, 2.4, -D/2 + 0.02, 0, 3.2, 3.0, {seed:23, glow:0.60, cols:3, rows:3, tw:420, th:400});
+  makeWindow('lr_win', 0, 2.4, -D/2 + 0.02, 0, 3.2, 3.0, {seed:23, glow:0.48, cols:3, rows:3, tw:420, th:400});
   const archM=mat('lr_archM'); archM.diffuseColor=new BABYLON.Color3(0.2,0.26,0.32);
   for(let a=0;a<8;a++){ const ang=(a/7)*Math.PI; const ax=Math.cos(ang)*1.5; const ay=3.9+Math.sin(ang)*0.45; const b=BABYLON.MeshBuilder.CreateBox('lr_archB'+a,{width:0.3,height:0.4,depth:0.3},scene); b.position.set(ax,ay,-D/2+0.1); b.material=archM; }
   const curtainM=mat('lr_curtainM');curtainM.diffuseColor=new BABYLON.Color3(0.22,0.32,0.31);
@@ -488,15 +488,15 @@ function buildLivingRoom(){
 
   // Lights
   const moonLight=new BABYLON.PointLight('lr_moonL',new BABYLON.Vector3(0,3,-D/2+1),scene);
-  moonLight.diffuse=new BABYLON.Color3(0.25,0.35,0.55); moonLight.intensity=2.0; moonLight.range=20;
+  moonLight.diffuse=new BABYLON.Color3(0.25,0.35,0.55); moonLight.intensity=0.8; moonLight.range=15;
   const fireLight=new BABYLON.PointLight('lr_fireL',new BABYLON.Vector3(6.5,0.85,fpZ),scene);
-  fireLight.diffuse=new BABYLON.Color3(1.0,0.5,0.15); fireLight.intensity=2.5; fireLight.range=14;
+  fireLight.diffuse=new BABYLON.Color3(1.0,0.5,0.15); fireLight.intensity=1.9; fireLight.range=13;
   const cbLight=new BABYLON.PointLight('lr_cbL',new BABYLON.Vector3(-W/2+3.5,1.45,-2),scene);
   cbLight.diffuse=new BABYLON.Color3(0.1,0.2,0.5); cbLight.intensity=0.6; cbLight.range=5;
   const ambient=new BABYLON.HemisphericLight('lr_amb',new BABYLON.Vector3(0,1,0),scene);
   ambient.intensity=0.68; ambient.diffuse=new BABYLON.Color3(0.65,0.57,0.48); ambient.groundColor=new BABYLON.Color3(0.15,0.08,0.06);
   const chanLight=new BABYLON.PointLight('lr_chanL',new BABYLON.Vector3(0,chanY-0.5,0),scene);
-  chanLight.diffuse=new BABYLON.Color3(0.6,0.5,0.3); chanLight.intensity=1.0; chanLight.range=12;
+  chanLight.diffuse=new BABYLON.Color3(0.6,0.5,0.3); chanLight.intensity=3.0; chanLight.range=15;
 
   let ft=0;
   function flk(base,amp,sp,off){ return base+amp*(Math.sin(ft*sp+off)*0.5+Math.sin(ft*sp*2.3+off*1.7)*0.3+Math.sin(ft*sp*0.41+off*0.9)*0.2); }
@@ -545,6 +545,9 @@ function buildLivingRoom(){
     }
     interactables.set('lr_photo' + i, 'photographs');
   }
+
+  // the switch by the door
+  makeRoomSwitch('living', 1.05, 1.38, D/2 - 0.06, Math.PI);
 }
 
 // ─── KITCHEN ──────────────────────────────────────────────────────────────────

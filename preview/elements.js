@@ -1026,9 +1026,9 @@ function glassTex(key, w, h, seed, moonOverride){
   // and a touch lighter toward the top where the sky above would sit in the reflection
   const tint = 0.92 + rnd() * 0.22;
   const g0 = c.createLinearGradient(0, 0, 0, h);
-  g0.addColorStop(0, 'rgb(' + Math.round(46 * tint) + ',' + Math.round(58 * tint) + ',' + Math.round(78 * tint) + ')');
-  g0.addColorStop(0.5, 'rgb(' + Math.round(34 * tint) + ',' + Math.round(44 * tint) + ',' + Math.round(62 * tint) + ')');
-  g0.addColorStop(1, 'rgb(' + Math.round(24 * tint) + ',' + Math.round(32 * tint) + ',' + Math.round(48 * tint) + ')');
+  g0.addColorStop(0, 'rgb(' + Math.round(38 * tint) + ',' + Math.round(48 * tint) + ',' + Math.round(65 * tint) + ')');
+  g0.addColorStop(0.5, 'rgb(' + Math.round(28 * tint) + ',' + Math.round(36 * tint) + ',' + Math.round(51 * tint) + ')');
+  g0.addColorStop(1, 'rgb(' + Math.round(19 * tint) + ',' + Math.round(26 * tint) + ',' + Math.round(39 * tint) + ')');
   c.fillStyle = g0; c.fillRect(0, 0, w, h);
 
   // old glass is never flat: broad soft patches where the pane is thicker or dirtier
@@ -1079,8 +1079,11 @@ function glassMat(key, texKey, w, h, seed, glow, moonOn){
   const m = mat(key);
   m.diffuseTexture = glassTex(texKey, w, h, seed, moonOn);
   m.emissiveTexture = m.diffuseTexture;
-  const g = (glow === undefined) ? 0.46 : glow;
+  const g = (glow === undefined) ? 0.38 : glow;
   m.emissiveColor = new BABYLON.Color3(g * 0.92, g * 0.98, g * 1.10);
+  // Glass does not take lamplight like plaster does. Without this the porch lamp
+  // washed the panes to nearly white and the emissive setting barely mattered.
+  m.diffuseColor = new BABYLON.Color3(0.30, 0.33, 0.40);
   m.specularColor = new BABYLON.Color3(0.12, 0.13, 0.16);
   m.specularPower = 110;
   m.backFaceCulling = false;
@@ -1117,7 +1120,7 @@ function makeWindow(name, x, y, z, rotY, w, h, opts){
   glass.material = glassMat(name + '_glassM', name + '_glassTex',
     opts.tw || 320, opts.th || 400,
     (opts.seed === undefined ? windowSeed(name) : opts.seed),
-    opts.glow === undefined ? 0.62 : opts.glow, moonHere);
+    opts.glow === undefined ? 0.50 : opts.glow, moonHere);
 
   const cols = opts.cols || 2, rows = opts.rows || 3;
   const bt = 0.034;

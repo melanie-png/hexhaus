@@ -151,8 +151,8 @@ function buildEntranceHall(){
   // through the left wall and the kitchen through the right, so the two side
   // squares were lighting rooms, not the night. Both survivors are on the
   // front, matched in size and height either side of the door.
-  makeWindow('win_eF1', -4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:7,  glow:0.58, cols:2, rows:3});
-  makeWindow('win_eF2',  4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:11, glow:0.58, cols:2, rows:3});
+  makeWindow('win_eF1', -4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:7,  glow:0.47, cols:2, rows:3});
+  makeWindow('win_eF2',  4.5, 2.8, D/2, Math.PI, 1.6, 2.0, {seed:11, glow:0.47, cols:2, rows:3});
 
   // ── house elements ──
   makeWeb('el_entr_web1',-8.6,4.5,5.55,0,1.0);
